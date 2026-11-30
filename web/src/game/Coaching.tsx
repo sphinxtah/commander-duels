@@ -130,8 +130,9 @@ export function CoachDialog({
       {!coaching && !error && <p role="status">Asking the table…</p>}
       {mine && (
         <p data-coach>
-          <strong>{mine.coach.handle}</strong> is your coach, and sees your hand
-          from now until you end it or the game does.
+          <strong>{mine.coach.handle}</strong> is your coach: they see what you
+          see in this game, and may read its timeline afterwards, until you end
+          it.
         </p>
       )}
       {coaching && !mine && coaching.reason && (

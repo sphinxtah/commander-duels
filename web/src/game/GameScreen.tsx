@@ -633,9 +633,9 @@ export function GameScreen({
   // The timeline (v1.0.0, docs/timeline.md): in its own drawer, behind the diamond beside the
   // log's, while the game runs and once it is over; a scripted game has no events to read. After
   // a large resolution a chip offers "What changed?", which opens the timeline at its summary.
-  // Nor has a spectator (v1.0.0): the timeline is its players'. A coach reads it while the game
-  // runs, as the seat they coach does, and no longer once it is over.
-  const hasTimeline = !scripted && !spectating && (coaching === null || live);
+  // Nor has a spectator (v1.0.0): the timeline is its players'. A coach reads it as the seat
+  // they coach does, during the game and after it.
+  const hasTimeline = !scripted && !spectating;
   const [timelineFocus, setTimelineFocus] = useState<number | null>(null);
   const timelineSeats = useMemo<TimelineSeat[]>(() => {
     // By name, never "You": the timeline's sentences say whose a card is ("Ada’s graveyard").
@@ -1064,7 +1064,8 @@ export function GameScreen({
                 onLeave={leave}
                 rules={kingsSettings ? settingsLine(kingsSettings) : null}
                 onCoach={
-                  coachingAllowed && !scripted && state.seat !== null && live
+                  // After the game too: a coach reads its record until the player ends that.
+                  coachingAllowed && !scripted && state.seat !== null
                     ? () => {
                         closeMenu(false);
                         setCoachOpen(true);

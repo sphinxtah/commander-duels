@@ -9,12 +9,13 @@ is told that the seat has a coach. Never at a public table or in a queue's game.
 It is the player's consent, given and taken back: an access grant of a seat's hand
 (api/access.py, the resource ``hand``, with the seat in its scope), asked for every time the
 coach reads the game or connects to it, so a withdrawal stops the next reading, and the hub
-closes the connections the coach has open (``GameHub.drop_coach``). It lasts while the game
-does: over, the grant gives nothing. A seat has one coach at a time, and a coach one seat of a
-game: nobody sees two hands. A game's events are read through
-the same grant (api/events.py), as its seat reads them. Behind the gate ``coaching``: while it
-is not an account's to reach, these routes answer as paths that do not exist, and a grant gives
-nothing.
+closes the connections the coach has open (``GameHub.drop_coach``). It stands until either of
+them ends it (the owner, 2026-11-30): once the game is over the coach still reads its record as
+the seat did, to go over it with the player, and the player ends that whenever they like. A
+seat has one coach at a time, and a coach one seat of a game: nobody sees two hands. A game's
+events are read through the same grant (api/events.py), as its seat reads them. Behind the gate
+``coaching``: while it is not an account's to reach, these routes answer as paths that do not
+exist, and a grant gives nothing.
 """
 
 from uuid import UUID
@@ -61,11 +62,8 @@ class CoachInviting(Contract):
 
 def grants_of(db: Session, game_id: UUID) -> list[AccessGrant]:
     """The game's coaches now: every grant of a seat's hand that still gives its coach access,
-    as ``access.active`` judges it, by seat. None once the game is over: a player's leave lasts
-    while they play, and what the game's record keeps is not a coach's to read afterwards."""
-    game = db.get(Game, game_id)
-    if game is None or game.status not in ("active", "saved"):
-        return []
+    as ``access.active`` judges it, by seat. A game that is over keeps them (the owner,
+    2026-11-30): the coach reads its record as the seat did, and either of them still ends it."""
     now = utcnow()
     given = db.scalars(
         select(AccessGrant).where(
@@ -188,8 +186,8 @@ def invite_coach(
     game_id: UUID, body: CoachInviting, request: Request, principal: Player, db: Db
 ) -> Coaching:
     """A player of the game lets a friend see what they see, their hand included, until either
-    of them ends it or the game is over. One coach a seat, and one seat a coach. The friend is
-    told by the bell, and everyone at the game that the seat has a coach."""
+    of them ends it. One coach a seat, and one seat a coach. The friend is told by the bell,
+    and everyone at the game that the seat has a coach."""
     me = principal.user
     game = db.scalar(select(Game).where(Game.id == game_id).with_for_update())
     rows = list(db.scalars(select(GameSeat).where(GameSeat.game_id == game_id)))

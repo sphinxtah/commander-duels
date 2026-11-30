@@ -299,18 +299,18 @@ def perspective_for(
         if row.user_id == principal.user.id:
             return Perspective.of_seat(row.seat)
     # Access given (v0.9.10, api/access.py), asked now, never kept: a coach shown a seat's hand
-    # sees as that seat does while it plays; a replay given sees as its seat did, once the game
-    # is over; a spectator sees what every seat may.
+    # sees as that seat does; a replay given sees as its seat did, once the game is over; a
+    # spectator sees what every seat may.
     from api import access
 
-    game = db.get(Game, game_id)
-    running = game is not None and game.status in ("active", "saved")
-    # A coach's leave lasts while the game does (v1.0.0, api/coaching.py): over, it gives nothing.
-    for grant in access.active(db, principal.user.id, "hand", game_id) if running else []:
+    # A coach's leave stands until either of them ends it (v1.0.0, api/coaching.py; the owner,
+    # 2026-11-30): the game's record is read through it afterwards, as its seat read it.
+    for grant in access.active(db, principal.user.id, "hand", game_id):
         seat = grant.scope.get("seat")
         if isinstance(seat, int):
             return Perspective.of_seat(seat)
-    if game is not None and not running:
+    game = db.get(Game, game_id)
+    if game is not None and game.status not in ("active", "saved"):
         for grant in access.active(db, principal.user.id, "replay", game_id):
             seat = grant.scope.get("seat")
             if isinstance(seat, int):

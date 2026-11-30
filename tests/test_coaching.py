@@ -12,7 +12,7 @@ from fastapi.testclient import TestClient
 from starlette.websockets import WebSocketDisconnect
 from test_games import Tab
 from test_spectators import WatchEngine, befriend, people, refusal, started, watch
-from test_tables import Account, client, content, deck, opened, url
+from test_tables import Account, client, content, deck, opened, until_finished, url
 
 __all__ = ["client", "content", "url"]
 
@@ -206,6 +206,24 @@ def test_a_coach_at_a_private_table_is_known_to_the_table_and_sees_one_seat(clie
     )
     assert any(f"{SECRET} 0" in message for message in cy_seen)
     assert [c["coach"]["handle"] for c in bob.get(path).json()["coaches"]] == [dee.handle]
+
+    # The game ends; the coach's leave stands until one of them ends it (the owner, 2026-11-30):
+    # the coach reads the game's record as the seat did, and nobody is taken as a new coach.
+    with engine.lock:
+        engine.games[game_id].concede(1)
+    until_finished(ada, game_id)
+    after = dee.get(f"/api/v1/games/{game_id}")
+    assert after.status_code == 200, after.text
+    assert (after.json()["game"]["status"], after.json()["game"]["coaching"]) == ("finished", 1)
+    assert dee.get(f"/api/v1/games/{game_id}/timeline").status_code == 200
+    assert cy.get(f"/api/v1/games/{game_id}/timeline").status_code == 404
+    over = bob.get(path).json()
+    assert (over["can_invite"], over["reason"]) == (False, "This game is over.")
+    assert [c["yours"] for c in over["coaches"]] == [True]
+    assert coach(ada, game_id, cy).json()["code"] == "not_coachable"
+    assert bob.send("DELETE", f"{path}/{dee.id}").json()["coaches"] == []
+    assert dee.get(f"/api/v1/games/{game_id}").status_code == 404
+    assert dee.get(f"/api/v1/games/{game_id}/timeline").status_code == 404
 
 
 def test_coaching_is_behind_its_gate(client, engine):

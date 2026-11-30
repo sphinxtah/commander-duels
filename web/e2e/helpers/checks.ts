@@ -18,7 +18,10 @@ export async function sizeChecks(
   await expect(root).toHaveAttribute("data-renderer", renderer, {
     timeout: 20_000,
   });
-  await expect(root).toHaveAttribute("data-ready", "true");
+  // The first frame, which a busy machine's software renderer may take a while to draw.
+  await expect(root).toHaveAttribute("data-ready", "true", {
+    timeout: 20_000,
+  });
   const k = Math.max(1 / 4, Math.min(size.width / 1920, size.height / 1080));
   const scale = Number(await root.getAttribute("data-scale"));
   expect(Math.abs(scale - k)).toBeLessThanOrEqual(0.001);
