@@ -70,9 +70,9 @@ export function EconomySettings({ canChange }: { canChange: boolean }) {
         A win pays its winner for each seat beaten: 5, 8, 11, 14, 17 or 20
         tokens for a bot of skill 1 to 6, and 50 + 90 × log₁₀(1 + wins) tokens,
         at most 500, for a player with that many wins. Wins over the same player
-        pay for the first 3 each day (Arizona time). Every account started with
-        1,000 tokens. Only SysOp gives or takes back tokens, from each account's
-        row.
+        pay for the first 3 each day (Arizona time). A new account starts with
+        5,000 tokens (1,000 before v1.0.0). Only SysOp gives or takes back
+        tokens, from each account's row.
       </p>
       {error && (
         <p role="alert" className={account.error}>

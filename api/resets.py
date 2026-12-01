@@ -11,8 +11,9 @@ In one transaction, with the account's row locked:
   and a new purchase (library.reset_key), so the shop sells each deck once more.
 - **Decks** go to the trash, as their owner trashing them would, after a last check against the
   emptied library, so a deck restored from the trash says it is collection-locked.
-- **Wins and tokens** go back to 0 and to the welcome's 1,000 through the ledgers' own entries, a
-  setting of wins and a grant of tokens with the reason REASON, so both ledgers keep their history.
+- **Wins and tokens** go back to 0 and to the welcome grant (5,000 since v1.0.0) through the
+  ledgers' own entries, a setting of wins and a grant of tokens with the reason REASON, so both
+  ledgers keep their history.
 
 Since v0.6.0 the account's live auctions end first, as SysOp's cancellation ends them (the cards
 back, the leading bids returned to their bidders), and its own leading bids come back to it

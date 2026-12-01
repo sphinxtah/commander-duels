@@ -556,7 +556,7 @@ function Done({
         <>
           <p className={styles.lead}>
             Your two starter decks are in Decks, and their cards in your
-            library. One more thing: you have 1,000 tokens to spend. Let's look
+            library. One more thing: you have 5,000 tokens to spend. Let's look
             around: open your first pack at Leng's Card Shop, list a card at
             Tivit's Auction House, then see your decks and where to play.
           </p>

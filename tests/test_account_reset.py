@@ -162,7 +162,7 @@ def test_a_reset_account_starts_again_as_a_new_one(client):
         )
     before = bob.get("/api/v1/me/tokens").json()["balance"]
     grants, packs = count(client, LibraryGrant), count(client, Pack)
-    assert cards and before != 1_000
+    assert cards and before != 5_000
 
     response = reset(root, bob)
     assert response.status_code == 200, response.text
@@ -172,7 +172,7 @@ def test_a_reset_account_starts_again_as_a_new_one(client):
     assert (fresh["wins"], fresh["tier"], fresh["tokens"], fresh["alliance"]) == (
         0,
         "bronze",
-        1_000,
+        5_000,
         None,
     )
     assert {key: result[key] for key in ("decks", "cards", "packs", "wins", "tokens")} == {
@@ -193,9 +193,9 @@ def test_a_reset_account_starts_again_as_a_new_one(client):
     assert (progress["wins"], progress["counted_wins"], progress["set_wins"]) == (0, 1, -1)
     assert progress["tier"]["id"] == "bronze" and progress["alliance"] is None
     tokens = bob.get("/api/v1/me/tokens").json()
-    assert tokens["balance"] == 1_000
+    assert tokens["balance"] == 5_000
     assert (tokens["entries"][0]["kind"], tokens["entries"][0]["reason"]) == ("grant", REASON)
-    assert tokens["entries"][0]["amount"] == 1_000 - before
+    assert tokens["entries"][0]["amount"] == 5_000 - before
     shop = bob.get("/api/v1/shop").json()
     assert (shop["inventory"], shop["free_decks"]) == ([], True)
     assert [(item["owned"], item["price"]) for item in shop["decks"]] == [(False, None)] * 4
@@ -261,7 +261,7 @@ def test_a_reset_account_starts_again_as_a_new_one(client):
     give(root, bob, 11_000)
     bought = buy_deck(bob, "starter_karlach_test")
     assert bought.status_code == 201, bought.text
-    assert (bought.json()["repeated"], bought.json()["balance"]) == (False, 2_895)
+    assert (bought.json()["repeated"], bought.json()["balance"]) == (False, 6_895)
     assert library(bob)["Karlach, Fury of Avernus"]["copies"] == 1
     pack = buy(bob, product).json()["pack"]
     pulled = bob.send("POST", f"/api/v1/shop/packs/{pack}/open").json()["cards"]
@@ -316,7 +316,7 @@ def test_who_may_reset_and_when_it_is_refused(client):
     give(root, carl, 250)
     assert reset(ada, carl).status_code == 200
     tokens = carl.get("/api/v1/me/tokens").json()
-    assert tokens["balance"] == 1_000
+    assert tokens["balance"] == 5_000
     assert tokens["entries"][0]["reason"] == "Account reset by an administrator"
     with Session(client.app.state.database) as db:  # type: ignore[attr-defined]
         event = db.scalars(
@@ -369,7 +369,7 @@ def test_who_may_reset_and_when_it_is_refused(client):
         "cards": 0,
         "packs": 0,
         "wins": 0,
-        "tokens": 1_000,
+        "tokens": 5_000,
     }
     assert count(client, TokenEntry, TokenEntry.user_id == bob.id) == entries
 
@@ -418,7 +418,7 @@ def test_a_reset_on_postgresql(monkeypatch, tmp_path, content):
             assert ada.send("POST", f"/api/v1/shop/packs/{pack}/open").status_code == 200
             response = reset(root, ada)
             assert response.status_code == 200, response.text
-            assert response.json()["account"]["tokens"] == 1_000
+            assert response.json()["account"]["tokens"] == 5_000
             assert ada.get("/api/v1/library").json()["cards"] == []
             assert ada.send("PATCH", "/api/v1/me", {"handle": "ada"}).status_code == 200
             assert ada.send("POST", "/api/v1/me/starters", pair).status_code == 201

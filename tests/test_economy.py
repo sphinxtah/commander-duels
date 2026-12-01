@@ -244,7 +244,7 @@ def test_every_account_is_welcomed_once(client):
         economy.welcome(db, user)
         db.commit()
     tokens = ada.get("/api/v1/me/tokens").json()
-    assert (tokens["balance"], tokens["given"]) == (1_000, 1_000)
+    assert (tokens["balance"], tokens["given"]) == (5_000, 5_000)
     assert [line["kind"] for line in tokens["entries"]] == ["welcome"]
 
 

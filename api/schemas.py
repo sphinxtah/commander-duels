@@ -318,7 +318,7 @@ class AccountDeletion(Contract):
 
 class AccountReset(Contract):
     """What SysOp's reset of an account cleared (v0.4.5), and the account as Administration now
-    lists it: no handle, 0 wins, 1,000 tokens and no alliance."""
+    lists it: no handle, 0 wins, the welcome grant's tokens and no alliance."""
 
     account: AdminUser
     decks: int = Field(description="Decks moved to the trash.")

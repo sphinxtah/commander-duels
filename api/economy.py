@@ -10,7 +10,8 @@
 - **Limits** (PROG05). Wins over the same player pay tokens for the first 3 a day; later ones are
   recorded with nothing paid. SysOp may set a daily cap on tokens from bots, off by default. A day
   is a calendar day in Arizona time.
-- **The welcome grant** of 1,000 tokens comes with every new account, once.
+- **The welcome grant** of 5,000 tokens comes with every new account, once (1,000 before v1.0.0:
+  the owner raised it with the shop's static prices; accounts made before keep what they had).
 - **Quests and achievements** (v0.5.0, api/quests.py, api/achievements.py) pay their rewards here,
   each once under its own key, counted as earned.
 - **Grants.** SysOp gives (or takes back) tokens on any account, its own included, with a reason,
@@ -60,7 +61,7 @@ Granter = Annotated[Principal, Depends(require_permission("economy.grant"))]
 
 # The rule tokens are paid under, recorded on each entry (PROG05).
 POLICY = "tokens-v1"
-WELCOME = 1_000
+WELCOME = 5_000
 BOT_TOKENS = {1: 5, 2: 8, 3: 11, 4: 14, 5: 17, 6: 20}
 HUMAN_MIN = 50
 HUMAN_MAX = 500
