@@ -39,6 +39,9 @@ def shelf(db: Session, count: int) -> list[ShopProduct]:
             origin="price_list",
             data_status="ready",
             collation_id=uuid4(),
+            # Its static price (v1.0.0): a product without one is not on the shelf.
+            price=2_500,
+            price_basis="rate",
             created_at=datetime(2026, 10, 1, tzinfo=UTC),
             updated_at=datetime(2026, 10, 1, tzinfo=UTC),
         )
@@ -117,3 +120,13 @@ def test_nothing_is_kept_while_nothing_is_on_sale(db):
     products = shelf(db, 3)
     assert weekly_sale(db, products, now).products == {product.id for product in products}
     assert all(isinstance(value, UUID) for value in weekly_sale(db, products, now).products)
+
+
+def test_a_product_with_no_price_is_never_in_the_sale(db):
+    """v1.0.0: a product not priced yet is not sold, so the week's draw passes it by."""
+    products = shelf(db, 4)
+    unpriced = products[0]
+    unpriced.price = unpriced.price_basis = None
+    db.commit()
+    now = datetime(2026, 10, 22, 12, 0, tzinfo=UTC)
+    assert weekly_sale(db, products, now).products == {product.id for product in products[1:]}

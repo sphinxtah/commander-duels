@@ -535,9 +535,6 @@ export function ShopPage({
                           {product.pack_size
                             ? ` · ${product.pack_size} cards`
                             : ""}
-                          {product.price_basis === "unpriced"
-                            ? " · not priced yet"
-                            : ""}
                         </p>
                         <div className={styles.price}>
                           {product.sale_price != null ? (
@@ -649,12 +646,10 @@ export function ShopPage({
                 of any retail product's odds.
               </p>
               <p>
-                Prices follow the market prices of sealed packs
-                {view?.data.prices_as_of
-                  ? `, read on ${day(view.data.prices_as_of)}`
-                  : ""}
-                , scaled so a current pack costs 500 tokens and a Revised pack
-                150,000. Tokens are play money: wins earn them, and they cannot
+                Prices are fixed. Each was set once from what the real sealed
+                pack sells for, the same way for every pack, and changes only
+                when the shop's staff change it: it does not move with the
+                market. Tokens are play money: wins earn them, and they cannot
                 be bought, sold or cashed out. A card printed in a known number
                 of copies, such as Alpha's and Beta's, is never dealt more often
                 than it was printed.

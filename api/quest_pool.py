@@ -265,8 +265,9 @@ def daily_pool() -> tuple[DailyQuest, ...]:
 # The weekly pool.
 
 TIERS: tuple[Tier, ...] = ("easy", "medium", "hard")
-# The eras a goal may ask for a pack of: those whose packs cost a few hundred tokens, not the
-# first years' tens of thousands to millions.
+# The eras a goal may ask for a pack of: those whose packs cost the least (a few hundred tokens
+# until v1.0.0, a few thousand at its static prices), not the first years' tens of thousands to
+# millions.
 GOAL_ERAS = (
     ("play", "a Play Booster era set"),
     ("collector", "a Set or Collector Booster era set"),

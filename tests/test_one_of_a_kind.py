@@ -60,7 +60,7 @@ def test_a_pack_never_deals_a_one_of_a_kind_printing(client, monkeypatch):  # no
         return real(collation, rng, withheld)
 
     monkeypatch.setattr(shop_api, "draw", draw)
-    ada = funded(client, "ada", 10_000)
+    ada = funded(client, "ada", 20_000)
     for _ in range(5):
         pack = ada.send(
             "POST",

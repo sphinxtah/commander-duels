@@ -152,7 +152,9 @@ def test_the_migration_refuses_a_used_database_and_empties_one_v0_9_12_left(
         with engine.connect() as connection:
             after = set(connection.execute(text("SELECT key FROM site_settings")).scalars())
             quests = connection.execute(text("SELECT COUNT(*) FROM daily_quests")).scalar()
-        assert after == settings - {"policy.farming"}
+        # The policy's setting is gone; the shop's rate is v1.0.0's own (migration 0058), which
+        # the upgrade to the head adds.
+        assert after == settings - {"policy.farming"} | {"shop.tokens_per_usd"}
         assert quests == 3
 
         # Going back makes the table and the column again, empty, for v0.9.12's code to read.

@@ -1,13 +1,21 @@
 """Prices the ten starter decks from their cards: content/starter-deck-prices.json (v0.4.2).
 
-    python scripts/starter_deck_prices.py
+    python scripts/starter_deck_prices.py            # the cards' values, read again
+    python scripts/starter_deck_prices.py --reprice  # and every deck's tokens worked out again
 
 Leng's card shop sells the starter decks once a player has chosen their two free ones. A deck's
 price follows the cards buying it grants: every card but the basic lands (which a library holds
 without limit), each at the market price of the printing the owner chose for it, as Scryfall gives
 it (TCGplayer's market price, in US dollars). A printing with no US dollar price takes its foil or
 etched price, and a card whose printing has none at all takes the lowest price of any printing of
-the same card. The API turns the total into tokens at the current pack's rate (api/products.py).
+the same card.
+
+Since v1.0.0 a deck's price in tokens is static, as a pack's is (the owner's scope of
+2026-11-30): the file keeps it (`tokens`) beside the value it was worked out from (`tokens_usd`),
+at 500 tokens a US dollar, and the API charges exactly that (api/products.py). Reading the values
+again changes `usd` and leaves every price as it is; only a deck the file had no price for is
+given one. `--reprice` works every price out again from the new values, which is a change to the
+shop's prices and the owner's to ask for.
 
 The prices are a snapshot of a moving market, read once and committed, like
 content/pack-prices.json; running this again refreshes them. Standard library only; it asks
@@ -21,9 +29,11 @@ import time
 import urllib.parse
 import urllib.request
 from datetime import date
+from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
 from typing import Any
 
+TOKENS_PER_USD = 500
 ROOT = Path(__file__).resolve().parent.parent
 DECKS = ROOT / "content" / "starter-decks.json"
 OUT = ROOT / "content" / "starter-deck-prices.json"
@@ -60,7 +70,19 @@ def lowest_of(name: str) -> float | None:
     return min(prices) if prices else None
 
 
+def tokens_for(usd: float) -> int:
+    """`ROUND(usd x 500)`, a half rounded up, never less than a token (api.products.rate_price)."""
+    tokens = (Decimal(str(usd)) * TOKENS_PER_USD).quantize(Decimal(1), rounding=ROUND_HALF_UP)
+    return max(1, int(tokens))
+
+
 def main() -> int:
+    reprice = "--reprice" in sys.argv[1:]
+    kept: dict[str, dict[str, Any]] = {}
+    if OUT.is_file() and not reprice:
+        for row in json.loads(OUT.read_text(encoding="utf-8"))["decks"]:
+            if isinstance(row.get("tokens"), int) and row["tokens"] > 0:
+                kept[row["id"]] = row
     decks = json.loads(DECKS.read_text(encoding="utf-8"))["decks"]
     wanted = {
         (card["set"].lower(), card["collector_number"]) for deck in decks for card in deck["cards"]
@@ -98,11 +120,17 @@ def main() -> int:
                 estimated.append(entry["name"])
             usd += value * entry["quantity"]
             priced += entry["quantity"]
+        value_now = round(usd, 2)
+        static = kept.get(deck["id"])
         rows.append(
             {
                 "id": deck["id"],
                 "title": deck["title"],
-                "usd": round(usd, 2),
+                "usd": value_now,
+                # The static price, and the value it was worked out from: kept as they were
+                # for a deck already priced.
+                "tokens": static["tokens"] if static else tokens_for(value_now),
+                "tokens_usd": static.get("tokens_usd", value_now) if static else value_now,
                 "cards_priced": priced,
                 "basic_lands": basics,
                 "lowest_printing": estimated,
@@ -114,9 +142,11 @@ def main() -> int:
         "as_of": date.today().isoformat(),
         "currency": "USD",
         "source": "Scryfall (TCGplayer market prices) for each card's chosen printing",
-        "note": "The market value of the cards each starter deck grants, basic lands left out: "
-        "inputs for the shop's token price, not trading advice. lowest_printing names the cards "
-        "whose chosen printing has no price, priced at their cheapest printing instead.",
+        "note": "The market value of the cards each starter deck grants, basic lands left out, "
+        "and each deck's price in tokens: static since v1.0.0, worked out once from tokens_usd "
+        "at 500 tokens a US dollar, and not changed when the values are read again. Not trading "
+        "advice. lowest_printing names the cards whose chosen printing has no price, priced at "
+        "their cheapest printing instead.",
         "decks": rows,
     }
     OUT.write_text(json.dumps(content, indent=2) + "\n", encoding="utf-8", newline="\n")

@@ -17,7 +17,7 @@ import {
   type Planeswalker,
 } from "./api";
 import { Chats } from "./admin/Chats";
-import { pendingWords, unreadWords } from "./admin/counts";
+import { pendingWords, unpricedWords, unreadWords } from "./admin/counts";
 import { CustomCards } from "./admin/CustomCards";
 import { DeleteAccount } from "./admin/DeleteAccount";
 import { Reports } from "./admin/Reports";
@@ -796,6 +796,8 @@ export function Admin({
   const auctions = readsAuctions(me!);
   const pending = counts?.pending_accounts ?? 0;
   const unread = counts?.unread_reports ?? 0;
+  // Products of the card shop that are not sold until they are priced (v1.0.0).
+  const unpriced = counts?.unpriced_products ?? 0;
   const available = [
     users && "users",
     reports && "reports",
@@ -897,6 +899,7 @@ export function Admin({
             onClick={() => setTab("shop")}
           >
             Card shop
+            <TabCount count={unpriced} words={unpricedWords(unpriced)} />
           </button>
         )}
         {auctions && (
@@ -940,7 +943,7 @@ export function Admin({
         ) : shown === "catalog" ? (
           <CatalogAdmin />
         ) : shown === "shop" ? (
-          <ShopAdmin me={me!} />
+          <ShopAdmin me={me!} onCounts={onCounts} />
         ) : shown === "auctions" ? (
           <AuctionsAdmin me={me!} />
         ) : (

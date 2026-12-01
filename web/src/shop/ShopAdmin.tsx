@@ -10,26 +10,32 @@ import { client, describe, type AdminUser, type Me } from "../api";
 import account from "../Account.module.css";
 import shell from "../App.module.css";
 import type { components } from "../generated/api";
+import { dollars, Pricing } from "./Pricing";
 import { kindLabels, purchaseKey, tokens } from "./shop";
 import styles from "./shop.module.css";
 
-// Leng's card shop in Administration (v0.4.0): the price list, with each product's market price,
-// its price in tokens and why; changing a price or taking a product off sale, each with a reason
-// the audit trail keeps; the booster data job's runs, with "run now"; and, for SysOp, packs given
-// to any account. Staff see dollar prices here; players never do.
+// Leng's card shop in Administration (v0.4.0): the price list, with each product's market value,
+// its price in tokens and how it came about; changing a price or taking a product off sale, each
+// with a reason the audit trail keeps; the booster data job's runs, with "run now"; and, for
+// SysOp, packs given to any account. Since v1.0.0 every price is static: worked out from a value
+// in US dollars at the shop's rate (Pricing), kept apart from the market value, and changed only
+// by an administrator, with a record of every change. Staff see dollars here; players never do.
 
 type AdminView = components["schemas"]["ShopAdminView"];
 type AdminProduct = components["schemas"]["AdminProduct"];
 type BoosterRun = components["schemas"]["BoosterRun"];
+type PriceRecord = components["schemas"]["PriceRecord"];
 
-type Show = "all" | "selling" | "problems" | "off" | "set" | "unpriced";
+type Show =
+  "all" | "selling" | "problems" | "off" | "manual" | "review" | "differs";
 const shows: Record<Show, string> = {
   all: "Every product",
   selling: "On sale now",
   problems: "Booster data missing or unresolved",
   off: "Taken off sale",
-  set: "Priced by staff",
-  unpriced: "Not priced yet",
+  manual: "Priced by staff",
+  review: "Needs a price or a review",
+  differs: "Not at the rate's price",
 };
 
 const runNames: Record<string, string> = {
@@ -48,11 +54,23 @@ const dataNames: Record<AdminProduct["data_status"], string> = {
 };
 
 const basisNames: Record<AdminProduct["price_basis"], string> = {
-  market: "from the market price",
-  set: "set by staff",
+  rate: "from its value at the rate",
+  manual: "set by staff",
   fixed: "its own price (basic land packs)",
-  unpriced: "not priced yet",
+  legacy: "kept from before v1.0.0, to review",
+  unpriced: "not priced yet, so not sold",
 };
+
+function costs(product: Pick<AdminProduct, "price">): string {
+  return product.price > 0 ? tokens(product.price) : "Not priced";
+}
+
+function changedBy(
+  at: string | null | undefined,
+  by: string | null | undefined,
+) {
+  return at ? `${when(at)} · ${by ?? "the system"}` : "—";
+}
 
 function when(value: string | null | undefined) {
   return value
@@ -104,10 +122,15 @@ function shownBy(product: AdminProduct, show: Show): boolean {
       );
     case "off":
       return !product.on_sale;
-    case "set":
-      return product.price_basis === "set";
-    case "unpriced":
-      return product.price_basis === "unpriced";
+    case "manual":
+      return product.price_basis === "manual";
+    case "review":
+      return product.needs_review;
+    case "differs":
+      return (
+        product.calculated_price !== null &&
+        product.calculated_price !== product.price
+      );
     default:
       return true;
   }
@@ -116,12 +139,21 @@ function shownBy(product: AdminProduct, show: Show): boolean {
 function statusOf(product: AdminProduct): { text: string; problem: boolean } {
   if (product.selling) return { text: "On sale", problem: false };
   if (!product.on_sale) return { text: "Off sale", problem: true };
+  if (product.price_basis === "unpriced")
+    return { text: "Needs a price", problem: true };
   if (product.data_status !== "ready")
     return { text: dataNames[product.data_status], problem: true };
   return { text: "Not released yet", problem: true };
 }
 
-export function ShopAdmin({ me }: { me: Me }) {
+export function ShopAdmin({
+  me,
+  onCounts,
+}: {
+  me: Me;
+  /** Asks for Administration's counts again: a product priced no longer waits for a price. */
+  onCounts?: () => void;
+}) {
   const [view, setView] = useState<AdminView>();
   const [runs, setRuns] = useState<BoosterRun[]>([]);
   const [message, setMessage] = useState("");
@@ -129,6 +161,9 @@ export function ShopAdmin({ me }: { me: Me }) {
   const [show, setShow] = useState<Show>("all");
   const [chosen, setChosen] = useState<string | null>(null);
   const [price, setPrice] = useState("");
+  const [reference, setReference] = useState("");
+  const [record, setRecord] = useState<PriceRecord[]>([]);
+  const [rate, setRate] = useState<number>();
   const [reason, setReason] = useState("");
   const [editError, setEditError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -170,11 +205,22 @@ export function ShopAdmin({ me }: { me: Me }) {
     if (data) void load();
   }
 
+  const readRecord = useCallback(async (id: string) => {
+    const { data } = await client.GET(
+      "/api/v1/admin/shop/products/{product_id}/prices",
+      { params: { path: { product_id: id } } },
+    );
+    setRecord(data ?? []);
+  }, []);
+
   function edit(item: AdminProduct) {
     setChosen(item.id);
-    setPrice(String(item.price_override ?? item.price));
+    setPrice(item.price > 0 ? String(item.price) : "");
+    setReference("");
     setReason("");
     setEditError("");
+    setRecord([]);
+    void readRecord(item.id);
   }
 
   function replaced(item: AdminProduct) {
@@ -190,17 +236,35 @@ export function ShopAdmin({ me }: { me: Me }) {
     );
   }
 
-  async function change(kind: "price" | "curve" | "sale") {
+  async function change(kind: "price" | "rate" | "sale") {
     if (!product || busy) return;
     const why = reason.trim();
     if (why.length < 3 || why.length > 200)
       return setEditError("Give a reason of 3 to 200 characters.");
     let value: number | null = null;
     if (kind === "price") {
-      value = Number(price);
+      value = Number(price.replace(/,/g, ""));
       if (!Number.isInteger(value) || value < 1 || value > 10_000_000_000)
         return setEditError("A price is a whole number of tokens, at least 1.");
     }
+    // A value in US dollars of the administrator's own, such as the maker's suggested price.
+    let usd: number | null = null;
+    if (kind !== "sale" && reference.trim()) {
+      usd = Number(reference.replace(/[$,\s]/g, ""));
+      if (!Number.isFinite(usd) || usd <= 0 || usd > 10_000_000)
+        return setEditError(
+          "A value in US dollars is a number above 0, such as 6.99.",
+        );
+    }
+    if (
+      kind === "rate" &&
+      usd === null &&
+      product.usd === null &&
+      product.price_usd === null
+    )
+      return setEditError(
+        "This product has no market value: give a value in US dollars, or a price in tokens.",
+      );
     setBusy(true);
     setEditError("");
     try {
@@ -213,16 +277,19 @@ export function ShopAdmin({ me }: { me: Me }) {
             })
           : await client.PUT("/api/v1/admin/shop/products/{product_id}/price", {
               ...path,
-              body: { tokens: value, reason: why },
+              body: { tokens: value, reference_usd: usd, reason: why },
             });
       if (!result.data) return setEditError(describe(result.error));
       replaced(result.data);
       setReason("");
-      setPrice(String(result.data.price));
+      setReference("");
+      setPrice(result.data.price > 0 ? String(result.data.price) : "");
+      if (kind !== "sale") void readRecord(result.data.id);
+      onCounts?.();
       setMessage(
         kind === "sale"
           ? `${result.data.name} is ${result.data.on_sale ? "back on sale" : "off sale"}.`
-          : `${result.data.name} now costs ${tokens(result.data.price)} (${basisNames[result.data.price_basis]}).`,
+          : `${result.data.name} now costs ${costs(result.data)} (${basisNames[result.data.price_basis]}).`,
       );
     } finally {
       setBusy(false);
@@ -281,14 +348,18 @@ export function ShopAdmin({ me }: { me: Me }) {
         </div>
       </section>
 
+      <Pricing onRate={setRate} onRecalculated={() => void load()} />
+
       <section className={account.panel} aria-labelledby="price-list-title">
         <h2 id="price-list-title">The price list</h2>
         <p className={account.fine}>
-          Prices in tokens follow each pack's market price
-          {view?.prices_as_of ? ` (read on ${view.prices_as_of})` : ""} on a
-          curve: a current pack 500, a Revised pack 150,000. A product with no
-          market price costs 500 until priced. Every change needs a reason and
-          is audited.
+          Each product's static price in tokens, beside its market value
+          {view?.prices_as_of ? ` (read on ${view.prices_as_of})` : ""}, the
+          value its price was worked out from, and what it would cost at the
+          rate now. The market value is for information: it changes no price. A
+          product with no price is not sold until it is given one. Every change
+          needs a reason, is audited, and is added to the product's price
+          record.
         </p>
         <div className={styles.adminFilters}>
           <label className={account.field}>
@@ -321,20 +392,85 @@ export function ShopAdmin({ me }: { me: Me }) {
             aria-label={`${product.name}: price and sale`}
           >
             <h3>{product.name}</h3>
+            <dl className={styles.priceFacts}>
+              <div>
+                <dt>Product name</dt>
+                <dd>{product.name}</dd>
+              </div>
+              <div>
+                <dt>Set code</dt>
+                <dd>{product.set_code}</dd>
+              </div>
+              <div>
+                <dt>Product type</dt>
+                <dd>{kindLabels[product.kind]}</dd>
+              </div>
+              <div>
+                <dt>Release date</dt>
+                <dd>{product.released ?? "—"}</dd>
+              </div>
+              <div>
+                <dt>Current market value</dt>
+                <dd>
+                  {product.usd !== null
+                    ? `${dollars(product.usd)} (${product.usd_method ?? "—"})`
+                    : "None"}
+                  {product.usd_source && (
+                    <>
+                      {" · "}
+                      <a
+                        href={product.usd_source}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        source
+                      </a>
+                    </>
+                  )}
+                </dd>
+              </div>
+              <div>
+                <dt>Pricing reference value</dt>
+                <dd>
+                  {product.price_usd !== null
+                    ? dollars(product.price_usd)
+                    : "None"}
+                </dd>
+              </div>
+              <div>
+                <dt>Static token price</dt>
+                <dd>
+                  {costs(product)}{" "}
+                  <small>({basisNames[product.price_basis]})</small>
+                </dd>
+              </div>
+              <div>
+                <dt>Calculated token price at the current rate</dt>
+                <dd>
+                  {product.calculated_price !== null
+                    ? tokens(product.calculated_price)
+                    : "—"}
+                </dd>
+              </div>
+              <div>
+                <dt>Pricing mode</dt>
+                <dd>Static</dd>
+              </div>
+              <div>
+                <dt>Last price modification</dt>
+                <dd>{when(product.priced_at)}</dd>
+              </div>
+              <div>
+                <dt>Modified by</dt>
+                <dd>
+                  {product.priced_at
+                    ? (product.priced_by ?? "The system")
+                    : "—"}
+                </dd>
+              </div>
+            </dl>
             <p className={account.fine}>
-              {product.set_name} ({product.set_code}, MTGJSON booster “
-              {product.booster}”) · {kindLabels[product.kind]} ·{" "}
-              {tokens(product.price)}, {basisNames[product.price_basis]}
-              {product.usd !== null &&
-                ` · market price $${product.usd.toFixed(2)} (${product.usd_method ?? "—"}), ${tokens(product.curve_price ?? 0)} on the curve`}
-              {product.usd_source && (
-                <>
-                  {" · "}
-                  <a href={product.usd_source} target="_blank" rel="noreferrer">
-                    source
-                  </a>
-                </>
-              )}
+              {product.set_name}, MTGJSON booster “{product.booster}”
               {product.price_reason && ` · price: “${product.price_reason}”`}
               {product.sale_reason && ` · sale: “${product.sale_reason}”`}
               {` · booster data: ${dataNames[product.data_status]}`}
@@ -368,13 +504,26 @@ export function ShopAdmin({ me }: { me: Me }) {
               }}
             >
               <label className={account.field}>
-                <span>Price in tokens</span>
+                <span>Static price in tokens</span>
                 <input
                   inputMode="numeric"
                   value={price}
                   onChange={(event) => setPrice(event.target.value)}
                 />
               </label>
+              {product.kind !== "lands" && (
+                <label className={account.field}>
+                  <span>
+                    A value in US dollars of your own (optional), such as the
+                    maker's suggested price
+                  </span>
+                  <input
+                    inputMode="decimal"
+                    value={reference}
+                    onChange={(event) => setReference(event.target.value)}
+                  />
+                </label>
+              )}
               <label className={account.field}>
                 <span>Reason (kept in the audit trail)</span>
                 <input
@@ -392,14 +541,16 @@ export function ShopAdmin({ me }: { me: Me }) {
                 <button type="submit" className={shell.primary} disabled={busy}>
                   Save the price
                 </button>
-                {product.price_basis === "set" && (
+                {product.kind !== "lands" && (
                   <button
                     type="button"
                     className={account.secondary}
                     disabled={busy}
-                    onClick={() => void change("curve")}
+                    onClick={() => void change("rate")}
                   >
-                    Return to the market price
+                    {rate
+                      ? `Recalculate at ${tokens(rate)} a dollar`
+                      : "Recalculate at the rate"}
                   </button>
                 )}
                 <button
@@ -421,6 +572,40 @@ export function ShopAdmin({ me }: { me: Me }) {
                 </button>
               </div>
             </form>
+            {record.length > 0 && (
+              <div className={account.tableWrap}>
+                <table
+                  className={account.audit}
+                  aria-label={`${product.name}: price record`}
+                >
+                  <thead>
+                    <tr>
+                      <th scope="col">Changed</th>
+                      <th scope="col">Was</th>
+                      <th scope="col">Became</th>
+                      <th scope="col">From</th>
+                      <th scope="col">Why</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {record.map((line, index) => (
+                      <tr key={index}>
+                        <td>{changedBy(line.changed_at, line.changed_by)}</td>
+                        <td>{line.old_price ? tokens(line.old_price) : "—"}</td>
+                        <td>{line.new_price ? tokens(line.new_price) : "—"}</td>
+                        <td>
+                          {line.reference_usd !== null &&
+                          line.tokens_per_usd !== null
+                            ? `${dollars(line.reference_usd)} at ${line.tokens_per_usd.toLocaleString("en-US")}`
+                            : basisNames[line.basis]}
+                        </td>
+                        <td>{line.reason ?? "—"}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
           </div>
         )}
         <p className={account.fine} aria-live="polite">
@@ -433,9 +618,13 @@ export function ShopAdmin({ me }: { me: Me }) {
             <thead>
               <tr>
                 <th scope="col">Product</th>
+                <th scope="col">Type</th>
                 <th scope="col">Released</th>
-                <th scope="col">Price</th>
-                <th scope="col">Market</th>
+                <th scope="col">Static price</th>
+                <th scope="col">Market value</th>
+                <th scope="col">Reference</th>
+                <th scope="col">At the rate</th>
+                <th scope="col">Price changed</th>
                 <th scope="col">Status</th>
                 <th scope="col">
                   <span className={styles.hidden}>Change</span>
@@ -450,16 +639,24 @@ export function ShopAdmin({ me }: { me: Me }) {
                     <td>
                       {item.name} <small>({item.set_code})</small>
                     </td>
+                    <td>{kindLabels[item.kind]}</td>
                     <td>{item.released ?? "—"}</td>
                     <td>
-                      {tokens(item.price)}
-                      {item.price_basis !== "market" && (
+                      {costs(item)}
+                      {item.price_basis !== "rate" && (
                         <small> · {basisNames[item.price_basis]}</small>
                       )}
                     </td>
+                    <td>{item.usd !== null ? dollars(item.usd) : "—"}</td>
                     <td>
-                      {item.usd !== null ? `$${item.usd.toFixed(2)}` : "—"}
+                      {item.price_usd !== null ? dollars(item.price_usd) : "—"}
                     </td>
+                    <td>
+                      {item.calculated_price !== null
+                        ? tokens(item.calculated_price)
+                        : "—"}
+                    </td>
+                    <td>{changedBy(item.priced_at, item.priced_by)}</td>
                     <td>
                       <span
                         className={styles.status}

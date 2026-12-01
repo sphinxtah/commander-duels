@@ -53,6 +53,8 @@ card by card, their cards the player's for good.
   its cards loose.
 """
 
+import hashlib
+import json
 import secrets
 from collections import defaultdict
 from datetime import date, datetime
@@ -107,7 +109,9 @@ from api.models import (
     PackCard,
     PackOpening,
     ScheduledJob,
+    ShopPriceChange,
     ShopProduct,
+    SiteSetting,
     TokenEntry,
     User,
 )
@@ -115,13 +119,16 @@ from api.print_runs import dealt, limited
 from api.products import (
     ERAS,
     LAND_ERA,
+    MAX_RATE,
+    MIN_RATE,
+    RATE_SETTING,
+    TOKENS_PER_USD,
     ArtImage,
     ArtIndex,
     ArtOrigin,
     BoosterKind,
     EraId,
     PriceBasis,
-    curve_price,
     deck_prices,
     ensure_products,
     era_of_product,
@@ -129,11 +136,16 @@ from api.products import (
     pack_art,
     price_list,
     price_of,
+    priced,
+    rate_price,
+    reference_usd,
     selling,
+    set_price,
+    tokens_per_usd,
 )
 from api.roster import roster_of
 from api.sales import Sale, SaleInfo, weekly_sale
-from api.schemas import Contract, StoredText
+from api.schemas import Contract, Error, StoredText
 from api.validation import DeckEntry, GameFormatName
 from catalog import boosters
 from catalog.statuses import deck_cards, in_game, stands_in
@@ -200,10 +212,15 @@ class ProductRef(Contract):
 
 
 class ProductInfo(ProductRef):
-    price: int = Field(description="In tokens.")
+    price: int = Field(
+        description="In tokens: the product's static price (v1.0.0), which every purchase pays "
+        "and the server alone decides. 0 only for a product not priced yet, which is not sold."
+    )
     price_basis: PriceBasis = Field(
-        description="market: from the pack's market price; set: set by the site's staff; "
-        "fixed: the product's own price (basic land packs, v0.6.4); unpriced: not priced yet."
+        description="How the price came about (v1.0.0). rate: a US dollar value at the site's "
+        "rate; manual: set by the site's staff; fixed: the product's own price (basic land "
+        "packs, v0.6.4); legacy: what an unpriced product cost before v1.0.0, kept until "
+        "reviewed; unpriced: not priced yet, and so not sold."
     )
     pack_size: int | None = Field(description="Cards in the usual pack.")
     sale_price: int | None = Field(
@@ -400,11 +417,29 @@ class UnresolvedCard(Contract):
 
 
 class AdminProduct(ProductInfo):
-    usd: float | None
+    usd: float | None = Field(
+        description="The current market value of one pack in US dollars, from the price list: "
+        "for information, and what a recalculation works from. It changes no price by itself."
+    )
     usd_method: str | None
     usd_source: str | None
-    curve_price: int | None = Field(description="The market price's tokens on the curve.")
-    price_override: int | None
+    price_usd: float | None = Field(
+        description="The pricing reference value: the US dollars the static price was worked "
+        "out from. Null for a price given in tokens alone."
+    )
+    calculated_price: int | None = Field(
+        description="What the product would cost if it were worked out again now: its market "
+        "value, or else its reference value, at the site's rate. Null with neither."
+    )
+    needs_review: bool = Field(
+        description="No US dollar value stands behind the price: not priced at all, or still "
+        "at the 500 tokens an unpriced product cost before v1.0.0."
+    )
+    priced_at: datetime | None = Field(description="When the price was last changed.")
+    priced_by: str | None = Field(
+        description="The handle of who changed it last; null for the system (the upgrade to "
+        "static prices, or a product priced as the price list first named it)."
+    )
     price_reason: str | None
     on_sale: bool = Field(description="Staff's setting; selling needs the booster data too.")
     sale_reason: str | None
@@ -440,8 +475,85 @@ class ShopAdminView(Contract):
 
 
 class PriceChange(Contract):
-    tokens: int | None = Field(ge=1, le=MAX_PRICE, description="null: back to the curve.")
+    tokens: int | None = Field(
+        ge=1,
+        le=MAX_PRICE,
+        description="The static price to set. Null: work it out at the site's rate, from "
+        "reference_usd if given, else the product's market value, else its reference value.",
+    )
+    reference_usd: float | None = Field(
+        default=None,
+        gt=0,
+        le=10_000_000,
+        description="A US dollar value for the product, such as the maker's suggested price: "
+        "what a price worked out now is worked out from, and kept as its reference. With "
+        "tokens, it is only recorded beside them.",
+    )
     reason: Reason
+
+
+class PricingSettings(Contract):
+    tokens_per_usd: int = Field(description="Tokens for a US dollar: the site's rate.")
+    default: int = Field(description="The rate where none was ever set: 500.")
+    updated_at: datetime | None
+    updated_by: str | None
+
+
+class PricingChange(Contract):
+    tokens_per_usd: int = Field(ge=MIN_RATE, le=MAX_RATE)
+    reason: Reason
+
+
+class PriceLine(Contract):
+    product: UUID
+    set_code: str
+    name: str
+    reference_usd: float
+    price: int = Field(description="What it costs now; 0: not priced.")
+    calculated: int = Field(description="What it would cost.")
+
+
+class PricingPreview(Contract):
+    tokens_per_usd: int
+    digest: str = Field(
+        description="Names exactly these changes: sent back to apply them, so that what is "
+        "applied is what was shown."
+    )
+    changes: list[PriceLine] = Field(description="The products whose price would change.")
+    unchanged: int = Field(description="Products already at their calculated price.")
+    no_reference: int = Field(
+        description="Products with no US dollar value to work from: left as they are."
+    )
+
+
+class Recalculation(Contract):
+    digest: str
+    confirm: Literal[True] = Field(description="The administrator's confirmation.")
+    reason: Reason
+
+
+class Recalculated(Contract):
+    changed: int
+    tokens_per_usd: int
+
+
+class PriceRecord(Contract):
+    """One change of a product's static price, as the price record keeps it."""
+
+    changed_at: datetime
+    changed_by: str | None = Field(
+        description="The handle of who changed it; null for the system (the upgrade to static "
+        "prices, or a product priced as the price list first named it)."
+    )
+    old_price: int | None = Field(description="What it cost before; null: not priced.")
+    new_price: int | None
+    reference_usd: float | None = Field(
+        description="The US dollars the new price was worked out from; null for a price given "
+        "in tokens alone."
+    )
+    tokens_per_usd: int | None = Field(description="The rate used; null for a price given.")
+    basis: Literal["rate", "manual", "legacy"]
+    reason: str | None
 
 
 class SaleChange(Contract):
@@ -1409,17 +1521,30 @@ def admin_products(
         )
     }
     gone = supply.sold_out(db, folder, products)
+    rate = tokens_per_usd(db)
+    pricers = dict(
+        db.execute(
+            select(User.id, User.handle).where(
+                User.id.in_({product.priced_by for product in products if product.priced_by})
+            )
+        ).all()
+    )
     found = []
     for product in sorted(products, key=newest_first, reverse=True):
         revision, version = revisions.get(product.collation_id or uuid4(), (None, None))
+        reference = reference_usd(product)
         found.append(
             AdminProduct(
                 **info_of(product, art, gone=gone).model_dump(),
                 usd=product.usd,
                 usd_method=product.usd_method,
                 usd_source=product.usd_source,
-                curve_price=curve_price(product.usd) if product.usd else None,
-                price_override=product.price_override,
+                price_usd=product.price_usd,
+                calculated_price=rate_price(reference, rate) if reference else None,
+                needs_review=not is_land_pack(product)
+                and (not priced(product) or product.price_basis == "legacy"),
+                priced_at=product.priced_at,
+                priced_by=pricers.get(product.priced_by) if product.priced_by else None,
                 price_reason=product.price_reason,
                 on_sale=product.on_sale,
                 sale_reason=product.sale_reason,
@@ -1513,18 +1638,47 @@ def changed(product: ShopProduct, actor: User) -> None:
     product.updated_at = utcnow()
 
 
-@router.put("/admin/shop/products/{product_id}/price", response_model=AdminProduct)
+@router.put(
+    "/admin/shop/products/{product_id}/price",
+    response_model=AdminProduct,
+    responses={422: {"model": Error}},
+)
 def change_price(
     product_id: UUID, body: PriceChange, request: Request, principal: ShopManager, db: Db
 ) -> AdminProduct:
-    """Sets a product's price in tokens, or returns it to the curve (null); audited."""
+    """Sets a product's static price (v1.0.0): the tokens given, or, with none, its US dollar
+    value at the site's rate. The value is the one given here (an administrator's, such as the
+    maker's suggested price), else the product's market value, else the value its price was last
+    worked out from; with none of them there is nothing to work out (`422 no_reference`).
+    Audited, and added to the price record."""
     product = managed(db, product_id)
     before, _ = price_of(product)
-    previous = product.price_override
-    product.price_override = body.tokens
+    rate = tokens_per_usd(db)
+    if body.tokens is not None:
+        tokens, basis, usd, used = body.tokens, "manual", body.reference_usd, None
+    else:
+        usd = body.reference_usd or reference_usd(product)
+        if usd is None:
+            raise ApiError(
+                422,
+                "no_reference",
+                f"{product.name} has no market value: give a US dollar value, or a price.",
+            )
+        tokens, basis, used = rate_price(usd, rate), "rate", rate
+    now = utcnow()
+    set_price(
+        db,
+        product,
+        tokens,
+        basis=basis,  # type: ignore[arg-type]
+        usd=usd,
+        rate=used,
+        reason=body.reason,
+        actor=principal.user.id,
+        now=now,
+    )
     product.price_reason = body.reason
     changed(product, principal.user)
-    after, _ = price_of(product)
     audit(
         db,
         request,
@@ -1535,13 +1689,192 @@ def change_price(
             "set": product.set_code,
             "booster": product.booster,
             "from": before,
-            "to": after,
-            "override": {"from": previous, "to": body.tokens},
+            "to": tokens,
+            "basis": basis,
+            "reference_usd": usd,
+            "tokens_per_usd": used,
             "reason": body.reason,
         },
     )
     db.commit()
     return admin_products(db, [product], art_of(request), settings_of(request).content_dir)[0]
+
+
+@router.get("/admin/shop/products/{product_id}/prices", response_model=list[PriceRecord])
+def price_record(
+    product_id: UUID,
+    principal: ShopManager,
+    db: Db,
+    limit: Annotated[int, Query(ge=1, le=200)] = 50,
+) -> list[PriceRecord]:
+    """A product's price record, newest first: every change of its static price, with the US
+    dollar value and the rate behind it, when, by whom and why."""
+    if db.get(ShopProduct, product_id) is None:
+        raise not_found()
+    rows = db.execute(
+        select(ShopPriceChange, User.handle)
+        .outerjoin(User, User.id == ShopPriceChange.changed_by)
+        .where(ShopPriceChange.product_id == product_id)
+        .order_by(ShopPriceChange.changed_at.desc(), ShopPriceChange.id)
+        .limit(limit)
+    ).all()
+    return [
+        PriceRecord(
+            changed_at=row.changed_at,
+            changed_by=handle,
+            old_price=row.old_price,
+            new_price=row.new_price,
+            reference_usd=row.price_usd,
+            tokens_per_usd=row.tokens_per_usd,
+            basis=row.basis,  # type: ignore[arg-type]
+            reason=row.reason,
+        )
+        for row, handle in rows
+    ]
+
+
+def pricing_of(db: Session) -> PricingSettings:
+    setting = db.get(SiteSetting, RATE_SETTING)
+    who = db.get(User, setting.updated_by) if setting and setting.updated_by else None
+    return PricingSettings(
+        tokens_per_usd=tokens_per_usd(db),
+        default=TOKENS_PER_USD,
+        updated_at=setting.updated_at if setting else None,
+        updated_by=who.handle if who else None,
+    )
+
+
+@router.get("/admin/shop/pricing", response_model=PricingSettings)
+def read_pricing(principal: ShopManager, db: Db) -> PricingSettings:
+    """The site's rate: tokens for a US dollar of a product's value."""
+    return pricing_of(db)
+
+
+@router.put("/admin/shop/pricing", response_model=PricingSettings)
+def change_pricing(
+    body: PricingChange, request: Request, principal: ShopManager, db: Db
+) -> PricingSettings:
+    """Sets the site's rate; audited. It changes no price: a price is static, and is worked out
+    at the new rate only when an administrator asks (one product, or all of them after a
+    preview)."""
+    before = tokens_per_usd(db)
+    if body.tokens_per_usd != before:
+        setting = db.get(SiteSetting, RATE_SETTING) or SiteSetting(key=RATE_SETTING)
+        setting.value = body.tokens_per_usd
+        setting.updated_by = principal.user.id
+        setting.updated_at = utcnow()
+        db.add(setting)
+        audit(
+            db,
+            request,
+            "shop.rate_changed",
+            actor_id=principal.user.id,
+            details={"from": before, "to": body.tokens_per_usd, "reason": body.reason},
+        )
+        db.commit()
+    return pricing_of(db)
+
+
+def recalculation(db: Session, *, lock: bool = False) -> tuple[PricingPreview, list[ShopProduct]]:
+    """Every product's price worked out again at the site's rate, from its market value or else
+    its reference value: the changes that would make, and the products they are of. A land pack
+    keeps its own price, and a product with no US dollar value is left as it is."""
+    rate = tokens_per_usd(db)
+    query = select(ShopProduct).order_by(ShopProduct.set_code, ShopProduct.booster)
+    products = list(db.scalars(query.with_for_update() if lock else query))
+    lines: list[PriceLine] = []
+    moved: list[ShopProduct] = []
+    unchanged = no_reference = 0
+    for product in products:
+        if is_land_pack(product):
+            continue
+        usd = reference_usd(product)
+        if usd is None:
+            no_reference += 1
+            continue
+        calculated = rate_price(usd, rate)
+        if calculated == product.price and product.price_basis == "rate":
+            unchanged += 1
+            continue
+        moved.append(product)
+        lines.append(
+            PriceLine(
+                product=product.id,
+                set_code=product.set_code,
+                name=product.name,
+                reference_usd=usd,
+                price=product.price or 0,
+                calculated=calculated,
+            )
+        )
+    digest = hashlib.sha256(
+        json.dumps(
+            [rate, [[str(line.product), line.price, line.calculated] for line in lines]]
+        ).encode()
+    ).hexdigest()
+    preview = PricingPreview(
+        tokens_per_usd=rate,
+        digest=digest,
+        changes=lines,
+        unchanged=unchanged,
+        no_reference=no_reference,
+    )
+    return preview, moved
+
+
+@router.get("/admin/shop/pricing/preview", response_model=PricingPreview)
+def preview_recalculation(principal: ShopManager, db: Db) -> PricingPreview:
+    """What recalculating every product at the site's rate would change. It changes nothing."""
+    return recalculation(db)[0]
+
+
+@router.post(
+    "/admin/shop/pricing/recalculate",
+    response_model=Recalculated,
+    responses={409: {"model": Error}},
+)
+def recalculate_prices(
+    body: Recalculation, request: Request, principal: ShopManager, db: Db
+) -> Recalculated:
+    """Applies a previewed recalculation, in one transaction: exactly the changes the preview
+    named, or none (`409 preview_stale` when a price, a market value or the rate changed since,
+    so the administrator looks again). Confirmed by the administrator, audited, and each change
+    added to the price record."""
+    preview, moved = recalculation(db, lock=True)
+    if preview.digest != body.digest:
+        raise ApiError(
+            409,
+            "preview_stale",
+            "The prices or the rate changed since that preview: look at it again.",
+        )
+    now = utcnow()
+    for product, line in zip(moved, preview.changes, strict=True):
+        set_price(
+            db,
+            product,
+            line.calculated,
+            basis="rate",
+            usd=line.reference_usd,
+            rate=preview.tokens_per_usd,
+            reason=body.reason,
+            actor=principal.user.id,
+            now=now,
+        )
+        product.price_reason = body.reason
+    audit(
+        db,
+        request,
+        "shop.prices_recalculated",
+        actor_id=principal.user.id,
+        details={
+            "changed": len(moved),
+            "tokens_per_usd": preview.tokens_per_usd,
+            "digest": preview.digest,
+            "reason": body.reason,
+        },
+    )
+    db.commit()
+    return Recalculated(changed=len(moved), tokens_per_usd=preview.tokens_per_usd)
 
 
 @router.put("/admin/shop/products/{product_id}/sale", response_model=AdminProduct)

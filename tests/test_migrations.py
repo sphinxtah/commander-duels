@@ -72,6 +72,8 @@ def test_migration_upgrade_and_downgrade(tmp_path, monkeypatch):
         "table_fit",
         # v1.0.0 (0057): the friends invited to watch a table's game.
         "table_spectators",
+        # v1.0.0 (0058): every change of a product's static price.
+        "shop_price_changes",
         "game_tables",
         "table_seats",
         "table_invites",

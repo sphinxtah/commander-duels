@@ -56,6 +56,7 @@ TRANSIENT = {
     "problem_reports": "reports to the staff",
     "site_settings": "SysOp's settings, not an account's",
     "shop_products": "the shop's products (the account that last changed one)",
+    "shop_price_changes": "the shop's price record (the administrator who changed a price)",
     "catalog_sync_runs": "the catalog's jobs",
     "booster_sync_runs": "the shop's jobs",
     "custom_cards": "SysOp's content",

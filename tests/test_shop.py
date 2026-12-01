@@ -50,6 +50,7 @@ from api.models import (
     PackCard,
     PackOpening,
     ScheduledJob,
+    ShopPriceChange,
     ShopProduct,
     TokenEntry,
     WeeklySale,
@@ -59,6 +60,7 @@ from catalog import boosters, sync
 CONTENT = Path(__file__).resolve().parent.parent / "content"
 SET_FILES = FIXTURES / "mtgjson"
 SHOP_TABLES = ("pack_cards", "pack_openings", "packs")
+RATE_SETTING = products.RATE_SETTING
 
 url = test_progression.url
 engine = test_progression.engine
@@ -178,13 +180,16 @@ def client(collated: str, content: Path, engine, tmp_path):
             db.execute(text("DELETE FROM decks"))
             for table in SHOP_TABLES:
                 db.execute(text(f"DELETE FROM {table}"))
-            db.execute(
-                text(
-                    "UPDATE shop_products SET price_override = NULL, price_reason = NULL, "
-                    "on_sale = :yes, sale_reason = NULL, changed_by = NULL, changed_at = NULL"
-                ),
-                {"yes": True},
-            )
+            # No product priced, whatever a test made of the prices (v1.0.0): the next test's
+            # first request prices each from the price list at the rate, as a new site does.
+            db.execute(text("DELETE FROM shop_price_changes"))
+            db.execute(text("DELETE FROM site_settings WHERE key = :key"), {"key": RATE_SETTING})
+            db.execute(text("DELETE FROM shop_products WHERE set_code = 'NEW'"))
+            for product in db.scalars(select(ShopProduct)):
+                product.price = product.price_usd = product.price_basis = None
+                product.priced_at = product.priced_by = product.price_reason = None
+                product.on_sale = True
+                product.sale_reason = product.changed_by = product.changed_at = None
             db.execute(text("DELETE FROM scheduled_jobs"))
             for table in ("token_ledger", "audit_events", "library_grants", "decks"):
                 db.execute(text(f"DELETE FROM {table}"))
@@ -232,34 +237,71 @@ def buy(account: Account, product: UUID | str, key: str | None = None) -> Any:
 ALPHA_BETA = [("LEA", "default"), ("LEA", "starter"), ("LEB", "default"), ("LEB", "starter")]
 
 
-def test_the_price_curve():
-    assert products.curve_price(343.28) == 150_000
-    assert products.curve_price(6.07) == 500
-    assert products.curve_price(4.97) == 380
-    assert products.curve_price(2.13) == 110
-    assert products.two_figures(149_999.99) == 150_000
-    assert products.two_figures(1_234_567) == 1_200_000
-    assert products.two_figures(45) == 45
-    assert products.two_figures(3) == products.LOWEST
+# The owner's scope of 2026-11-30: each product it names, its US dollars and its tokens.
+NAMED = [
+    ("TRK", "play", 6.99, 3_495),
+    ("TRK", "collector", 37.99, 18_995),
+    ("MSH", "jumpstart", 8.22, 4_110),
+    ("TLE", "jumpstart", 5.56, 2_780),
+    ("J25", "jumpstart", 5.56, 2_780),
+    ("LTR", "jumpstart-v2", 24.12, 12_060),
+    ("LTR", "jumpstart", 20.20, 10_100),
+    ("MOM", "jumpstart", 12.27, 6_135),
+    ("ONE", "jumpstart", 8.75, 4_375),
+    ("J22", "jumpstart", 9.80, 4_900),
+    ("BRO", "jumpstart", 7.56, 3_780),
+    ("DMU", "jumpstart", 7.01, 3_505),
+    ("JMP", "jumpstart", 6.93, 3_465),
+    ("S99", "default", 73.30, 36_650),
+    ("TMP", "starter", 285.98, 142_990),
+    ("5ED", "starter", 131.79, 65_895),
+    ("MIR", "starter", 267.44, 133_720),
+    ("ICE", "starter", 199.03, 99_515),
+    ("4ED", "starter", 188.52, 94_260),
+    ("3ED", "starter", 934.92, 467_460),
+    ("2ED", "starter", 9_200.00, 4_600_000),
+    ("LEB", "starter", 36_275.05, 18_137_525),
+    ("LEA", "starter", 96_733.52, 48_366_760),
+]
+
+
+def test_a_price_is_a_dollar_value_at_500_tokens_a_dollar():
+    """v1.0.0, the owner's scope: ROUND(usd x 500), to the nearest whole token, at least 1."""
+    assert products.TOKENS_PER_USD == 500
+    assert products.rate_price(6.99) == 3_495
+    assert products.rate_price(4.97) == 2_485
+    # The nearest whole token, a half upwards, whatever a float makes of the product.
+    assert products.rate_price(0.003) == 2
+    assert products.rate_price(0.005) == 3
+    assert products.rate_price(1.115) == 558
+    assert products.rate_price(0.0001) == products.LOWEST == 1
+    assert products.rate_price(4.97, 600) == 2_982
+    assert products.valid_rate(500) and products.valid_rate(1) and products.valid_rate(100_000)
+    assert not any(products.valid_rate(value) for value in (0, -5, 100_001, 499.5, "500", True))
     listing = products.price_list(str(CONTENT))
-    assert listing is not None and len(listing.rows) == 396
+    assert listing is not None and len(listing.rows) == 398
     prices = {(row.set_code, row.booster): row for row in listing.rows}
-    assert products.curve_price(prices["3ED", "default"].usd or 0) == 150_000
-    assert products.curve_price(prices["FRA", "play"].usd or 0) == 500
-    # The early sets are dearer still, Alpha and Beta (v0.6.1) the dearest, on the same curve.
-    assert products.curve_price(prices["2ED", "default"].usd or 0) == 3_800_000
+    # Every product the scope names is in the list at the scope's dollars, and costs its tokens.
+    assert len(NAMED) == 23
+    for code, booster, usd, tokens in NAMED:
+        assert prices[code, booster].usd == usd, (code, booster)
+        assert products.rate_price(usd) == tokens, (code, booster)
+    # Every other product: its market value at the same rate, with no curve and no markdown.
+    assert products.rate_price(prices["FRA", "play"].usd or 0) == 3_035
+    assert products.rate_price(prices["3ED", "default"].usd or 0) == 171_640
     assert [
-        products.curve_price(prices[code, booster].usd or 0) for code, booster in ALPHA_BETA
-    ] == [
-        61_000_000,
-        440_000_000,
-        14_000_000,
-        110_000_000,
-    ]
+        products.rate_price(prices[code, booster].usd or 0) for code, booster in ALPHA_BETA
+    ] == [12_091_685, 48_366_760, 4_232_085, 18_137_525]
+    assert all(row.usd and products.rate_price(row.usd) >= 1 for row in listing.rows)
     assert [(row.set_code, row.booster) for row in listing.rows[:4]] == ALPHA_BETA
     for code, booster in ALPHA_BETA:
         row = prices[code, booster]
         assert row.method in ("pack", "estimate") and row.released is not None, row
+    # The newest set's two boosters came after the list was read: the maker's suggested prices.
+    assert [(row.set_code, row.booster, row.method) for row in listing.rows[-2:]] == [
+        ("TRK", "collector", "msrp"),
+        ("TRK", "play", "msrp"),
+    ]
     assert products.kind_of("theme-w") == "theme"
     assert products.kind_of("collector-special") == "collector"
     assert products.kind_of("default") == "booster"
@@ -269,53 +311,46 @@ def test_the_price_curve():
     assert products.era_of(date(2020, 9, 25)) == "collector"
 
 
-def test_alpha_and_beta_are_sold_like_any_other_set():
-    """v0.6.1: the owner put Alpha and Beta on sale; nothing sets them apart any more."""
+def test_a_product_costs_its_static_price_and_nothing_else():
+    """The price is the stored one: the market value beside it changes nothing, an unpriced
+    product costs nothing and is not sold, and the multipliers of before v1.0.0 are gone."""
+    ready = {
+        "on_sale": True,
+        "data_status": "ready",
+        "collation_id": uuid4(),
+        "released": date(1993, 8, 5),
+    }
+    today = date(2026, 11, 30)
     for code, booster in ALPHA_BETA:
         product = ShopProduct(
             set_code=code,
             booster=booster,
-            on_sale=True,
-            data_status="ready",
-            collation_id=uuid4(),
-            released=date(1993, 8, 5),
             usd=8464.17,
+            price=4_232_085,
+            price_basis="rate",
+            **ready,
         )
-        assert products.selling(product, date(2026, 10, 24))
-        # A quarter of the curve's 14,000,000 since v0.6.2.
-        assert products.price_of(product) == (3_500_000, "market")
+        # v0.6.1: Alpha and Beta are sold like any other set; v0.6.2's quarter price is retired.
+        assert products.selling(product, today)
+        assert products.price_of(product) == (4_232_085, "rate")
         assert products.era_of(product.released) == "first"
-    assert sales.sale_price(440_000_000) == 352_000_000
-
-
-def test_the_first_sets_cost_a_quarter_of_their_curve_price():
-    """v0.6.2, the owner: Alpha, Beta, Unlimited and Arabian Nights, packs and starter decks, at a
-    quarter of the curve; staff prices and every later set as before."""
-    listing = products.price_list(str(CONTENT))
-    assert listing is not None
-
-    def priced(code: str, booster: str) -> int:
-        row = next(row for row in listing.rows if (row.set_code, row.booster) == (code, booster))
-        return products.price_of(ShopProduct(set_code=code, booster=booster, usd=row.usd))[0]
-
-    assert [
-        priced(code, booster)
-        for code, booster in [
-            ("LEA", "default"),
-            ("LEA", "starter"),
-            ("LEB", "default"),
-            ("LEB", "starter"),
-            ("2ED", "default"),
-            ("2ED", "starter"),
-            ("ARN", "default"),
-        ]
-    ] == [15_000_000, 110_000_000, 3_500_000, 28_000_000, 950_000, 4_000_000, 650_000]
-    assert priced("3ED", "default") == 150_000
-    assert priced("ATQ", "default") == products.curve_price(
-        next(row.usd for row in listing.rows if row.set_code == "ATQ") or 0
+    moved = ShopProduct(
+        set_code="ZNR", booster="draft", usd=99.0, price=2_485, price_usd=4.97, price_basis="rate"
     )
-    staff = ShopProduct(set_code="LEA", booster="default", usd=24183.37, price_override=1_000)
-    assert products.price_of(staff) == (1_000, "set")
+    assert products.price_of(moved) == (2_485, "rate")
+    assert (products.reference_usd(moved), products.rate_price(99.0)) == (99.0, 49_500)
+    staff = ShopProduct(
+        set_code="LEA", booster="default", usd=24183.37, price=1_000, price_basis="manual", **ready
+    )
+    assert products.price_of(staff) == (1_000, "manual")
+    kept = ShopProduct(set_code="NEW", booster="play", price=500, price_basis="legacy", **ready)
+    assert products.price_of(kept) == (500, "legacy") and products.selling(kept, today)
+    # The retired staff price of before v1.0.0 is read no more.
+    unpriced = ShopProduct(set_code="NEW", booster="collector", price_override=750, **ready)
+    assert products.price_of(unpriced) == (0, "unpriced")
+    assert not products.priced(unpriced) and not products.selling(unpriced, today)
+    assert products.reference_usd(unpriced) is None
+    assert sales.sale_price(48_366_760) == 38_693_408
 
 
 # Drawing.
@@ -610,13 +645,18 @@ def test_the_job_collates_resolves_and_asks_only_for_changes(tmp_path, job_conte
         # Alpha is a product like any other since v0.6.1; this host has no file for it.
         assert found["ZNR", "set"].data_status == found["3ED", "default"].data_status == "missing"
         assert found["LEA", "default"].data_status == "missing"
-        # A set after the price list is sold at 500 until priced.
+        # A set after the price list has no price (v1.0.0): it is never priced at nothing or by
+        # a guess, and is not sold until an administrator prices it.
         assert (play.origin, play.name, play.data_status) == (
             "mtgjson",
             "Star Trek Play Booster",
             "ready",
         )
-        assert products.price_of(play) == (500, "unpriced")
+        assert products.price_of(play) == (0, "unpriced")
+        assert (play.on_sale, products.selling(play, date(2026, 11, 30))) == (True, False)
+        # The fixture's product was priced as the list first named it: $4.97 at 500 a dollar.
+        assert (draft.price, draft.price_usd, draft.price_basis) == (2_485, 4.97, "rate")
+        assert (draft.priced_by, products.selling(draft, date(2026, 11, 30))) == (None, True)
         collation = db.get_one(BoosterCollation, draft.collation_id)
         assert (collation.revision, collation.mtgjson_version, collation.cards) == (
             1,
@@ -798,8 +838,8 @@ def test_the_shop_lists_what_is_on_sale(client):
         "era": "collector",
         "art": ZNR_ART,
         "symbol": "/sets/znr.svg",
-        "price": 380,
-        "price_basis": "market",
+        "price": 2_485,
+        "price_basis": "rate",
         "pack_size": 15,
         "sale_price": None,
         # Pack supply (v0.8.9): Zendikar Rising's run is not known, so it never sells out.
@@ -817,15 +857,15 @@ def test_the_shop_lists_what_is_on_sale(client):
 
 
 def test_buying_spends_once_per_key(client):
-    ada = funded(client, "ada", 1_000)
+    ada = funded(client, "ada", 6_000)
     product = fixture_product(client).id
     first = buy(ada, product, "first-purchase")
     assert first.status_code == 201, first.text
     bought = first.json()
-    assert (bought["tokens"], bought["balance"], bought["repeated"]) == (380, 620, False)
+    assert (bought["tokens"], bought["balance"], bought["repeated"]) == (2_485, 3_515, False)
     again = buy(ada, product, "first-purchase").json()
-    assert (again["pack"], again["balance"], again["repeated"]) == (bought["pack"], 620, True)
-    assert buy(ada, product).json()["balance"] == 240
+    assert (again["pack"], again["balance"], again["repeated"]) == (bought["pack"], 3_515, True)
+    assert buy(ada, product).json()["balance"] == 1_030
     short = buy(ada, product)
     assert (short.status_code, short.json()["code"]) == (409, "not_enough_tokens")
     reused = buy(ada, uuid4(), "first-purchase")
@@ -844,7 +884,7 @@ def test_buying_spends_once_per_key(client):
             select(TokenEntry).where(TokenEntry.user_id == ada.id, TokenEntry.kind == "pack")
         ).all()
         assert {(entry.key, entry.amount) for entry in spent} == {
-            (f"pack:{pack.id}", -380) for pack in packs
+            (f"pack:{pack.id}", -2_485) for pack in packs
         }
     inventory = ada.get("/api/v1/shop").json()["inventory"]
     assert [
@@ -858,7 +898,7 @@ def test_the_weekly_sale(client):
     with Session(client.app.state.database) as db:  # type: ignore[attr-defined]
         db.execute(text("DELETE FROM shop_weekly_sales"))
         db.commit()
-    ada = funded(client, "ada", 1_000)
+    ada = funded(client, "ada", 5_000)
     product = fixture_product(client)
     shop = ada.get("/api/v1/shop").json()
     sale = shop["sale"]
@@ -868,15 +908,16 @@ def test_the_weekly_sale(client):
     # Sunday midnight in Arizona: 07:00 UTC.
     assert starts.astimezone(UTC).weekday() == 6 and starts.astimezone(UTC).hour == 7
     [shown] = shop["products"]
-    assert (shown["price"], shown["sale_price"]) == (380, 304)
+    # 20% off the static price, to the nearest token.
+    assert (shown["price"], shown["sale_price"]) == (2_485, 1_988)
     bought = buy(ada, product.id).json()
-    assert (bought["tokens"], bought["balance"]) == (304, 696)
+    assert (bought["tokens"], bought["balance"]) == (1_988, 3_012)
     with Session(client.app.state.database) as db:  # type: ignore[attr-defined]
         entry = db.scalars(
             select(TokenEntry).where(TokenEntry.user_id == ada.id, TokenEntry.kind == "pack")
         ).one()
         assert (entry.amount, entry.reason) == (
-            -304,
+            -1_988,
             "Zendikar Rising Draft Booster (weekly sale, 20% off)",
         )
         assert db.scalar(select(func.count()).select_from(WeeklySale)) == 1
@@ -923,9 +964,10 @@ def test_starter_decks_are_free_first_then_sold_once_each(client):
     view = new.get("/api/v1/shop").json()
     assert (view["free_decks"], view["balance"]) == (False, 1_000)
     assert [(deck["id"], deck["price"], deck["owned"]) for deck in view["decks"]] == [
-        ("starter_red_test", 500, True),
-        ("starter_blue_test", 250, True),
-        ("starter_karlach_test", 1_500, False),
+        # The value of each deck's cards at 500 tokens a dollar (v1.0.0), as a pack's is.
+        ("starter_red_test", 3_035, True),
+        ("starter_blue_test", 1_500, True),
+        ("starter_karlach_test", 9_105, False),
         ("starter_pir_test", None, False),
     ]
     owned = buy_deck(new, "starter_red_test")
@@ -936,11 +978,11 @@ def test_starter_decks_are_free_first_then_sold_once_each(client):
     short = buy_deck(new, "starter_karlach_test")
     assert (short.status_code, short.json()["code"]) == (409, "not_enough_tokens")
 
-    root.send("POST", f"/api/v1/admin/users/{new.id}/tokens", give)
+    root.send("POST", f"/api/v1/admin/users/{new.id}/tokens", give | {"amount": 9_000})
     bought = buy_deck(new, "starter_karlach_test")
     assert bought.status_code == 201, bought.text
     purchase = bought.json()
-    assert (purchase["tokens"], purchase["balance"], purchase["repeated"]) == (1_500, 500, False)
+    assert (purchase["tokens"], purchase["balance"], purchase["repeated"]) == (9_105, 895, False)
     decks = {deck["id"]: deck for deck in new.get("/api/v1/decks").json()}
     assert decks[purchase["deck"]]["title"] == "Karlach Test"
     # Its cards as a pack reveals them (v0.9.8): one per copy, the commander last. The Mountains'
@@ -965,7 +1007,7 @@ def test_starter_decks_are_free_first_then_sold_once_each(client):
     assert library["Lightning Bolt"]["copies"] == 1
     # A retry buys nothing more; the deck is owned from now on.
     again = buy_deck(new, "starter_karlach_test").json()
-    assert (again["deck"], again["balance"], again["repeated"]) == (purchase["deck"], 500, True)
+    assert (again["deck"], again["balance"], again["repeated"]) == (purchase["deck"], 895, True)
     assert len(again["cards"]) == 100 and not any(card["new"] for card in again["cards"])
     view = new.get("/api/v1/shop").json()
     assert [deck["owned"] for deck in view["decks"]] == [True, True, True, False]
@@ -974,7 +1016,7 @@ def test_starter_decks_are_free_first_then_sold_once_each(client):
             select(TokenEntry).where(TokenEntry.user_id == new.id, TokenEntry.amount < 0)
         ).all()
         assert [(entry.kind, entry.key, entry.amount, entry.reason) for entry in spent] == [
-            ("pack", f"deck:{new.id}:starter_karlach_test", -1_500, "Starter deck: Karlach Test")
+            ("pack", f"deck:{new.id}:starter_karlach_test", -9_105, "Starter deck: Karlach Test")
         ]
 
 
@@ -985,7 +1027,7 @@ def test_a_starter_deck_bought_unbuilt_is_built_when_its_player_asks(client):
     ada = Account(client, "ada-unbuilt", onboarding="starters")
     root = Account(client, "root-unbuilt", kind="sysop")
     root.send(
-        "POST", f"/api/v1/admin/users/{ada.id}/tokens", {"amount": 2_000, "reason": "Testing"}
+        "POST", f"/api/v1/admin/users/{ada.id}/tokens", {"amount": 10_000, "reason": "Testing"}
     )
     chosen = ada.send(
         "POST", "/api/v1/me/starters", {"decks": ["starter_red_test", "starter_blue_test"]}
@@ -997,7 +1039,7 @@ def test_a_starter_deck_bought_unbuilt_is_built_when_its_player_asks(client):
     )
     assert bought.status_code == 201, bought.text
     purchase = bought.json()
-    assert (purchase["deck"], purchase["tokens"], purchase["repeated"]) == (None, 1_500, False)
+    assert (purchase["deck"], purchase["tokens"], purchase["repeated"]) == (None, 9_105, False)
     assert len(purchase["cards"]) == 100 and purchase["cards"][-1]["commander"]
     # The cards are the player's, loose: no deck was made.
     assert {deck["title"] for deck in ada.get("/api/v1/decks").json()} == before
@@ -1009,7 +1051,7 @@ def test_a_starter_deck_bought_unbuilt_is_built_when_its_player_asks(client):
     again = ada.send(
         "POST", "/api/v1/shop/decks", {"deck": "starter_karlach_test", "build": False}
     ).json()
-    assert (again["deck"], again["repeated"], again["balance"]) == (None, True, 500)
+    assert (again["deck"], again["repeated"], again["balance"]) == (None, True, 895)
     # Built when asked: a Commander deck its library plays.
     built = ada.send(
         "POST",
@@ -1033,7 +1075,7 @@ def test_a_deck_pack_is_kept_as_a_legacy_deck_or_as_its_cards(client, monkeypatc
     """v0.9.8, the owner's request: a pack that is a deck (a Starter Deck, a Tournament Pack) asks
     whether to keep its cards together as a Legacy deck. Its cards are in the library either way;
     the deck is saved once per opening while it is among the account's decks."""
-    ada = funded(client, "ada-decks", 5_000)
+    ada = funded(client, "ada-decks", 50_000)
     bob = Account(client, "bob-decks")
     product = fixture_product(client)
 
@@ -1101,7 +1143,7 @@ def test_opening_draws_once_and_grants_the_cards(client, monkeypatch):
         real(db, user_id, library)
 
     monkeypatch.setattr(shop_api, "refresh_decks", refresh)
-    ada = funded(client, "ada", 1_000)
+    ada = funded(client, "ada", 10_000)
     bob = Account(client, "bob")
     pack = buy(ada, fixture_product(client).id).json()["pack"]
     assert bob.send("POST", f"/api/v1/shop/packs/{pack}/open").status_code == 404
@@ -1183,7 +1225,7 @@ def test_packs_opened_before_v062_grant_the_card_they_drew(client):
     migration = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(migration)
 
-    ada = funded(client, "ada", 1_000)
+    ada = funded(client, "ada", 10_000)
     pack = buy(ada, fixture_product(client).id).json()["pack"]
     opening = ada.send("POST", f"/api/v1/shop/packs/{pack}/open").json()
     opening_id = UUID(opening["id"])
@@ -1261,7 +1303,7 @@ def test_packs_opened_before_v062_grant_the_card_they_drew(client):
 def test_every_answer_naming_a_product_carries_its_pack_art(client):
     """v0.4.3: the shelf, the packs held, a purchase, an opening, the history and Administration
     all carry the product's picture and its set's symbol; a product without one carries null."""
-    ada = funded(client, "ada", 1_000)
+    ada = funded(client, "ada", 10_000)
     bought = buy(ada, fixture_product(client).id).json()
     assert (bought["product"]["art"], bought["product"]["symbol"]) == (ZNR_ART, "/sets/znr.svg")
     assert bought["product"]["era"] == "collector" and bought["product"]["booster"] == "draft"
@@ -1394,31 +1436,54 @@ def test_sysop_gives_packs(client):
         }
 
 
-def test_staff_set_prices_and_take_products_off_sale(client):
-    ada = funded(client, "ada", 5_000)
+def admin_rows(admin: Account) -> dict[tuple[str, str], dict[str, Any]]:
+    view = admin.get("/api/v1/admin/shop").json()
+    return {(item["set_code"], item["booster"]): item for item in view["products"]}
+
+
+def test_staff_set_static_prices_and_take_products_off_sale(client):
+    ada = funded(client, "ada", 20_000)
     admin = Account(client, "admin", admin=True)
     assert ada.get("/api/v1/admin/shop").status_code == 403
     view = admin.get("/api/v1/admin/shop").json()
     assert view["enabled"] is True and view["prices_as_of"] == "2026-10-21"
-    assert len(view["products"]) == 396 + len(lands.PACKS)
+    assert len(view["products"]) == 398 + len(lands.PACKS)
     assert sum(item["origin"] == "lands" for item in view["products"]) == len(lands.PACKS)
-    # Alpha and Beta are products as any other (v0.6.1), waiting here for their booster data.
-    alpha = next(
-        item
-        for item in view["products"]
-        if (item["set_code"], item["booster"]) == ("LEA", "default")
+    rows = {(item["set_code"], item["booster"]): item for item in view["products"]}
+    # Every product with a market value costs it at 500 tokens a dollar, and its fields say so:
+    # the market value, the reference value, the static price and the price at the rate, apart.
+    listed = [item for item in view["products"] if item["origin"] != "lands"]
+    assert all(
+        item["price"] == item["calculated_price"] == products.rate_price(item["usd"])
+        and item["price_usd"] == item["usd"]
+        and (item["price_basis"], item["needs_review"], item["priced_by"]) == ("rate", False, None)
+        and item["priced_at"]
+        for item in listed
     )
-    assert (alpha["curve_price"], alpha["selling"], alpha["data_status"]) == (
-        61_000_000,
+    # The products the owner's scope names, each at its tokens.
+    assert [
+        (rows[code, booster]["price_usd"], rows[code, booster]["price"])
+        for code, booster, _, _ in NAMED
+    ] == [(usd, tokens) for _, _, usd, tokens in NAMED]
+    # A basic land pack keeps its own price: no dollars stand behind it, and none are asked for.
+    land = next(item for item in view["products"] if item["origin"] == "lands")
+    assert (land["price_basis"], land["usd"], land["calculated_price"], land["needs_review"]) == (
+        "fixed",
+        None,
+        None,
+        False,
+    )
+    # Alpha and Beta are products as any other (v0.6.1), waiting here for their booster data.
+    alpha = rows["LEA", "default"]
+    assert (alpha["price"], alpha["selling"], alpha["data_status"]) == (
+        12_091_685,
         False,
         "waiting",
     )
-    row = next(
-        item for item in view["products"] if (item["set_code"], item["booster"]) == ("ZNR", "draft")
-    )
-    assert (row["usd"], row["curve_price"], row["selling"], row["data_status"]) == (
+    row = rows["ZNR", "draft"]
+    assert (row["usd"], row["price"], row["selling"], row["data_status"]) == (
         4.97,
-        380,
+        2_485,
         True,
         "ready",
     )
@@ -1426,16 +1491,88 @@ def test_staff_set_prices_and_take_products_off_sale(client):
     waiting = next(item for item in view["products"] if item["booster"] == "set")
     assert (waiting["selling"], waiting["data_status"]) == (False, "waiting")
     path = f"/api/v1/admin/shop/products/{row['id']}"
+    assert ada.send("PUT", f"{path}/price", {"tokens": 1, "reason": "Mine"}).status_code == 403
+    assert ada.get(f"{path}/prices").status_code == 403
     assert admin.send("PUT", f"{path}/price", {"tokens": 1234, "reason": "no"}).status_code == 422
-    assert (
-        admin.send("PUT", f"{path}/price", {"tokens": 0, "reason": "Too cheap"}).status_code == 422
+    for tokens in (0, -5, 12.5):
+        refused = admin.send("PUT", f"{path}/price", {"tokens": tokens, "reason": "Too cheap"})
+        assert refused.status_code == 422, tokens
+    # A price given in tokens: static, by the administrator, with no dollars behind it.
+    changed = admin.send("PUT", f"{path}/price", {"tokens": 1234, "reason": "A test price"}).json()
+    assert (changed["price"], changed["price_basis"], changed["price_usd"]) == (
+        1234,
+        "manual",
+        None,
     )
-    changed = admin.send("PUT", f"{path}/price", {"tokens": 1234, "reason": "A test price"})
-    assert (changed.json()["price"], changed.json()["price_basis"]) == (1234, "set")
+    assert (changed["priced_by"], changed["usd"], changed["calculated_price"]) == (
+        "admin",
+        4.97,
+        2_485,
+    )
     assert ada.get("/api/v1/shop").json()["products"][0]["price"] == 1234
     assert buy(ada, row["id"]).json()["tokens"] == 1234
-    back = admin.send("PUT", f"{path}/price", {"tokens": None, "reason": "Back to the curve"})
-    assert (back.json()["price"], back.json()["price_basis"]) == (380, "market")
+    # Worked out again at the rate, from its market value.
+    back = admin.send("PUT", f"{path}/price", {"tokens": None, "reason": "Back to the rate"})
+    assert (back.json()["price"], back.json()["price_basis"], back.json()["price_usd"]) == (
+        2_485,
+        "rate",
+        4.97,
+    )
+    # From a value of the administrator's own, such as the maker's suggested price; and a price
+    # in tokens with such a value recorded beside it.
+    own = admin.send(
+        "PUT", f"{path}/price", {"tokens": None, "reference_usd": 6.99, "reason": "The MSRP"}
+    ).json()
+    assert (own["price"], own["price_basis"], own["price_usd"], own["usd"]) == (
+        3_495,
+        "rate",
+        6.99,
+        4.97,
+    )
+    both = admin.send(
+        "PUT", f"{path}/price", {"tokens": 4_000, "reference_usd": 6.99, "reason": "Rounded up"}
+    ).json()
+    assert (both["price"], both["price_basis"], both["price_usd"]) == (4_000, "manual", 6.99)
+    for value in (0, -1, 10_000_001):
+        bad = {"tokens": None, "reference_usd": value, "reason": "Not a value"}
+        assert admin.send("PUT", f"{path}/price", bad).status_code == 422
+    assert (
+        admin.send("PUT", f"{path}/price", {"tokens": None, "reason": "Back to the rate"}).json()[
+            "price"
+        ]
+        == 2_485
+    )
+    # The price record: every change, newest first, with what it was worked out from and by whom.
+    record = admin.get(f"{path}/prices").json()
+    assert [
+        (
+            line["old_price"],
+            line["new_price"],
+            line["reference_usd"],
+            line["tokens_per_usd"],
+            line["basis"],
+            line["changed_by"],
+            line["reason"],
+        )
+        for line in record
+    ] == [
+        (4_000, 2_485, 4.97, 500, "rate", "admin", "Back to the rate"),
+        (3_495, 4_000, 6.99, None, "manual", "admin", "Rounded up"),
+        (2_485, 3_495, 6.99, 500, "rate", "admin", "The MSRP"),
+        (1234, 2_485, 4.97, 500, "rate", "admin", "Back to the rate"),
+        (2_485, 1234, None, None, "manual", "admin", "A test price"),
+        (
+            None,
+            2_485,
+            4.97,
+            500,
+            "rate",
+            None,
+            "Priced from the price list as it was first named there.",
+        ),
+    ]
+    assert all(line["changed_at"] for line in record)
+    assert admin.get(f"/api/v1/admin/shop/products/{uuid4()}/prices").status_code == 404
     off = admin.send("PUT", f"{path}/sale", {"on_sale": False, "reason": "Testing a sale stop"})
     assert (off.json()["on_sale"], off.json()["selling"]) == (False, False)
     assert ada.get("/api/v1/shop").json()["products"] == []
@@ -1448,17 +1585,25 @@ def test_staff_set_prices_and_take_products_off_sale(client):
         "selling"
     ]
     with Session(client.app.state.database) as db:  # type: ignore[attr-defined]
-        changes = [
-            (event.action, event.details["from"], event.details["to"], event.details["reason"])
-            for event in db.scalars(
+        events = list(
+            db.scalars(
                 select(AuditEvent)
                 .where(AuditEvent.action.like("shop.%"))
                 .order_by(AuditEvent.occurred_at)
             )
+        )
+        changes = [
+            (event.action, event.details["from"], event.details["to"], event.details["reason"])
+            for event in events
         ]
+        assert (events[2].details["basis"], events[2].details["reference_usd"]) == ("rate", 6.99)
+        assert events[2].details["tokens_per_usd"] == 500 and events[2].actor_id == admin.id
     assert changes == [
-        ("shop.price_changed", 380, 1234, "A test price"),
-        ("shop.price_changed", 1234, 380, "Back to the curve"),
+        ("shop.price_changed", 2_485, 1234, "A test price"),
+        ("shop.price_changed", 1234, 2_485, "Back to the rate"),
+        ("shop.price_changed", 2_485, 3_495, "The MSRP"),
+        ("shop.price_changed", 3_495, 4_000, "Rounded up"),
+        ("shop.price_changed", 4_000, 2_485, "Back to the rate"),
         ("shop.sale_changed", True, False, "Testing a sale stop"),
         ("shop.sale_changed", False, True, "Back on sale"),
     ]
@@ -1474,6 +1619,317 @@ def test_staff_set_prices_and_take_products_off_sale(client):
     busy = admin.send("POST", "/api/v1/admin/shop/sync")
     assert (busy.status_code, busy.json()["code"]) == (409, "sync_busy")
     assert admin.get("/api/v1/admin/shop/runs").json() == []
+
+
+def test_a_new_product_is_not_sold_until_an_administrator_prices_it(client):
+    """v1.0.0, the scope's new product workflow: a product with no US dollar value has no price,
+    is never sold at nothing, and goes on sale when an administrator prices it, from a value of
+    their own at the rate or in tokens."""
+    ada = funded(client, "ada", 10_000)
+    admin = Account(client, "admin", admin=True)
+    now = utcnow()
+    with Session(client.app.state.database) as db:  # type: ignore[attr-defined]
+        # As the booster data job adds a set that came out after the price list: ready to open,
+        # with no market value.
+        new = ShopProduct(
+            set_code="NEW",
+            set_name="A New Set",
+            booster="play",
+            name="A New Set Play Booster",
+            released=date(2026, 11, 20),
+            origin="mtgjson",
+            on_sale=True,
+            data_status="ready",
+            collation_id=fixture_product(client).collation_id,
+            pack_size=15,
+            unresolved=[],
+            unresolved_count=0,
+            created_at=now,
+            updated_at=now,
+        )
+        db.add(new)
+        db.commit()
+        new_id = new.id
+    assert [item["set_code"] for item in ada.get("/api/v1/shop").json()["products"]] == ["ZNR"]
+    refused = buy(ada, new_id)
+    assert (refused.status_code, refused.json()["code"]) == (409, "not_on_sale")
+    row = admin_rows(admin)["NEW", "play"]
+    assert (row["price"], row["price_basis"], row["needs_review"]) == (0, "unpriced", True)
+    assert (row["on_sale"], row["selling"], row["calculated_price"], row["priced_at"]) == (
+        True,
+        False,
+        None,
+        None,
+    )
+    # Administration counts it among what waits, for who manages the shop.
+    assert admin.get("/api/v1/admin/counts").json()["unpriced_products"] == 1
+    assert ada.get("/api/v1/admin/counts").json()["unpriced_products"] is None
+    path = f"/api/v1/admin/shop/products/{new_id}"
+    assert admin.get(f"{path}/prices").json() == []
+    # Nothing to work a price out from: the administrator gives a value or a price.
+    nothing = admin.send("PUT", f"{path}/price", {"tokens": None, "reason": "At the rate"})
+    assert (nothing.status_code, nothing.json()["code"]) == (422, "no_reference")
+    preview = admin.get("/api/v1/admin/shop/pricing/preview").json()
+    assert (preview["changes"], preview["unchanged"], preview["no_reference"]) == ([], 398, 1)
+    priced = admin.send(
+        "PUT",
+        f"{path}/price",
+        {"tokens": None, "reference_usd": 6.99, "reason": "The maker's suggested price"},
+    ).json()
+    assert (priced["price"], priced["price_basis"], priced["price_usd"]) == (3_495, "rate", 6.99)
+    assert (priced["selling"], priced["needs_review"], priced["usd"]) == (True, False, None)
+    assert admin.get("/api/v1/admin/counts").json()["unpriced_products"] == 0
+    # Without a market value, its price at the rate is worked out from its reference value.
+    assert priced["calculated_price"] == 3_495
+    assert (
+        admin.send("PUT", f"{path}/price", {"tokens": None, "reason": "Once more"}).json()["price"]
+        == 3_495
+    )
+    shelf = {item["set_code"]: item for item in ada.get("/api/v1/shop").json()["products"]}
+    assert (shelf["NEW"]["price"], shelf["NEW"]["price_basis"]) == (3_495, "rate")
+    bought = buy(ada, new_id).json()
+    assert (bought["tokens"], bought["balance"]) == (3_495, 6_505)
+
+
+def test_the_rate_is_one_setting_and_every_price_recalculates_only_when_confirmed(client):
+    """v1.0.0: the rate is the site's, changed by staff and audited. A new rate changes no
+    price; recalculating every product shows first what would change, and applies exactly that
+    or nothing. What a player paid, holds and has stays as it was."""
+    ada = funded(client, "ada", 10_000)
+    admin = Account(client, "admin", admin=True)
+    product = fixture_product(client).id
+    assert buy(ada, product).json()["tokens"] == 2_485
+    pricing = "/api/v1/admin/shop/pricing"
+    for method, path, body in (
+        ("GET", pricing, None),
+        ("PUT", pricing, {"tokens_per_usd": 1, "reason": "A cheap shop"}),
+        ("GET", f"{pricing}/preview", None),
+        ("POST", f"{pricing}/recalculate", {"digest": "x", "confirm": True, "reason": "Mine"}),
+    ):
+        answer = ada.get(path) if method == "GET" else ada.send(method, path, body)
+        assert answer.status_code == 403, path
+    assert admin.get(pricing).json() == {
+        "tokens_per_usd": 500,
+        "default": 500,
+        "updated_at": None,
+        "updated_by": None,
+    }
+    nothing = admin.get(f"{pricing}/preview").json()
+    assert (nothing["tokens_per_usd"], nothing["changes"]) == (500, [])
+    assert (nothing["unchanged"], nothing["no_reference"]) == (398, 0)
+    for rate in (0, -500, 100_001, 499.5):
+        bad = admin.send("PUT", pricing, {"tokens_per_usd": rate, "reason": "Not a rate"})
+        assert bad.status_code == 422, rate
+    assert admin.send("PUT", pricing, {"tokens_per_usd": 600, "reason": "no"}).status_code == 422
+    set_to = admin.send("PUT", pricing, {"tokens_per_usd": 600, "reason": "A dearer shop"}).json()
+    assert (set_to["tokens_per_usd"], set_to["default"], set_to["updated_by"]) == (
+        600,
+        500,
+        "admin",
+    )
+    # The new rate alone changed no price; each product shows what it would cost.
+    row = admin_rows(admin)["ZNR", "draft"]
+    assert (row["price"], row["calculated_price"], row["price_basis"]) == (2_485, 2_982, "rate")
+    assert ada.get("/api/v1/shop").json()["products"][0]["price"] == 2_485
+    preview = admin.get(f"{pricing}/preview").json()
+    assert (preview["tokens_per_usd"], len(preview["changes"]), preview["unchanged"]) == (
+        600,
+        398,
+        0,
+    )
+    line = next(item for item in preview["changes"] if item["product"] == str(product))
+    assert (line["reference_usd"], line["price"], line["calculated"]) == (4.97, 2_485, 2_982)
+    assert all(
+        item["calculated"] == products.rate_price(item["reference_usd"], 600)
+        for item in preview["changes"]
+    )
+    # Not without the administrator's confirmation, and never a preview that no longer holds.
+    apply = f"{pricing}/recalculate"
+    ask = {"digest": preview["digest"], "reason": "The new rate"}
+    assert admin.send("POST", apply, ask).status_code == 422
+    assert admin.send("POST", apply, ask | {"confirm": False}).status_code == 422
+    admin.send(
+        "PUT", f"/api/v1/admin/shop/products/{product}/price", {"tokens": 1234, "reason": "Mine"}
+    )
+    stale = admin.send("POST", apply, ask | {"confirm": True})
+    assert (stale.status_code, stale.json()["code"]) == (409, "preview_stale")
+    rows = admin_rows(admin)
+    assert rows["ZNR", "draft"]["price"] == 1234
+    assert rows["LEA", "default"]["price"] == 12_091_685
+    again = admin.get(f"{pricing}/preview").json()
+    assert again["digest"] != preview["digest"] and len(again["changes"]) == 398
+    agreed = {"digest": again["digest"], "confirm": True, "reason": "The new rate"}
+    done = admin.send("POST", apply, agreed)
+    assert (done.status_code, done.json()) == (200, {"changed": 398, "tokens_per_usd": 600})
+    rows = admin_rows(admin)
+    assert all(
+        item["price"] == products.rate_price(item["usd"], 600)
+        and (item["price_basis"], item["price_usd"], item["priced_by"])
+        == ("rate", item["usd"], "admin")
+        for item in rows.values()
+        if item["origin"] != "lands"
+    )
+    assert (rows["ZNR", "draft"]["price"], rows["LEA", "starter"]["price"]) == (2_982, 58_040_112)
+    # The basic land packs keep their own prices.
+    assert all(
+        (item["price_basis"], item["priced_at"]) == ("fixed", None)
+        for item in rows.values()
+        if item["origin"] == "lands"
+    )
+    settled = admin.get(f"{pricing}/preview").json()
+    assert (settled["changes"], settled["unchanged"]) == ([], 398)
+    # The same preview applied twice changes nothing more: it no longer holds.
+    assert admin.send("POST", apply, agreed).status_code == 409
+    record = admin.get(f"/api/v1/admin/shop/products/{product}/prices").json()
+    assert [(line["old_price"], line["new_price"], line["tokens_per_usd"]) for line in record] == [
+        (1234, 2_982, 600),
+        (2_485, 1234, None),
+        (None, 2_485, 500),
+    ]
+    # What the player paid, holds and has is as it was; the next pack costs the new price.
+    shop = ada.get("/api/v1/shop").json()
+    assert (shop["balance"], shop["products"][0]["price"]) == (7_515, 2_982)
+    assert [(item["product"]["set_code"], item["count"]) for item in shop["inventory"]] == [
+        ("ZNR", 1)
+    ]
+    with Session(client.app.state.database) as db:  # type: ignore[attr-defined]
+        pack = db.scalars(select(Pack).where(Pack.user_id == ada.id)).one()
+        spent = db.scalars(
+            select(TokenEntry).where(TokenEntry.user_id == ada.id, TokenEntry.kind == "pack")
+        ).one()
+        assert (pack.tokens, spent.amount) == (2_485, -2_485)
+        audits = [
+            (event.action, event.details)
+            for event in db.scalars(
+                select(AuditEvent)
+                .where(AuditEvent.action.in_(["shop.rate_changed", "shop.prices_recalculated"]))
+                .order_by(AuditEvent.occurred_at)
+            )
+        ]
+    assert audits == [
+        ("shop.rate_changed", {"from": 500, "to": 600, "reason": "A dearer shop"}),
+        (
+            "shop.prices_recalculated",
+            {
+                "changed": 398,
+                "tokens_per_usd": 600,
+                "digest": again["digest"],
+                "reason": "The new rate",
+            },
+        ),
+    ]
+    assert buy(ada, product).json()["tokens"] == 2_982
+
+
+def test_a_market_value_read_again_changes_no_price(client, content):
+    """v1.0.0: the price list read again brings new market values and new products. It never
+    overwrites a static price; it prices only a product that has none, at the site's rate."""
+    admin = Account(client, "admin", admin=True)
+    engine = client.app.state.database  # type: ignore[attr-defined]
+    before = admin_rows(admin)
+    now = utcnow()
+    with Session(engine) as db:
+        # A set the booster data job added before the list named it, still at the 500 tokens an
+        # unpriced product cost before v1.0.0.
+        db.add(
+            ShopProduct(
+                set_code="NEW",
+                set_name="A New Set",
+                booster="collector",
+                name="A New Set Collector Booster",
+                origin="mtgjson",
+                on_sale=True,
+                data_status="waiting",
+                price=500,
+                price_basis="legacy",
+                unresolved=[],
+                unresolved_count=0,
+                created_at=now,
+                updated_at=now,
+            )
+        )
+        db.commit()
+    assert admin_rows(admin)["NEW", "collector"]["needs_review"] is True
+    file = content / "pack-prices.json"
+    original = file.read_bytes()
+    listing = json.loads(original)
+    listing["as_of"] = "2026-11-30"
+    for item in listing["products"]:
+        # Every market value moved: doubled.
+        item["usd"] = round(item["usd"] * 2, 2)
+    for booster, usd in (("play", 5.0), ("collector", 30.0)):
+        listing["products"].append(
+            {
+                "set": "NEW",
+                "set_name": "A New Set",
+                "released": "2026-11-20",
+                "booster": booster,
+                "name": f"A New Set {booster.capitalize()} Booster",
+                "usd": usd,
+                "method": "pack",
+                "source": None,
+                "basis": "A test",
+            }
+        )
+    try:
+        # The site's own price list, read again: every request brings the products up to it.
+        file.write_text(json.dumps(listing), encoding="utf-8")
+        after = admin_rows(admin)
+        assert admin.get("/api/v1/admin/shop").json()["prices_as_of"] == "2026-11-30"
+        assert len(after) == len(before) + 2
+        for key, was in before.items():
+            row = after[key]
+            assert (row["price"], row["price_usd"], row["price_basis"], row["priced_at"]) == (
+                was["price"],
+                was["price_usd"],
+                was["price_basis"],
+                was["priced_at"],
+            ), key
+            if was["origin"] != "lands":
+                # The market value is the new one, shown beside the price it did not change.
+                assert row["usd"] == round(was["usd"] * 2, 2)
+                assert row["calculated_price"] == products.rate_price(row["usd"])
+        # A product the list names for the first time is priced as it is named, by the system;
+        # so is one that had only its price of before v1.0.0.
+        assert [
+            (
+                after["NEW", kind]["price"],
+                after["NEW", kind]["price_basis"],
+                after["NEW", kind]["usd"],
+            )
+            for kind in ("play", "collector")
+        ] == [(2_500, "rate", 5.0), (15_000, "rate", 30.0)]
+        assert after["NEW", "collector"]["needs_review"] is False
+        with Session(engine) as db:
+            added = db.execute(
+                select(
+                    ShopPriceChange.old_price,
+                    ShopPriceChange.new_price,
+                    ShopPriceChange.price_usd,
+                    ShopPriceChange.tokens_per_usd,
+                    ShopPriceChange.changed_by,
+                )
+                .join(ShopProduct, ShopProduct.id == ShopPriceChange.product_id)
+                .where(ShopProduct.set_code == "NEW")
+                .order_by(ShopPriceChange.new_price)
+            ).all()
+            assert [tuple(row) for row in added] == [
+                (None, 2_500, 5.0, 500, None),
+                (500, 15_000, 30.0, 500, None),
+            ]
+            # Only those two were priced: no other product's record grew.
+            grew = db.scalar(
+                select(func.count())
+                .select_from(ShopPriceChange)
+                .where(ShopPriceChange.changed_at >= now)
+            )
+            assert grew == 2
+        # Read once more, unchanged: nothing happens.
+        assert admin_rows(admin) == after
+    finally:
+        # The fixture's own list back, for the tests after this one.
+        file.write_bytes(original)
+        products.ensure_products(engine, str(content))
 
 
 # PostgreSQL: a pack opens once however many ask at once; a key buys once.
@@ -1507,17 +1963,17 @@ def test_concurrent_opens_and_purchases_on_postgresql(monkeypatch, tmp_path, con
             Settings(database_url=scoped, content_dir=str(content), sysop_networks="10.20.0.0/24")
         )
         with TestClient(app, base_url="https://testserver", client=SYSOP_ADDRESS) as http:
-            ada = funded(http, "ada", 1_000)
+            ada = funded(http, "ada", 6_000)
             product = fixture_product(http).id
             with ThreadPoolExecutor(max_workers=4) as workers:
                 bought = list(workers.map(lambda _: buy(ada, product, "same-key").json(), range(4)))
             assert len({item["pack"] for item in bought}) == 1
             # The four requests drew the week's sale at once (v0.4.3): one draw stood, and the
-            # fixture's one product is in it, at 304 tokens rather than 380.
-            assert {item["balance"] for item in bought} == {696}
+            # fixture's one product is in it, at 1,988 tokens rather than 2,485.
+            assert {item["balance"] for item in bought} == {4_012}
             with Session(engine) as db:
                 assert db.scalar(select(func.count()).select_from(WeeklySale)) == 1
-            # Different keys at once never spend below zero: 696 buys two more packs.
+            # Different keys at once never spend below zero: 4,012 buys two more packs.
             with ThreadPoolExecutor(max_workers=4) as workers:
                 codes = sorted(workers.map(lambda _: buy(ada, product).status_code, range(4)))
             assert codes == [201, 201, 409, 409]

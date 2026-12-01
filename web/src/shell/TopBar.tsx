@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { avatars, useSignOut } from "../Account";
 import { canAdminister } from "../Admin";
-import { countsWords } from "../admin/counts";
+import { countsTotal, countsWords } from "../admin/counts";
 import { Portrait } from "../alliance/Portrait";
 import type { AdminCounts, Me } from "../api";
 import { ReportDialog } from "../app/ReportProblem";
@@ -213,9 +213,7 @@ function AccountMenu({
   const button = useRef<HTMLButtonElement>(null);
   const id = useId();
   const admin = canAdminister(me);
-  const waiting = admin
-    ? (counts?.pending_accounts ?? 0) + (counts?.unread_reports ?? 0)
-    : 0;
+  const waiting = admin ? countsTotal(counts) : 0;
   const words = connectionWords(connection, online);
   const name = me.handle ?? me.display_name;
   const standing =

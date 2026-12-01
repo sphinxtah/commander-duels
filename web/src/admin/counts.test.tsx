@@ -70,12 +70,28 @@ describe("Administration's counts (v0.4.1)", () => {
     );
     expect(countsTotal(counts)).toBe(3);
     expect(countsTotal(null)).toBe(0);
+    // Products of the card shop that need a price before they are sold (v1.0.0).
+    const shop = { ...counts, unpriced_products: 2 };
+    expect(countsWords(shop)).toBe(
+      "2 accounts waiting for approval, 1 unread report, 2 products need a price",
+    );
+    expect(
+      countsWords({
+        pending_accounts: null,
+        unread_reports: null,
+        unpriced_products: 1,
+      }),
+    ).toBe("1 product needs a price");
+    expect(countsTotal(shop)).toBe(5);
   });
 
   it("are watched by SysOp and administrators only", () => {
     expect(watchesCounts(sysop)).toBe(true);
     expect(
       watchesCounts({ ...sysop, permissions: ["reports.manage"] } as Me),
+    ).toBe(true);
+    expect(
+      watchesCounts({ ...sysop, permissions: ["shop.manage"] } as Me),
     ).toBe(true);
     expect(watchesCounts(moderator)).toBe(false);
     expect(watchesCounts({ ...sysop, status: "pending" } as Me)).toBe(false);

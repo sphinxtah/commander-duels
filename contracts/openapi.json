@@ -195,6 +195,18 @@
             "description": "Accounts waiting for approval; null without admin.users.approve.",
             "title": "Pending Accounts"
           },
+          "unpriced_products": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Products of the shop that staff have on sale and that have no price (v1.0.0): not sold until an administrator prices them. Null without shop.manage.",
+            "title": "Unpriced Products"
+          },
           "unread_reports": {
             "anyOf": [
               {
@@ -234,6 +246,18 @@
             "title": "Booster",
             "type": "string"
           },
+          "calculated_price": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "What the product would cost if it were worked out again now: its market value, or else its reference value, at the site's rate. Null with neither.",
+            "title": "Calculated Price"
+          },
           "changed_at": {
             "anyOf": [
               {
@@ -268,18 +292,6 @@
               }
             ],
             "title": "Collation Revision"
-          },
-          "curve_price": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "The market price's tokens on the curve.",
-            "title": "Curve Price"
           },
           "data_status": {
             "enum": [
@@ -343,6 +355,11 @@
             "title": "Name",
             "type": "string"
           },
+          "needs_review": {
+            "description": "No US dollar value stands behind the price: not priced at all, or still at the 500 tokens an unpriced product cost before v1.0.0.",
+            "title": "Needs Review",
+            "type": "boolean"
+          },
           "on_sale": {
             "description": "Staff's setting; selling needs the booster data too.",
             "title": "On Sale",
@@ -370,31 +387,21 @@
             "title": "Pack Size"
           },
           "price": {
-            "description": "In tokens.",
+            "description": "In tokens: the product's static price (v1.0.0), which every purchase pays and the server alone decides. 0 only for a product not priced yet, which is not sold.",
             "title": "Price",
             "type": "integer"
           },
           "price_basis": {
-            "description": "market: from the pack's market price; set: set by the site's staff; fixed: the product's own price (basic land packs, v0.6.4); unpriced: not priced yet.",
+            "description": "How the price came about (v1.0.0). rate: a US dollar value at the site's rate; manual: set by the site's staff; fixed: the product's own price (basic land packs, v0.6.4); legacy: what an unpriced product cost before v1.0.0, kept until reviewed; unpriced: not priced yet, and so not sold.",
             "enum": [
-              "market",
-              "set",
+              "rate",
+              "manual",
               "fixed",
+              "legacy",
               "unpriced"
             ],
             "title": "Price Basis",
             "type": "string"
-          },
-          "price_override": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Price Override"
           },
           "price_reason": {
             "anyOf": [
@@ -406,6 +413,43 @@
               }
             ],
             "title": "Price Reason"
+          },
+          "price_usd": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The pricing reference value: the US dollars the static price was worked out from. Null for a price given in tokens alone.",
+            "title": "Price Usd"
+          },
+          "priced_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "When the price was last changed.",
+            "title": "Priced At"
+          },
+          "priced_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The handle of who changed it last; null for the system (the upgrade to static prices, or a product priced as the price list first named it).",
+            "title": "Priced By"
           },
           "released": {
             "anyOf": [
@@ -492,6 +536,7 @@
                 "type": "null"
               }
             ],
+            "description": "The current market value of one pack in US dollars, from the price list: for information, and what a recalculation works from. It changes no price by itself.",
             "title": "Usd"
           },
           "usd_method": {
@@ -534,8 +579,11 @@
           "usd",
           "usd_method",
           "usd_source",
-          "curve_price",
-          "price_override",
+          "price_usd",
+          "calculated_price",
+          "needs_review",
+          "priced_at",
+          "priced_by",
           "price_reason",
           "on_sale",
           "sale_reason",
@@ -10839,6 +10887,20 @@
             "title": "Reason",
             "type": "string"
           },
+          "reference_usd": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 10000000.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A US dollar value for the product, such as the maker's suggested price: what a price worked out now is worked out from, and kept as its reference. With tokens, it is only recorded beside them.",
+            "title": "Reference Usd"
+          },
           "tokens": {
             "anyOf": [
               {
@@ -10850,7 +10912,7 @@
                 "type": "null"
               }
             ],
-            "description": "null: back to the curve.",
+            "description": "The static price to set. Null: work it out at the site's rate, from reference_usd if given, else the product's market value, else its reference value.",
             "title": "Tokens"
           }
         },
@@ -10859,6 +10921,260 @@
           "reason"
         ],
         "title": "PriceChange",
+        "type": "object"
+      },
+      "PriceLine": {
+        "additionalProperties": false,
+        "properties": {
+          "calculated": {
+            "description": "What it would cost.",
+            "title": "Calculated",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "price": {
+            "description": "What it costs now; 0: not priced.",
+            "title": "Price",
+            "type": "integer"
+          },
+          "product": {
+            "format": "uuid",
+            "title": "Product",
+            "type": "string"
+          },
+          "reference_usd": {
+            "title": "Reference Usd",
+            "type": "number"
+          },
+          "set_code": {
+            "title": "Set Code",
+            "type": "string"
+          }
+        },
+        "required": [
+          "product",
+          "set_code",
+          "name",
+          "reference_usd",
+          "price",
+          "calculated"
+        ],
+        "title": "PriceLine",
+        "type": "object"
+      },
+      "PriceRecord": {
+        "additionalProperties": false,
+        "description": "One change of a product's static price, as the price record keeps it.",
+        "properties": {
+          "basis": {
+            "enum": [
+              "rate",
+              "manual",
+              "legacy"
+            ],
+            "title": "Basis",
+            "type": "string"
+          },
+          "changed_at": {
+            "format": "date-time",
+            "title": "Changed At",
+            "type": "string"
+          },
+          "changed_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The handle of who changed it; null for the system (the upgrade to static prices, or a product priced as the price list first named it).",
+            "title": "Changed By"
+          },
+          "new_price": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "New Price"
+          },
+          "old_price": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "What it cost before; null: not priced.",
+            "title": "Old Price"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "reference_usd": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The US dollars the new price was worked out from; null for a price given in tokens alone.",
+            "title": "Reference Usd"
+          },
+          "tokens_per_usd": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The rate used; null for a price given.",
+            "title": "Tokens Per Usd"
+          }
+        },
+        "required": [
+          "changed_at",
+          "changed_by",
+          "old_price",
+          "new_price",
+          "reference_usd",
+          "tokens_per_usd",
+          "basis",
+          "reason"
+        ],
+        "title": "PriceRecord",
+        "type": "object"
+      },
+      "PricingChange": {
+        "additionalProperties": false,
+        "properties": {
+          "reason": {
+            "maxLength": 200,
+            "minLength": 3,
+            "title": "Reason",
+            "type": "string"
+          },
+          "tokens_per_usd": {
+            "maximum": 100000.0,
+            "minimum": 1.0,
+            "title": "Tokens Per Usd",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "tokens_per_usd",
+          "reason"
+        ],
+        "title": "PricingChange",
+        "type": "object"
+      },
+      "PricingPreview": {
+        "additionalProperties": false,
+        "properties": {
+          "changes": {
+            "description": "The products whose price would change.",
+            "items": {
+              "$ref": "#/components/schemas/PriceLine"
+            },
+            "title": "Changes",
+            "type": "array"
+          },
+          "digest": {
+            "description": "Names exactly these changes: sent back to apply them, so that what is applied is what was shown.",
+            "title": "Digest",
+            "type": "string"
+          },
+          "no_reference": {
+            "description": "Products with no US dollar value to work from: left as they are.",
+            "title": "No Reference",
+            "type": "integer"
+          },
+          "tokens_per_usd": {
+            "title": "Tokens Per Usd",
+            "type": "integer"
+          },
+          "unchanged": {
+            "description": "Products already at their calculated price.",
+            "title": "Unchanged",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "tokens_per_usd",
+          "digest",
+          "changes",
+          "unchanged",
+          "no_reference"
+        ],
+        "title": "PricingPreview",
+        "type": "object"
+      },
+      "PricingSettings": {
+        "additionalProperties": false,
+        "properties": {
+          "default": {
+            "description": "The rate where none was ever set: 500.",
+            "title": "Default",
+            "type": "integer"
+          },
+          "tokens_per_usd": {
+            "description": "Tokens for a US dollar: the site's rate.",
+            "title": "Tokens Per Usd",
+            "type": "integer"
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At"
+          },
+          "updated_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated By"
+          }
+        },
+        "required": [
+          "tokens_per_usd",
+          "default",
+          "updated_at",
+          "updated_by"
+        ],
+        "title": "PricingSettings",
         "type": "object"
       },
       "PrintingSummary": {
@@ -11190,16 +11506,17 @@
             "title": "Pack Size"
           },
           "price": {
-            "description": "In tokens.",
+            "description": "In tokens: the product's static price (v1.0.0), which every purchase pays and the server alone decides. 0 only for a product not priced yet, which is not sold.",
             "title": "Price",
             "type": "integer"
           },
           "price_basis": {
-            "description": "market: from the pack's market price; set: set by the site's staff; fixed: the product's own price (basic land packs, v0.6.4); unpriced: not priced yet.",
+            "description": "How the price came about (v1.0.0). rate: a US dollar value at the site's rate; manual: set by the site's staff; fixed: the product's own price (basic land packs, v0.6.4); legacy: what an unpriced product cost before v1.0.0, kept until reviewed; unpriced: not priced yet, and so not sold.",
             "enum": [
-              "market",
-              "set",
+              "rate",
+              "manual",
               "fixed",
+              "legacy",
               "unpriced"
             ],
             "title": "Price Basis",
@@ -12456,6 +12773,53 @@
           "database"
         ],
         "title": "Readiness",
+        "type": "object"
+      },
+      "Recalculated": {
+        "additionalProperties": false,
+        "properties": {
+          "changed": {
+            "title": "Changed",
+            "type": "integer"
+          },
+          "tokens_per_usd": {
+            "title": "Tokens Per Usd",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "changed",
+          "tokens_per_usd"
+        ],
+        "title": "Recalculated",
+        "type": "object"
+      },
+      "Recalculation": {
+        "additionalProperties": false,
+        "properties": {
+          "confirm": {
+            "const": true,
+            "description": "The administrator's confirmation.",
+            "title": "Confirm",
+            "type": "boolean"
+          },
+          "digest": {
+            "title": "Digest",
+            "type": "string"
+          },
+          "reason": {
+            "maxLength": 200,
+            "minLength": 3,
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "digest",
+          "confirm",
+          "reason"
+        ],
+        "title": "Recalculation",
         "type": "object"
       },
       "RecentRequest": {
@@ -20447,7 +20811,7 @@
     },
     "/api/v1/admin/counts": {
       "get": {
-        "description": "What waits for Administration: accounts to approve and unread reports, each null for an\naccount that may not see it. The page asks every minute; that is not activity, so it does\nnot hold off the session's idle limit (identity.BACKGROUND_PATHS).",
+        "description": "What waits for Administration: accounts to approve, unread reports and products of the\nshop that need a price (v1.0.0), each null for an account that may not see it. The page asks\nevery minute; that is not activity, so it does not hold off the session's idle limit\n(identity.BACKGROUND_PATHS).",
         "operationId": "admin_counts_api_v1_admin_counts_get",
         "responses": {
           "200": {
@@ -21970,9 +22334,423 @@
         "summary": "Shop Admin"
       }
     },
+    "/api/v1/admin/shop/pricing": {
+      "get": {
+        "description": "The site's rate: tokens for a US dollar of a product's value.",
+        "operationId": "read_pricing_api_v1_admin_shop_pricing_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PricingSettings"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Read Pricing"
+      },
+      "put": {
+        "description": "Sets the site's rate; audited. It changes no price: a price is static, and is worked out\nat the new rate only when an administrator asks (one product, or all of them after a\npreview).",
+        "operationId": "change_pricing_api_v1_admin_shop_pricing_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PricingChange"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PricingSettings"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Change Pricing"
+      }
+    },
+    "/api/v1/admin/shop/pricing/preview": {
+      "get": {
+        "description": "What recalculating every product at the site's rate would change. It changes nothing.",
+        "operationId": "preview_recalculation_api_v1_admin_shop_pricing_preview_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PricingPreview"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Preview Recalculation"
+      }
+    },
+    "/api/v1/admin/shop/pricing/recalculate": {
+      "post": {
+        "description": "Applies a previewed recalculation, in one transaction: exactly the changes the preview\nnamed, or none (`409 preview_stale` when a price, a market value or the rate changed since,\nso the administrator looks again). Confirmed by the administrator, audited, and each change\nadded to the price record.",
+        "operationId": "recalculate_prices_api_v1_admin_shop_pricing_recalculate_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Recalculation"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Recalculated"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Recalculate Prices"
+      }
+    },
     "/api/v1/admin/shop/products/{product_id}/price": {
       "put": {
-        "description": "Sets a product's price in tokens, or returns it to the curve (null); audited.",
+        "description": "Sets a product's static price (v1.0.0): the tokens given, or, with none, its US dollar\nvalue at the site's rate. The value is the one given here (an administrator's, such as the\nmaker's suggested price), else the product's market value, else the value its price was last\nworked out from; with none of them there is nothing to work out (`422 no_reference`).\nAudited, and added to the price record.",
         "operationId": "change_price_api_v1_admin_shop_products__product_id__price_put",
         "parameters": [
           {
@@ -22089,6 +22867,133 @@
           }
         },
         "summary": "Change Price"
+      }
+    },
+    "/api/v1/admin/shop/products/{product_id}/prices": {
+      "get": {
+        "description": "A product's price record, newest first: every change of its static price, with the US\ndollar value and the rate behind it, when, by whom and why.",
+        "operationId": "price_record_api_v1_admin_shop_products__product_id__prices_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "product_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Product Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PriceRecord"
+                  },
+                  "title": "Response Price Record Api V1 Admin Shop Products  Product Id  Prices Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Price Record"
       }
     },
     "/api/v1/admin/shop/products/{product_id}/sale": {
@@ -34728,7 +35633,7 @@
         ]
       },
       "post": {
-        "description": "A player of the game lets a friend see what they see, their hand included, until either\nof them ends it or the game is over. One coach a seat, and one seat a coach. The friend is\ntold by the bell, and everyone at the game that the seat has a coach.",
+        "description": "A player of the game lets a friend see what they see, their hand included, until either\nof them ends it. One coach a seat, and one seat a coach. The friend is told by the bell,\nand everyone at the game that the seat has a coach.",
         "operationId": "invite_coach_api_v1_games__game_id__coaches_post",
         "parameters": [
           {

@@ -512,17 +512,20 @@ def test_counts_per_role(client):
     moderator = account(client, "moderator", roles=("moderator",))
     first = report(ada).json()["id"]
     report(ada)
-    nothing = {"pending_accounts": None, "unread_reports": None}
+    nothing = {"pending_accounts": None, "unread_reports": None, "unpriced_products": None}
     assert ada.get("/api/v1/admin/counts").json() == nothing
     # Since v0.9.4 a moderator approves accounts, so counts those waiting, but reads no reports.
     assert moderator.get("/api/v1/admin/counts").json() == {
         "pending_accounts": 2,
         "unread_reports": None,
+        "unpriced_products": None,
     }
     for viewer in (admin, root):
         assert viewer.get("/api/v1/admin/counts").json() == {
             "pending_accounts": 2,
             "unread_reports": 2,
+            # The shop's products that need a price (v1.0.0), for who manages the shop.
+            "unpriced_products": 0,
         }
     admin.send("POST", f"/api/v1/admin/reports/{first}/status", {"status": "seen"})
     assert root.get("/api/v1/admin/counts").json()["unread_reports"] == 1

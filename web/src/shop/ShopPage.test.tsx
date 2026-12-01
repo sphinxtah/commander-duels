@@ -105,7 +105,11 @@ describe("Leng's card shop", () => {
     ).toBeInTheDocument();
     expect(screen.getByText(/3 of 3 products for sale/)).toBeInTheDocument();
     expect(screen.getByText(/version 5\.3\.0\+20261021/)).toBeInTheDocument();
-    expect(screen.getByText(/read on Oct 21, 2026/)).toBeInTheDocument();
+    // Prices are static since v1.0.0: the page says so, and names no market date or rate.
+    expect(
+      screen.getByText(/Prices are fixed\..*does not move with the market/),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/read on Oct 21, 2026/)).toBeNull();
     expect(
       within(screen.getByRole("list", { name: "Packs you opened" })).getByText(
         /15 cards · 9 new · best: Mythic rare/,

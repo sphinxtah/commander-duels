@@ -76,6 +76,8 @@ SysOp and administrators see how many accounts wait for approval and how many re
 - the counts on Administration's Accounts and Reports tabs, and on Accounts a button that shows the waiting accounts;
 - the browser tab's title, prefixed with the total, for example "(3) Commander Duels", on every page and at a table.
 
+Since v1.0.0 they also see how many of the shop's products need a price before they are sold ([the shop](shop.md#prices)): "1 product needs a price" on Administration's Card shop tab, in the badge's name and in the totals, asked for again when a product is priced. The page asks for an account that holds `shop.manage` too.
+
 The page asks `GET /api/v1/admin/counts` once a minute while it is shown, at once when the window regains focus or is shown again, and after an approval or a status change in Administration. A hidden page waits. Each count is null for an account without the permission behind it: `admin.users.manage` for waiting accounts (the permission that approves them), `reports.manage` for unread reports; the page does not ask at all for an account that holds neither. These questions are not activity: they do not extend the session's idle limit (`identity.BACKGROUND_PATHS`), so a tab left open still signs out after 14 days without use, or SysOp's after 60 minutes.
 
 ## The API
@@ -87,7 +89,7 @@ The page asks `GET /api/v1/admin/counts` once a minute while it is shown, at onc
 | `GET /api/v1/admin/reports/{id}` | `reports.manage` | One report in full |
 | `GET /api/v1/admin/reports/{id}/screenshot` | `reports.manage` | `image/webp`, `Cache-Control: private, no-store`, `nosniff`; 404 when there is none, and to anyone without the permission |
 | `POST /api/v1/admin/reports/{id}/status` | `reports.manage` | Sets the status; audited |
-| `GET /api/v1/admin/counts` | Any active account | `{pending_accounts, unread_reports}`, each null without its permission |
+| `GET /api/v1/admin/counts` | Any active account | `{pending_accounts, unread_reports, unpriced_products}`, each null without its permission. `unpriced_products` (v1.0.0, `shop.manage`): the shop's products on sale by staff's setting that have no price, and so are not sold ([the shop](shop.md#prices)) |
 
 ## Storage and backups
 

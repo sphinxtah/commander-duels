@@ -4358,6 +4358,28 @@
       "method": "pack",
       "source": "https://www.tcgplayer.com/product/709720",
       "basis": "TCGplayer market price of \"Mystery Booster Commander Edition - Booster Pack\" (3 listings)"
+    },
+    {
+      "set": "TRK",
+      "set_name": "Star Trek",
+      "released": "2026-11-13",
+      "booster": "collector",
+      "name": "Star Trek Collector Booster",
+      "usd": 37.99,
+      "method": "msrp",
+      "source": null,
+      "basis": "The maker's suggested retail price of one Collector Booster, as the owner named it on 2026-11-30: the set came out after this list was read, and no market price was read for it. The pack is TCGplayer product 706141 (\"Star Trek - Collector Booster Pack\")."
+    },
+    {
+      "set": "TRK",
+      "set_name": "Star Trek",
+      "released": "2026-11-13",
+      "booster": "play",
+      "name": "Star Trek Play Booster",
+      "usd": 6.99,
+      "method": "msrp",
+      "source": null,
+      "basis": "The maker's suggested retail price of one Play Booster, as the owner named it on 2026-11-30: the set came out after this list was read, and no market price was read for it. The pack is TCGplayer product 706136 (\"Star Trek - Play Booster Pack\")."
     }
   ]
 }

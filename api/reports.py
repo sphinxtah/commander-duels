@@ -52,7 +52,7 @@ from api.identity import (
     require_permission,
     utcnow,
 )
-from api.models import ProblemReport, User
+from api.models import ProblemReport, ShopProduct, User
 from api.schemas import (
     AuditActor,
     ChatPerson,
@@ -234,6 +234,11 @@ class AdminCounts(Contract):
     )
     unread_reports: int | None = Field(
         description="Reports nobody has opened (status new); null without reports.manage."
+    )
+    unpriced_products: int | None = Field(
+        default=None,
+        description="Products of the shop that staff have on sale and that have no price "
+        "(v1.0.0): not sold until an administrator prices them. Null without shop.manage.",
     )
 
 
@@ -562,9 +567,10 @@ def change_report_status(
 
 @router.get("/admin/counts", response_model=AdminCounts)
 def admin_counts(principal: Active, db: Db) -> AdminCounts:
-    """What waits for Administration: accounts to approve and unread reports, each null for an
-    account that may not see it. The page asks every minute; that is not activity, so it does
-    not hold off the session's idle limit (identity.BACKGROUND_PATHS)."""
+    """What waits for Administration: accounts to approve, unread reports and products of the
+    shop that need a price (v1.0.0), each null for an account that may not see it. The page asks
+    every minute; that is not activity, so it does not hold off the session's idle limit
+    (identity.BACKGROUND_PATHS)."""
     pending = (
         db.scalar(
             select(func.count())
@@ -581,4 +587,17 @@ def admin_counts(principal: Active, db: Db) -> AdminCounts:
         if principal.can("reports.manage")
         else None
     )
-    return AdminCounts(pending_accounts=pending, unread_reports=unread)
+    unpriced = (
+        db.scalar(
+            select(func.count())
+            .select_from(ShopProduct)
+            .where(
+                ShopProduct.price.is_(None),
+                ShopProduct.origin != "lands",
+                ShopProduct.on_sale.is_(True),
+            )
+        )
+        if principal.can("shop.manage")
+        else None
+    )
+    return AdminCounts(pending_accounts=pending, unread_reports=unread, unpriced_products=unpriced)

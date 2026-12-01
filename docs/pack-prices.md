@@ -1,14 +1,16 @@
 # Pack prices for Leng's card shop
 
-Research for v0.4.0, recorded on 2026-10-21. The data is in [`content/pack-prices.json`](../content/pack-prices.json). For each set and booster type in the shop, it holds the approximate US market price of one sealed English pack, with its source. The shop maps these USD prices onto its token curve (a current pack costs 500 tokens, a Revised pack 150,000). They are a snapshot of a moving market, not appraisals.
+Research for v0.4.0, recorded on 2026-10-21. The data is in [`content/pack-prices.json`](../content/pack-prices.json). For each set and booster type in the shop, it holds the approximate US market price of one sealed English pack, with its source. Until v1.0.0 the shop mapped these USD prices onto its token curve (a current pack cost 500 tokens, a Revised pack 150,000). Since v1.0.0 each product's price is static: its value here at 500 tokens a US dollar, worked out once as the list first names the product, and not changed when the list changes ([prices](shop.md#prices)). The values are a snapshot of a moving market, not appraisals.
 
 **Alpha and Beta** were added in v0.6.1, read on 2026-10-24 ([below](#alpha-and-beta-v061)). Until then they were kept for tournaments; the owner put them on sale on 2026-10-24. The list's `as_of` stays the date of the first research.
 
+**Star Trek** was added in v1.0.0, on 2026-11-30, at the owner's request ([below](#star-trek-v100)).
+
 ## What is in the list
 
-- **396 products in 184 sets**, from Alpha, Beta, Unlimited, Arabian Nights and Antiquities (1993–94) to Mystery Booster Commander Edition (released 2026-10-19). Reality Fracture (FRA, 2026-10-02) is the current set. Star Trek (TRK, 2026-11-13) and later sets are not out yet and are left out.
+- **398 products in 185 sets**, from Alpha, Beta, Unlimited, Arabian Nights and Antiquities (1993–94) to Star Trek (TRK, released 2026-11-13), the current set since v1.0.0. The first research ended at Mystery Booster Commander Edition (2026-10-19), with Reality Fracture (FRA, 2026-10-02) the current set and Star Trek not out yet; its 396 products in 184 sets are what the counts below describe, but for Star Trek's two rows.
 - The product list comes from MTGJSON 5.3.0+20261021 (MIT licence). It covers every set's `data.booster` entry that is a physical English pack. `set` is MTGJSON's set code and `booster` is MTGJSON's booster name, exactly as given, so the shop can join on them.
-- **By booster type:** draft 136, theme 87 (35-card theme boosters, 2018–22), collector 51, default 23, six-card 19, play 19, set 18, tournament 13, Jumpstart 11 (`jumpstart` and `jumpstart-v2`), starter 9. One each: `premium`, `mirran`, `phyrexian`, `convention`, `convention-2021`, `vip`, `compleat`, `collector-special`, `value`, `chocobo-bundle`.
+- **By booster type:** draft 136, theme 87 (35-card theme boosters, 2018–22), collector 52, default 23, six-card 19, play 20, set 18, tournament 13, Jumpstart 11 (`jumpstart` and `jumpstart-v2`), starter 9. One each: `premium`, `mirran`, `phyrexian`, `convention`, `convention-2021`, `vip`, `compleat`, `collector-special`, `value`, `chocobo-bundle`.
 
 ## How the prices were found
 
@@ -17,6 +19,7 @@ Research for v0.4.0, recorded on 2026-10-21. The data is in [`content/pack-price
 | `pack` | 350 | A market price for one pack. 347 are TCGplayer market prices; 3 are from PriceCharting (Unlimited, Arabian Nights and Beta, which have no TCGplayer market price). |
 | `box` | 9 | A TCGplayer booster box (display) market price divided by the number of packs in it. All 9 are theme boosters with no sales of the pack itself. The displays hold mixed colours, so each pack gets the display average. |
 | `estimate` | 37 | No usable market price. The `basis` gives the reasoning; `source` is null. |
+| `msrp` | 2 | The maker's suggested retail price, for a set that came out after the market prices were read: Star Trek's two boosters (v1.0.0). `source` is null. |
 
 **Sources**
 - **TCGplayer** (356 rows): the "market price", which TCGplayer works out from recent completed sales. MTGJSON's sealed-product data gives each pack's TCGplayer product id. The 20 starter and tournament decks and Mystery Booster Commander Edition have no id in MTGJSON, so their ids were found with TCGplayer's own search. The price was read from the product data that the product pages load (`mp-search-api.tcgplayer.com/v2/product/<id>/details`). `source` links the product page, `https://www.tcgplayer.com/product/<id>`, which shows the same figure. `basis` records the TCGplayer product name and how many listings it had.
@@ -48,9 +51,22 @@ Read on 2026-10-24, for ungraded sealed product: a graded pack (PSA and the like
 | Alpha starter deck | 96,733.52 | `estimate` | No sale found. The Alpha booster times Card Kingdom's deck-to-booster ratio for Alpha (4.0). TCGplayer's three listings ask from $99,999.99. |
 | Beta starter deck | 36,275.05 | `estimate` | No sale found. The Beta booster times Card Kingdom's deck-to-booster ratio for Beta (4.29). TCGplayer's two listings show no price. |
 
-On the curve these come to 14,000,000 tokens for a Beta booster, 61,000,000 for an Alpha booster, 110,000,000 for a Beta starter deck and 440,000,000 for an Alpha starter deck. Each `basis` in the file gives the figures and links again.
+On the curve these came to 14,000,000 tokens for a Beta booster, 61,000,000 for an Alpha booster, 110,000,000 for a Beta starter deck and 440,000,000 for an Alpha starter deck. Since v1.0.0, at 500 tokens a dollar, they cost 4,232,085, 12,091,685, 18,137,525 and 48,366,760. Each `basis` in the file gives the figures and links again.
+
+## Star Trek (v1.0.0)
+
+Star Trek (TRK) came out on 2026-11-13, after this list was read. The booster data job added its Play and Collector Boosters to the shop by itself, with no market value, at the 500 tokens an unpriced product then cost, and the browser drew their packs. On 2026-11-30 the owner named their prices in his pricing scope, from the maker's suggested retail prices, and asked for their pictures:
+
+| Product | USD | Method | Tokens |
+|---|---:|---|---:|
+| Star Trek Play Booster | 6.99 | `msrp` | 3,495 |
+| Star Trek Collector Booster | 37.99 | `msrp` | 18,995 |
+
+No market price was read for them. Each row's `basis` names the pack's TCGplayer product (706136 and 706141, as MTGJSON 5.3.0+20261130 gives them), which is where `scripts/pack_art.py --only TRK` copied the two pictures from; the set's symbol is Scryfall's. Its prerelease pack is not a product of the shop.
 
 ## The first sets at a quarter (v0.6.2)
+
+**Retired in v1.0.0**, with the curve: the owner's pricing scope of 2026-11-30 removes every earlier multiplier, and these products cost their value at 500 tokens a dollar like any other (Alpha's booster 12,091,685 tokens, Unlimited's 1,691,500). What follows is how it stood from v0.6.2 to v0.9.14.
 
 At the owner's request (2026-10-24, "reduce the prices of alpha through arabian nights in 1/4 in the shop", asked: a quarter of the price), Alpha, Beta, Unlimited and Arabian Nights cost a quarter of their curve price, rounded to two figures as every price is (`api/products.py` `MARKDOWNS`). Their market prices in this list are unchanged, and a price staff set by hand still wins.
 
@@ -64,7 +80,7 @@ At the owner's request (2026-10-24, "reduce the prices of alpha through arabian 
 | Unlimited starter deck | 16,000,000 | 4,000,000 |
 | Arabian Nights booster | 2,600,000 | 650,000 |
 
-The weekly sale takes its 20% off the price sold at. Administration's Card shop still shows each product's curve price beside the price sold at.
+The weekly sale took its 20% off the price sold at, and Administration's Card shop showed each product's curve price beside the price sold at.
 
 ## Judgement calls: included
 

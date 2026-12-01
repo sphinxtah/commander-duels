@@ -217,7 +217,7 @@ def bolts(client: TestClient) -> tuple[CardPrinting, CardPrinting, CardPrinting]
 
 def test_a_pack_grants_each_edition_it_pulled_and_new_is_by_edition(client, monkeypatch):
     first, second, _ = bolts(client)
-    ada = funded(client, "ada", 1_000)
+    ada = funded(client, "ada", 10_000)
     grant(client, ada.id, first, 1, "pack:earlier")
     pulled = [
         Pulled(first.id, "nonfoil", "common"),
@@ -649,7 +649,7 @@ def round_trip(database_url: str, folder: Path, monkeypatch: pytest.MonkeyPatch)
             hill = concept(http, "Hill Giant")
             other = next(item for item in spells if item.id != counterspell.default_printing_id)
             # A starter deck's grants, by its own editions.
-            ada = funded(http, "ada", 1_000)
+            ada = funded(http, "ada", 10_000)
             with Session(engine_) as db:
                 db.get_one(User, ada.id).onboarding = "starters"
                 db.commit()

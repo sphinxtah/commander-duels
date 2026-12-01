@@ -42,7 +42,7 @@ test.describe("Leng's card shop", () => {
           "Content-Type": "application/json",
           "X-CSRF-Token": me.csrf_token,
         },
-        body: JSON.stringify({ amount: 1000, reason: "The shop's journey" }),
+        body: JSON.stringify({ amount: 5000, reason: "The shop's journey" }),
       });
       return response.status;
     });
@@ -64,7 +64,8 @@ test.describe("Leng's card shop", () => {
     const shelves = page.getByRole("region", { name: "On the shelves" });
     await shelves.getByLabel("Search by set name or code").fill("znr");
     const product = shelves.getByRole("listitem", { name: PRODUCT });
-    await expect(product).toContainText("380 tokens");
+    // Its static price (v1.0.0): $4.97 at 500 tokens a dollar, with a thousands separator.
+    await expect(product).toContainText("2,485 tokens");
     // Its pack's picture (v0.4.3), from this site's own copy, loaded and shown.
     const picture = product.locator('[data-pack-art="picture"]');
     await expect(picture).toBeVisible();
@@ -91,7 +92,7 @@ test.describe("Leng's card shop", () => {
     // week's five, at 20% off, at the counter and on the shelf alike.
     const sale = page.getByRole("region", { name: /This week's sale/ });
     await expect(sale.getByRole("listitem", { name: PRODUCT })).toContainText(
-      "380 tokens 304 tokens",
+      "2,485 tokens 1,988 tokens",
     );
     await expect(page.getByText(/Wins earn tokens/)).toHaveCount(0);
     await expect(product).toContainText("Weekly sale");
@@ -99,11 +100,11 @@ test.describe("Leng's card shop", () => {
     await product.getByRole("button", { name: `Buy ${PRODUCT}` }).click();
     const dialog = page.getByRole("dialog", { name: `Buy a ${PRODUCT}?` });
     await expect(dialog).toContainText(
-      "It costs 304 tokens in this week's sale (380 tokens otherwise).",
+      "It costs 1,988 tokens in this week's sale (2,485 tokens otherwise).",
     );
-    await dialog.getByRole("button", { name: "Buy for 304 tokens" }).click();
+    await dialog.getByRole("button", { name: "Buy for 1,988 tokens" }).click();
     await expect(
-      page.getByText(new RegExp(`You bought a ${PRODUCT} for 304 tokens`)),
+      page.getByText(new RegExp(`You bought a ${PRODUCT} for 1,988 tokens`)),
     ).toBeVisible();
 
     await page
@@ -176,29 +177,106 @@ test.describe("Leng's card shop", () => {
 
   test("the Card shop tab lists the prices and the booster data", async ({
     page,
-  }) => {
+  }, testInfo) => {
+    const errors: string[] = [];
+    page.on("pageerror", (error) => errors.push(error.message));
     await page.goto("/#admin");
-    await page.getByRole("tab", { name: "Card shop" }).click();
+    await page.getByRole("tab", { name: /^Card shop/ }).click();
     await page
       .getByLabel("Search by name, set or code")
       .fill("zendikar rising draft");
     const prices = page.getByRole("table", { name: "Products and prices" });
     const row = prices.getByRole("row").filter({ hasText: PRODUCT });
-    await expect(row).toContainText("380 tokens");
+    // The static price beside the market value it was worked out from (v1.0.0).
+    await expect(row).toContainText("2,485 tokens");
     await expect(row).toContainText("$4.97");
     await expect(row).toContainText("On sale");
-    await row.getByRole("button", { name: `Change ${PRODUCT}` }).click();
+
+    // The shop's one rate, and what recalculating every price at it would change: shown before
+    // anything is applied, and nothing is applied here.
+    const pricing = page.getByRole("region", { name: "Pricing" });
+    await expect(pricing).toContainText("The rate: 500 tokens for a US dollar");
+    await pricing
+      .getByRole("button", { name: "Preview recalculating every price" })
+      .click();
+    const preview = pricing.getByRole("region", {
+      name: "What recalculating would change",
+    });
+    await expect(preview).toContainText("already cost what the rate gives");
     await expect(
-      page.getByRole("region", { name: `${PRODUCT}: price and sale` }),
-    ).toContainText("revision 1");
+      preview.getByRole("heading", {
+        name: "Recalculating at 500 tokens for a US dollar",
+      }),
+    ).toBeVisible();
+
+    await row.getByRole("button", { name: `Change ${PRODUCT}` }).click();
+    const editor = page.getByRole("region", {
+      name: `${PRODUCT}: price and sale`,
+    });
+    await expect(editor).toContainText("revision 1");
+    // Each field the owner's pricing scope names.
+    for (const field of [
+      "Product name",
+      "Set code",
+      "Product type",
+      "Release date",
+      "Current market value",
+      "Pricing reference value",
+      "Static token price",
+      "Calculated token price at the current rate",
+      "Pricing mode",
+      "Last price modification",
+      "Modified by",
+    ])
+      await expect(editor.getByText(field, { exact: true })).toBeVisible();
+    await expect(
+      editor.getByRole("table", { name: `${PRODUCT}: price record` }),
+    ).toBeVisible();
+    // A price set by hand, then worked out again at the rate: static either way, each change
+    // with its reason, and the product left as the journey found it.
+    const reason = editor.getByLabel("Reason (kept in the audit trail)");
+    await editor.getByLabel("Static price in tokens").fill("2,500");
+    await reason.fill("The shop's journey");
+    await editor.getByRole("button", { name: "Save the price" }).click();
+    await expect(
+      page.getByText(/now costs 2,500 tokens \(set by staff\)/),
+    ).toBeVisible();
+    await expect(row).toContainText("2,500 tokens · set by staff");
+    await reason.fill("The shop's journey, back at the rate");
+    await editor
+      .getByRole("button", { name: "Recalculate at 500 tokens a dollar" })
+      .click();
+    await expect(
+      page.getByText(/now costs 2,485 tokens \(from its value at the rate\)/),
+    ).toBeVisible();
+    await expect(row).toContainText("2,485 tokens");
+    await expect(row).not.toContainText("set by staff");
     await expect(
       page.getByRole("heading", { name: "Give packs" }),
     ).toBeVisible();
+    await page.screenshot({
+      path: testInfo.outputPath("shop-admin.png"),
+      fullPage: true,
+    });
+
+    // A phone: the pricing panel with its preview, the editor and the list, with nothing
+    // scrolling the page sideways.
     await page.setViewportSize({ width: 390, height: 844 });
     expect(
       await page.evaluate(
         () => document.documentElement.scrollWidth <= innerWidth,
       ),
     ).toBe(true);
+    await expect(preview).toBeVisible();
+    await expect(
+      editor.getByRole("button", { name: "Save the price" }),
+    ).toBeVisible();
+    await page.screenshot({
+      path: testInfo.outputPath("shop-admin-390.png"),
+      fullPage: true,
+    });
+    await preview.getByRole("button", { name: /^(Close|Cancel)$/ }).click();
+    await expect(preview).toHaveCount(0);
+    expect(errors).toEqual([]);
   });
 });

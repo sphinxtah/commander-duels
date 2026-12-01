@@ -7,17 +7,22 @@
   for tournaments since v0.4.0, are sold like any other set since v0.6.1 (the owner's decision); a
   tournament may still give them as prizes. Their cards follow the real print runs
   (api/print_runs.py).
-- **Prices** follow the market price on a curve anchored at the current set's Play Booster (FRA
-  play, $6.07: 500 tokens) and Revised (3ED, $343.28: 150,000 tokens), `500 x (usd / 6.07) ^ k`
-  with `k = ln 300 / ln(343.28 / 6.07)`, rounded to two significant figures. A product with no
-  market price costs 500 until it is priced. SysOp and administrators may set any product's price
-  and take any product off sale; those settings live in the database, apart from the content file,
-  and each change is audited. Since v0.6.2 Alpha, Beta, Unlimited and Arabian Nights cost a
-  quarter of their curve price (MARKDOWNS, the owner's decision).
-- A product is **sold** while staff keep it on sale, its booster data is ready (every card found in
-  the catalog) and it has been released.
+- **Prices are static** since v1.0.0 (the owner's scope of 2026-11-30, docs/shop.md): each
+  product keeps its own price in tokens (`shop_products.price`), the one every purchase pays,
+  apart from its market price. It is worked out once, from a US dollar value at the site's rate,
+  **500 tokens a dollar** (`TOKENS_PER_USD`, a setting SysOp and administrators change:
+  `shop.tokens_per_usd`), rounded to the nearest token, and afterwards changes only when an
+  administrator sets it or works it out again. A market price read again changes no price. Until
+  v1.0.0 prices followed the market price on a curve, with a quarter of it for the first four
+  sets; nothing of that is left.
+- A product with **no price** is not sold: a set the booster data job adds after the list waits
+  for an administrator to give it a value or a price. One named by the price list is priced from
+  its market price as it is added.
+- A product is **sold** while it has a price, staff keep it on sale, its booster data is ready
+  (every card found in the catalog) and it has been released.
 - **Starter decks** (v0.4.2) are priced from the market value of the cards they grant, basic lands
-  aside (content/starter-deck-prices.json), at the current pack's rate, rounded the same way.
+  aside, at the same rate since v1.0.0; content/starter-deck-prices.json keeps each deck's price
+  in tokens beside that value, so it too is static.
 - **Basic land packs** (v0.6.4, api/lands.py) cost their own price: 200 tokens for the Basic Land
   Pack, 50 for a pack of one color, unless staff set another.
 - **Pack artwork** (v0.4.3): content/pack-art.json, made by scripts/pack_art.py, names the
@@ -28,13 +33,14 @@
 
 import hashlib
 import json
-import math
 import re
 from dataclasses import dataclass, field
-from datetime import date
+from datetime import date, datetime
+from decimal import ROUND_HALF_UP, Decimal
 from functools import lru_cache
 from pathlib import Path
 from typing import Literal
+from uuid import UUID
 from weakref import WeakKeyDictionary
 
 from sqlalchemy import Engine, select
@@ -43,7 +49,7 @@ from sqlalchemy.orm import Session
 
 from api.identity import utcnow
 from api.lands import is_land_pack, land_price
-from api.models import ShopProduct
+from api.models import ShopPriceChange, ShopProduct, SiteSetting
 
 PRICE_LIST = "pack-prices.json"
 DECK_PRICES = "starter-deck-prices.json"
@@ -53,16 +59,15 @@ ART_FILE = re.compile(r"^/packs/[a-z0-9][a-z0-9_-]*\.webp$")
 SYMBOL_FILE = re.compile(r"^/sets/[a-z0-9][a-z0-9_-]*\.svg$")
 ArtOrigin = Literal["tcgplayer", "wizards"]
 ART_ORIGINS: frozenset[str] = frozenset({"tcgplayer", "wizards"})
-ANCHOR_USD = 6.07
-ANCHOR_TOKENS = 500
-TOP_USD = 343.28
-TOP_TOKENS = 150_000
-EXPONENT = math.log(TOP_TOKENS / ANCHOR_TOKENS) / math.log(TOP_USD / ANCHOR_USD)
-UNPRICED = 500
-# The first sets' packs and starter decks at a quarter of their curve price (v0.6.2, the owner):
-# Alpha, Beta, Unlimited and Arabian Nights.
-MARKDOWNS = {"lea": 0.25, "leb": 0.25, "2ed": 0.25, "arn": 0.25}
-LOWEST = 10
+# Tokens for a US dollar of market value (v1.0.0, the owner's scope of 2026-11-30): the rate a
+# static price is worked out at. The one place it is written; the site's setting, where SysOp or
+# an administrator has changed it, stands in its place (tokens_per_usd).
+TOKENS_PER_USD = 500
+RATE_SETTING = "shop.tokens_per_usd"
+MIN_RATE = 1
+MAX_RATE = 100_000
+# No product costs less than a token, and none is ever priced at nothing.
+LOWEST = 1
 
 BoosterKind = Literal[
     "booster",
@@ -79,7 +84,11 @@ BoosterKind = Literal[
     "lands",
 ]
 EraId = Literal["lands", "play", "collector", "frame15", "mythic", "modern", "oldborder", "first"]
-PriceBasis = Literal["market", "set", "fixed", "unpriced"]
+# How a product's price came about: its US dollar value at the site's rate; an administrator's
+# own number; a land pack's own price; the 500 tokens an unpriced product cost before v1.0.0,
+# kept until it is reviewed; or none yet, and so not sold.
+PriceBasis = Literal["rate", "manual", "fixed", "legacy", "unpriced"]
+StoredBasis = Literal["rate", "manual", "legacy"]
 PLAIN_KINDS = frozenset({"draft", "set", "play", "six", "starter", "tournament"})
 
 
@@ -126,38 +135,48 @@ def kind_of(booster: str) -> BoosterKind:
     return "special"
 
 
-def two_figures(value: float) -> int:
-    """Rounded half up to two significant figures, and never below LOWEST."""
-    if value < LOWEST:
-        return LOWEST
-    step = int(10 ** max(0, math.floor(math.log10(value)) - 1))
-    return max(LOWEST, int(math.floor(value / step + 0.5)) * step)
+def rate_price(usd: float, rate: int = TOKENS_PER_USD) -> int:
+    """Tokens for a US dollar value at a rate: ``ROUND(usd x rate)``, a half rounded up, and
+    never less than one token. Worked out in decimals, so $6.99 at 500 is 3,495 and not what
+    binary floating point makes of it."""
+    tokens = (Decimal(str(usd)) * rate).quantize(Decimal(1), rounding=ROUND_HALF_UP)
+    return max(LOWEST, int(tokens))
 
 
-def curve_price(usd: float) -> int:
-    """Tokens for a pack whose market price is usd: 500 at $6.07, 150,000 at $343.28."""
-    return two_figures(ANCHOR_TOKENS * (usd / ANCHOR_USD) ** EXPONENT)
+def valid_rate(value: object) -> bool:
+    return isinstance(value, int) and not isinstance(value, bool) and MIN_RATE <= value <= MAX_RATE
 
 
-def deck_price(usd: float) -> int:
-    """Tokens for a starter deck whose cards are worth usd (v0.4.2): at the current pack's rate,
-    500 tokens for $6.07, so a dollar of cards costs what a dollar of a current pack does."""
-    return two_figures(ANCHOR_TOKENS * usd / ANCHOR_USD)
+def tokens_per_usd(db: Session) -> int:
+    """The site's rate now: the setting where one is kept, 500 otherwise."""
+    setting = db.get(SiteSetting, RATE_SETTING)
+    value = setting.value if setting is not None else None
+    return value if valid_rate(value) else TOKENS_PER_USD  # type: ignore[return-value]
+
+
+def deck_tokens(item: dict[str, object]) -> int | None:
+    """A starter deck's price from its line of the price file: the tokens the file keeps for it,
+    or, for a line written before v1.0.0, its cards' value at 500 tokens a dollar."""
+    tokens = item.get("tokens")
+    if isinstance(tokens, int) and not isinstance(tokens, bool) and tokens > 0:
+        return tokens
+    usd = item.get("usd")
+    if isinstance(usd, int | float) and not isinstance(usd, bool) and usd > 0:
+        return rate_price(float(usd))
+    return None
 
 
 @lru_cache(maxsize=4)
 def deck_prices_at(path: str, modified: float) -> dict[str, int]:
     content = json.loads(Path(path).read_bytes())
-    return {
-        str(item["id"]): deck_price(float(item["usd"]))
-        for item in content["decks"]
-        if isinstance(item.get("usd"), int | float) and item["usd"] > 0
-    }
+    prices = {str(item["id"]): deck_tokens(item) for item in content["decks"]}
+    return {deck: tokens for deck, tokens in prices.items() if tokens is not None}
 
 
 def deck_prices(content_dir: str) -> dict[str, int]:
     """Each starter deck's price in tokens, by its ID, from content/starter-deck-prices.json
-    (scripts/starter_deck_prices.py); a deck it does not price is not sold."""
+    (scripts/starter_deck_prices.py), which keeps it beside the value it was worked out from: a
+    static price, as a pack's is (v1.0.0). A deck it does not price is not sold."""
     path = Path(content_dir) / DECK_PRICES
     if not path.is_file():
         return {}
@@ -165,18 +184,64 @@ def deck_prices(content_dir: str) -> dict[str, int]:
 
 
 def price_of(product: ShopProduct) -> tuple[int, PriceBasis]:
-    if product.price_override is not None:
-        return product.price_override, "set"
+    """The product's price in tokens and how it came about: its static price, or a land pack's
+    own. A product with neither answers 0 and ``unpriced``: it is not sold (selling), and
+    nothing may charge that."""
+    if product.price is not None:
+        return product.price, (product.price_basis or "manual")  # type: ignore[return-value]
     fixed = land_price(product)
     if fixed is not None:
         return fixed, "fixed"
-    if product.usd is not None and product.usd > 0:
-        price = curve_price(product.usd)
-        markdown = MARKDOWNS.get(product.set_code.lower())
-        if markdown is not None:
-            price = two_figures(price * markdown)
-        return price, "market"
-    return UNPRICED, "unpriced"
+    return 0, "unpriced"
+
+
+def priced(product: ShopProduct) -> bool:
+    return price_of(product)[0] >= LOWEST
+
+
+def reference_usd(product: ShopProduct) -> float | None:
+    """The US dollar value a product's price is worked out from now: its market price where it
+    has one, else the value its price was last worked out from (an administrator's, such as the
+    maker's suggested price)."""
+    for value in (product.usd, product.price_usd):
+        if value is not None and value > 0:
+            return value
+    return None
+
+
+def set_price(
+    session: Session,
+    product: ShopProduct,
+    tokens: int,
+    *,
+    basis: StoredBasis,
+    usd: float | None,
+    rate: int | None,
+    reason: str | None,
+    actor: UUID | None,
+    now: datetime,
+) -> None:
+    """Gives a product its static price, and adds the change to the price record. The only
+    place a price is written."""
+    session.add(
+        ShopPriceChange(
+            product_id=product.id,
+            old_price=product.price,
+            new_price=tokens,
+            price_usd=usd,
+            tokens_per_usd=rate,
+            basis=basis,
+            reason=reason,
+            changed_by=actor,
+            changed_at=now,
+        )
+    )
+    product.price = tokens
+    product.price_usd = usd
+    product.price_basis = basis
+    product.priced_at = now
+    product.priced_by = actor
+    product.updated_at = now
 
 
 def era_of_product(product: ShopProduct) -> EraId:
@@ -186,6 +251,7 @@ def era_of_product(product: ShopProduct) -> EraId:
 def selling(product: ShopProduct, today: date) -> bool:
     return (
         product.on_sale
+        and priced(product)
         and product.data_status == "ready"
         and product.collation_id is not None
         and (product.released is None or product.released <= today)
@@ -340,8 +406,11 @@ _applied: WeakKeyDictionary[Engine, str] = WeakKeyDictionary()
 
 def ensure_products(bind: Engine, content_dir: str) -> None:
     """Brings the products up to the price list: new rows added, market prices and names
-    refreshed. Its own transaction, so a request's is never committed early; another process
-    adding the same rows at once leaves them to it."""
+    refreshed. A market price read again changes no price in tokens (v1.0.0): only a product that
+    has no price yet, or still the 500 tokens an unpriced product cost before v1.0.0, is given
+    one, its market price at the site's rate, as the list first names it. Its own transaction,
+    so a request's is never committed early; another process adding the
+    same rows at once leaves them to it."""
     listing = price_list(content_dir)
     if listing is None or _applied.get(bind) == listing.digest:
         return
@@ -352,6 +421,7 @@ def ensure_products(bind: Engine, content_dir: str) -> None:
                 (product.set_code, product.booster): product
                 for product in session.scalars(select(ShopProduct))
             }
+            rate = tokens_per_usd(session)
             for row in listing.rows:
                 values = {
                     "set_name": row.set_name,
@@ -364,23 +434,38 @@ def ensure_products(bind: Engine, content_dir: str) -> None:
                 }
                 found = existing.get((row.set_code, row.booster))
                 if found is None:
-                    session.add(
-                        ShopProduct(
-                            set_code=row.set_code,
-                            booster=row.booster,
-                            on_sale=True,
-                            data_status="waiting",
-                            unresolved=[],
-                            unresolved_count=0,
-                            created_at=now,
-                            updated_at=now,
-                            **values,
-                        )
+                    found = ShopProduct(
+                        set_code=row.set_code,
+                        booster=row.booster,
+                        on_sale=True,
+                        data_status="waiting",
+                        unresolved=[],
+                        unresolved_count=0,
+                        created_at=now,
+                        updated_at=now,
+                        **values,
                     )
+                    session.add(found)
+                    session.flush()
                 elif any(getattr(found, field) != value for field, value in values.items()):
                     for field, value in values.items():
                         setattr(found, field, value)
                     found.updated_at = now
+                # A price kept from before v1.0.0 for want of a market price (`legacy`) was never
+                # worked out or reviewed: the list naming the product prices it as a new one.
+                unset = found.price is None or found.price_basis == "legacy"
+                if unset and row.usd is not None and row.usd > 0:
+                    set_price(
+                        session,
+                        found,
+                        rate_price(row.usd, rate),
+                        basis="rate",
+                        usd=row.usd,
+                        rate=rate,
+                        reason="Priced from the price list as it was first named there.",
+                        actor=None,
+                        now=now,
+                    )
     except IntegrityError:
         return
     _applied[bind] = listing.digest

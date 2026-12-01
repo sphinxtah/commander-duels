@@ -374,6 +374,10 @@
 .tableWrap {
   overflow-x: auto;
   margin: 12px 0;
+  /* The containing block of whatever a table hides for screen readers alone (an absolutely
+     positioned span in a header): past the wrap's edge it is clipped with the table, and does
+     not widen the page (v1.0.0, the price list's columns on a phone). */
+  position: relative;
 }
 .audit {
   width: 100%;

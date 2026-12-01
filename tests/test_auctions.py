@@ -816,7 +816,7 @@ def test_a_reset_or_a_deletion_ends_the_accounts_auctions(client):
 
 def test_the_library_after_a_pack_keeps_finishes_apart(client, monkeypatch):
     first, second = foiled(client)
-    ada = funded(client, "ada", 1_000)
+    ada = funded(client, "ada", 10_000)
     pulled = [
         Pulled(first.id, "nonfoil", "common"),
         Pulled(first.id, "foil", "foil"),
@@ -883,7 +883,7 @@ def round_trip(database_url: str, folder: Path, monkeypatch: pytest.MonkeyPatch)
             first, second = foiled(http)
             mountain = printings(http, "Mountain")[0]
             root = sysop(http)
-            ada = fund(http, root, "ada", 1_000)
+            ada = fund(http, root, "ada", 10_000)
             with Session(engine_) as db:
                 db.get_one(User, ada.id).onboarding = "starters"
                 db.commit()

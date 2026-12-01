@@ -1425,9 +1425,11 @@ class SiteSetting(Base):
 
 class ShopProduct(Base):
     """A booster product: one MTGJSON set and booster name. Its market price comes from
-    content/pack-prices.json (or none, for a set after that list); SysOp and administrators may
-    set its price or take it off sale here, apart from the content file. A product is sold only
-    while its collation is ready: every card in it found in the catalog."""
+    content/pack-prices.json (or none, for a set after that list), for the staff's information.
+    Its price in tokens is static since v1.0.0 (api/products.py): kept here, apart from the
+    market price, and changed only by SysOp and administrators, who also take a product off
+    sale. A product is sold only while it has a price and its collation is ready: every card in
+    it found in the catalog."""
 
     __tablename__ = "shop_products"
     __table_args__ = (
@@ -1441,6 +1443,11 @@ class ShopProduct(Base):
         ),
         CheckConstraint(
             "price_override IS NULL OR price_override > 0", name="ck_shop_products_price"
+        ),
+        CheckConstraint("price IS NULL OR price > 0", name="ck_shop_products_static_price"),
+        CheckConstraint(
+            "price_basis IS NULL OR price_basis IN ('rate', 'manual', 'legacy')",
+            name="ck_shop_products_price_basis",
         ),
     )
     id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
@@ -1458,7 +1465,18 @@ class ShopProduct(Base):
     usd: Mapped[float | None] = mapped_column(Float)
     usd_method: Mapped[str | None] = mapped_column(String(16))
     usd_source: Mapped[str | None] = mapped_column(Text)
-    # Staff's settings, each change audited: a price in tokens over the curve's, and sale.
+    # The static price in tokens (v1.0.0), the one a purchase pays: null while the product is not
+    # priced, and then not sold. With it, the US dollar value it was worked out from (null for a
+    # price given in tokens alone), how it came about (rate: that value at the site's rate;
+    # manual: an administrator's own number; legacy: the 500 tokens an unpriced product cost
+    # before v1.0.0, kept until it is reviewed), when, and by whom (null: the system).
+    price: Mapped[int | None] = mapped_column(BigInteger)
+    price_usd: Mapped[float | None] = mapped_column(Float)
+    price_basis: Mapped[str | None] = mapped_column(String(16))
+    priced_at: Mapped[datetime | None] = mapped_column(UtcDateTime())
+    priced_by: Mapped[UUID | None] = mapped_column(ForeignKey("users.id"))
+    # Until v1.0.0 the staff's price over the curve's. Kept as it stood then, and read no more:
+    # going back to the older version finds its prices as it left them.
     price_override: Mapped[int | None] = mapped_column(BigInteger)
     price_reason: Mapped[str | None] = mapped_column(Text)
     on_sale: Mapped[bool] = mapped_column(default=True)
@@ -1477,6 +1495,26 @@ class ShopProduct(Base):
     checked_at: Mapped[datetime | None] = mapped_column(UtcDateTime())
     created_at: Mapped[datetime] = mapped_column(UtcDateTime())
     updated_at: Mapped[datetime] = mapped_column(UtcDateTime())
+
+
+class ShopPriceChange(Base):
+    """One change of a product's static price (v1.0.0): what it cost before and after, the US
+    dollar value and the rate it was worked out from (null for a price given in tokens), why,
+    when and by whom (null: the system, as the upgrade to static prices was). The first row of
+    every product is that upgrade's, and keeps what the product cost on the curve. Rows are only
+    added."""
+
+    __tablename__ = "shop_price_changes"
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
+    product_id: Mapped[UUID] = mapped_column(ForeignKey("shop_products.id"), index=True)
+    old_price: Mapped[int | None] = mapped_column(BigInteger)
+    new_price: Mapped[int | None] = mapped_column(BigInteger)
+    price_usd: Mapped[float | None] = mapped_column(Float)
+    tokens_per_usd: Mapped[int | None]
+    basis: Mapped[str] = mapped_column(String(16))
+    reason: Mapped[str | None] = mapped_column(Text)
+    changed_by: Mapped[UUID | None] = mapped_column(ForeignKey("users.id"))
+    changed_at: Mapped[datetime] = mapped_column(UtcDateTime())
 
 
 class BoosterCollation(Base):

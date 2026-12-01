@@ -1,5 +1,5 @@
 {
- "as_of": "2026-10-24",
+ "as_of": "2026-11-30",
  "note": "Pictures of the packs on Leng's shelves, made by scripts/pack_art.py: copied once from TCGplayer's product pages (or Wizards of the Coast's), the white background made transparent, served from this site. Products under 'generated' are drawn in the browser from their set. Set symbols are Scryfall's set icons.",
  "products": [
   {
@@ -6643,6 +6643,42 @@
    "page": "https://www.tcgplayer.com/product/709720",
    "image": "https://tcgplayer-cdn.tcgplayer.com/product/709720_in_1000x1000.jpg",
    "product_name": "Mystery Booster Commander Edition - Booster Pack"
+  },
+  {
+   "set": "TRK",
+   "booster": "collector",
+   "small": {
+    "src": "/packs/trk-collector-160.webp",
+    "width": 85,
+    "height": 160
+   },
+   "large": {
+    "src": "/packs/trk-collector-480.webp",
+    "width": 256,
+    "height": 480
+   },
+   "origin": "tcgplayer",
+   "page": "https://www.tcgplayer.com/product/706141",
+   "image": "https://tcgplayer-cdn.tcgplayer.com/product/706141_in_1000x1000.jpg",
+   "product_name": "Star Trek - Collector Booster Pack"
+  },
+  {
+   "set": "TRK",
+   "booster": "play",
+   "small": {
+    "src": "/packs/trk-play-160.webp",
+    "width": 85,
+    "height": 160
+   },
+   "large": {
+    "src": "/packs/trk-play-480.webp",
+    "width": 256,
+    "height": 480
+   },
+   "origin": "tcgplayer",
+   "page": "https://www.tcgplayer.com/product/706136",
+   "image": "https://tcgplayer-cdn.tcgplayer.com/product/706136_in_1000x1000.jpg",
+   "product_name": "Star Trek - Play Booster Pack"
   }
  ],
  "generated": [
@@ -6945,6 +6981,7 @@
   "TMP": "/sets/tmp.svg",
   "TMT": "/sets/tmt.svg",
   "TOR": "/sets/tor.svg",
+  "TRK": "/sets/trk.svg",
   "TSP": "/sets/tsp.svg",
   "TSR": "/sets/tsr.svg",
   "UDS": "/sets/uds.svg",

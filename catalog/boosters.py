@@ -800,7 +800,8 @@ class Run:
 
     def discover(self, known: frozenset[str], since: date | None, today: date) -> list[str]:
         """Sets MTGJSON lists as released since the price list, whose boosters the shop takes up
-        by itself: their products are added, at 500 tokens until priced."""
+        by itself: their products are added with no price (v1.0.0), and are not sold until an
+        administrator prices them or the price list names them."""
         if since is None:
             return []
         got = self.get(SET_LIST)

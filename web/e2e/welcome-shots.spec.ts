@@ -143,7 +143,7 @@ test.describe("the welcome's screenshots", () => {
         method: "POST",
         headers,
         body: JSON.stringify({
-          amount: 1000,
+          amount: 5000,
           reason: "The welcome's screenshots",
         }),
       });

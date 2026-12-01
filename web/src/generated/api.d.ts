@@ -212,9 +212,10 @@ export interface paths {
         };
         /**
          * Admin Counts
-         * @description What waits for Administration: accounts to approve and unread reports, each null for an
-         *     account that may not see it. The page asks every minute; that is not activity, so it does
-         *     not hold off the session's idle limit (identity.BACKGROUND_PATHS).
+         * @description What waits for Administration: accounts to approve, unread reports and products of the
+         *     shop that need a price (v1.0.0), each null for an account that may not see it. The page asks
+         *     every minute; that is not activity, so it does not hold off the session's idle limit
+         *     (identity.BACKGROUND_PATHS).
          */
         get: operations["admin_counts_api_v1_admin_counts_get"];
         put?: never;
@@ -443,6 +444,75 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/shop/pricing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Pricing
+         * @description The site's rate: tokens for a US dollar of a product's value.
+         */
+        get: operations["read_pricing_api_v1_admin_shop_pricing_get"];
+        /**
+         * Change Pricing
+         * @description Sets the site's rate; audited. It changes no price: a price is static, and is worked out
+         *     at the new rate only when an administrator asks (one product, or all of them after a
+         *     preview).
+         */
+        put: operations["change_pricing_api_v1_admin_shop_pricing_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/shop/pricing/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Preview Recalculation
+         * @description What recalculating every product at the site's rate would change. It changes nothing.
+         */
+        get: operations["preview_recalculation_api_v1_admin_shop_pricing_preview_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/shop/pricing/recalculate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Recalculate Prices
+         * @description Applies a previewed recalculation, in one transaction: exactly the changes the preview
+         *     named, or none (`409 preview_stale` when a price, a market value or the rate changed since,
+         *     so the administrator looks again). Confirmed by the administrator, audited, and each change
+         *     added to the price record.
+         */
+        post: operations["recalculate_prices_api_v1_admin_shop_pricing_recalculate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/shop/products/{product_id}/price": {
         parameters: {
             query?: never;
@@ -453,9 +523,34 @@ export interface paths {
         get?: never;
         /**
          * Change Price
-         * @description Sets a product's price in tokens, or returns it to the curve (null); audited.
+         * @description Sets a product's static price (v1.0.0): the tokens given, or, with none, its US dollar
+         *     value at the site's rate. The value is the one given here (an administrator's, such as the
+         *     maker's suggested price), else the product's market value, else the value its price was last
+         *     worked out from; with none of them there is nothing to work out (`422 no_reference`).
+         *     Audited, and added to the price record.
          */
         put: operations["change_price_api_v1_admin_shop_products__product_id__price_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/shop/products/{product_id}/prices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Price Record
+         * @description A product's price record, newest first: every change of its static price, with the US
+         *     dollar value and the rate behind it, when, by whom and why.
+         */
+        get: operations["price_record_api_v1_admin_shop_products__product_id__prices_get"];
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -2391,8 +2486,8 @@ export interface paths {
         /**
          * Invite Coach
          * @description A player of the game lets a friend see what they see, their hand included, until either
-         *     of them ends it or the game is over. One coach a seat, and one seat a coach. The friend is
-         *     told by the bell, and everyone at the game that the seat has a coach.
+         *     of them ends it. One coach a seat, and one seat a coach. The friend is told by the bell,
+         *     and everyone at the game that the seat has a coach.
          */
         post: operations["invite_coach_api_v1_games__game_id__coaches_post"];
         delete?: never;
@@ -4584,6 +4679,11 @@ export interface components {
              */
             pending_accounts: number | null;
             /**
+             * Unpriced Products
+             * @description Products of the shop that staff have on sale and that have no price (v1.0.0): not sold until an administrator prices them. Null without shop.manage.
+             */
+            unpriced_products?: number | null;
+            /**
              * Unread Reports
              * @description Reports nobody has opened (status new); null without reports.manage.
              */
@@ -4598,17 +4698,17 @@ export interface components {
              * @description MTGJSON's booster name.
              */
             booster: string;
+            /**
+             * Calculated Price
+             * @description What the product would cost if it were worked out again now: its market value, or else its reference value, at the site's rate. Null with neither.
+             */
+            calculated_price: number | null;
             /** Changed At */
             changed_at: string | null;
             /** Checked At */
             checked_at: string | null;
             /** Collation Revision */
             collation_revision: number | null;
-            /**
-             * Curve Price
-             * @description The market price's tokens on the curve.
-             */
-            curve_price: number | null;
             /**
              * Data Status
              * @enum {string}
@@ -4634,6 +4734,11 @@ export interface components {
             /** Name */
             name: string;
             /**
+             * Needs Review
+             * @description No US dollar value stands behind the price: not priced at all, or still at the 500 tokens an unpriced product cost before v1.0.0.
+             */
+            needs_review: boolean;
+            /**
              * On Sale
              * @description Staff's setting; selling needs the booster data too.
              */
@@ -4650,19 +4755,32 @@ export interface components {
             pack_size: number | null;
             /**
              * Price
-             * @description In tokens.
+             * @description In tokens: the product's static price (v1.0.0), which every purchase pays and the server alone decides. 0 only for a product not priced yet, which is not sold.
              */
             price: number;
             /**
              * Price Basis
-             * @description market: from the pack's market price; set: set by the site's staff; fixed: the product's own price (basic land packs, v0.6.4); unpriced: not priced yet.
+             * @description How the price came about (v1.0.0). rate: a US dollar value at the site's rate; manual: set by the site's staff; fixed: the product's own price (basic land packs, v0.6.4); legacy: what an unpriced product cost before v1.0.0, kept until reviewed; unpriced: not priced yet, and so not sold.
              * @enum {string}
              */
-            price_basis: "market" | "set" | "fixed" | "unpriced";
-            /** Price Override */
-            price_override: number | null;
+            price_basis: "rate" | "manual" | "fixed" | "legacy" | "unpriced";
             /** Price Reason */
             price_reason: string | null;
+            /**
+             * Price Usd
+             * @description The pricing reference value: the US dollars the static price was worked out from. Null for a price given in tokens alone.
+             */
+            price_usd: number | null;
+            /**
+             * Priced At
+             * @description When the price was last changed.
+             */
+            priced_at: string | null;
+            /**
+             * Priced By
+             * @description The handle of who changed it last; null for the system (the upgrade to static prices, or a product priced as the price list first named it).
+             */
+            priced_by: string | null;
             /** Released */
             released: string | null;
             /**
@@ -4693,7 +4811,10 @@ export interface components {
             unresolved: components["schemas"]["UnresolvedCard"][];
             /** Unresolved Count */
             unresolved_count: number;
-            /** Usd */
+            /**
+             * Usd
+             * @description The current market value of one pack in US dollars, from the price list: for information, and what a recalculation works from. It changes no price by itself.
+             */
             usd: number | null;
             /** Usd Method */
             usd_method: string | null;
@@ -9025,10 +9146,128 @@ export interface components {
             /** Reason */
             reason: string;
             /**
+             * Reference Usd
+             * @description A US dollar value for the product, such as the maker's suggested price: what a price worked out now is worked out from, and kept as its reference. With tokens, it is only recorded beside them.
+             */
+            reference_usd?: number | null;
+            /**
              * Tokens
-             * @description null: back to the curve.
+             * @description The static price to set. Null: work it out at the site's rate, from reference_usd if given, else the product's market value, else its reference value.
              */
             tokens: number | null;
+        };
+        /** PriceLine */
+        PriceLine: {
+            /**
+             * Calculated
+             * @description What it would cost.
+             */
+            calculated: number;
+            /** Name */
+            name: string;
+            /**
+             * Price
+             * @description What it costs now; 0: not priced.
+             */
+            price: number;
+            /**
+             * Product
+             * Format: uuid
+             */
+            product: string;
+            /** Reference Usd */
+            reference_usd: number;
+            /** Set Code */
+            set_code: string;
+        };
+        /**
+         * PriceRecord
+         * @description One change of a product's static price, as the price record keeps it.
+         */
+        PriceRecord: {
+            /**
+             * Basis
+             * @enum {string}
+             */
+            basis: "rate" | "manual" | "legacy";
+            /**
+             * Changed At
+             * Format: date-time
+             */
+            changed_at: string;
+            /**
+             * Changed By
+             * @description The handle of who changed it; null for the system (the upgrade to static prices, or a product priced as the price list first named it).
+             */
+            changed_by: string | null;
+            /** New Price */
+            new_price: number | null;
+            /**
+             * Old Price
+             * @description What it cost before; null: not priced.
+             */
+            old_price: number | null;
+            /** Reason */
+            reason: string | null;
+            /**
+             * Reference Usd
+             * @description The US dollars the new price was worked out from; null for a price given in tokens alone.
+             */
+            reference_usd: number | null;
+            /**
+             * Tokens Per Usd
+             * @description The rate used; null for a price given.
+             */
+            tokens_per_usd: number | null;
+        };
+        /** PricingChange */
+        PricingChange: {
+            /** Reason */
+            reason: string;
+            /** Tokens Per Usd */
+            tokens_per_usd: number;
+        };
+        /** PricingPreview */
+        PricingPreview: {
+            /**
+             * Changes
+             * @description The products whose price would change.
+             */
+            changes: components["schemas"]["PriceLine"][];
+            /**
+             * Digest
+             * @description Names exactly these changes: sent back to apply them, so that what is applied is what was shown.
+             */
+            digest: string;
+            /**
+             * No Reference
+             * @description Products with no US dollar value to work from: left as they are.
+             */
+            no_reference: number;
+            /** Tokens Per Usd */
+            tokens_per_usd: number;
+            /**
+             * Unchanged
+             * @description Products already at their calculated price.
+             */
+            unchanged: number;
+        };
+        /** PricingSettings */
+        PricingSettings: {
+            /**
+             * Default
+             * @description The rate where none was ever set: 500.
+             */
+            default: number;
+            /**
+             * Tokens Per Usd
+             * @description Tokens for a US dollar: the site's rate.
+             */
+            tokens_per_usd: number;
+            /** Updated At */
+            updated_at: string | null;
+            /** Updated By */
+            updated_by: string | null;
         };
         /** PrintingSummary */
         PrintingSummary: {
@@ -9145,15 +9384,15 @@ export interface components {
             pack_size: number | null;
             /**
              * Price
-             * @description In tokens.
+             * @description In tokens: the product's static price (v1.0.0), which every purchase pays and the server alone decides. 0 only for a product not priced yet, which is not sold.
              */
             price: number;
             /**
              * Price Basis
-             * @description market: from the pack's market price; set: set by the site's staff; fixed: the product's own price (basic land packs, v0.6.4); unpriced: not priced yet.
+             * @description How the price came about (v1.0.0). rate: a US dollar value at the site's rate; manual: set by the site's staff; fixed: the product's own price (basic land packs, v0.6.4); legacy: what an unpriced product cost before v1.0.0, kept until reviewed; unpriced: not priced yet, and so not sold.
              * @enum {string}
              */
-            price_basis: "market" | "set" | "fixed" | "unpriced";
+            price_basis: "rate" | "manual" | "fixed" | "legacy" | "unpriced";
             /** Released */
             released: string | null;
             /**
@@ -9686,6 +9925,26 @@ export interface components {
              * @enum {string}
              */
             status: "ready" | "not_ready";
+        };
+        /** Recalculated */
+        Recalculated: {
+            /** Changed */
+            changed: number;
+            /** Tokens Per Usd */
+            tokens_per_usd: number;
+        };
+        /** Recalculation */
+        Recalculation: {
+            /**
+             * Confirm
+             * @description The administrator's confirmation.
+             * @constant
+             */
+            confirm: true;
+            /** Digest */
+            digest: string;
+            /** Reason */
+            reason: string;
         };
         /**
          * RecentRequest
@@ -15006,6 +15265,382 @@ export interface operations {
             };
         };
     };
+    read_pricing_api_v1_admin_shop_pricing_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PricingSettings"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    change_pricing_api_v1_admin_shop_pricing_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PricingChange"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PricingSettings"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    preview_recalculation_api_v1_admin_shop_pricing_preview_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PricingPreview"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    recalculate_prices_api_v1_admin_shop_pricing_recalculate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Recalculation"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Recalculated"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
     change_price_api_v1_admin_shop_products__product_id__price_put: {
         parameters: {
             query?: never;
@@ -15028,6 +15663,102 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AdminProduct"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    price_record_api_v1_admin_shop_products__product_id__prices_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                product_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PriceRecord"][];
                 };
             };
             /** @description Bad Request */
