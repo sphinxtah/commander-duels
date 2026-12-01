@@ -147,6 +147,10 @@ beforeEach(() => {
     vi.spyOn(client, method).mockImplementation(serve(method));
   // The roster names each account's alliance (v0.3.1).
   on("GET /api/v1/planeswalkers", () => reply(200, roster));
+  // The Accounts tab's signups panel asks as it mounts (v1.0.2); a test about it answers again.
+  on("GET /api/v1/admin/signups", () =>
+    reply(200, { open: true, updated_at: null, updated_by: null }),
+  );
 });
 afterEach(() => {
   vi.restoreAllMocks();
