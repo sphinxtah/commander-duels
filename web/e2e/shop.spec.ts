@@ -65,12 +65,12 @@ test.describe("Leng's card shop", () => {
     // The five shelves of v1.0.2, and Starter decks after them: a tab each, so the whole
     // catalogue is not one list. Packs is the shelf the page opens on.
     const tabs = page.getByRole("tablist", { name: "Leng sells" });
+    // Exactly, or "Decks" also matches the "Starter decks" tab beside the five shelves.
     for (const name of ["Packs", "Decks", "Boxes", "Bundles", "Specials"])
-      await expect(tabs.getByRole("tab", { name })).toBeVisible();
-    await expect(tabs.getByRole("tab", { name: "Packs" })).toHaveAttribute(
-      "aria-selected",
-      "true",
-    );
+      await expect(tabs.getByRole("tab", { name, exact: true })).toBeVisible();
+    await expect(
+      tabs.getByRole("tab", { name: "Packs", exact: true }),
+    ).toHaveAttribute("aria-selected", "true");
     await shelves.getByLabel("Search by set name or code").fill("znr");
     const product = shelves.getByRole("listitem", { name: PRODUCT });
     // Its static price: $4.97 at 150 tokens a dollar (v1.0.1; 2,485 tokens at v1.0.0's 500).
