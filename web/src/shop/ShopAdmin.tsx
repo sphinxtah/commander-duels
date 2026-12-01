@@ -11,7 +11,7 @@ import account from "../Account.module.css";
 import shell from "../App.module.css";
 import type { components } from "../generated/api";
 import { dollars, Pricing } from "./Pricing";
-import { kindLabels, purchaseKey, tokens } from "./shop";
+import { productKind, purchaseKey, tokens } from "./shop";
 import styles from "./shop.module.css";
 
 // Leng's card shop in Administration (v0.4.0): the price list, with each product's market value,
@@ -403,7 +403,7 @@ export function ShopAdmin({
               </div>
               <div>
                 <dt>Product type</dt>
-                <dd>{kindLabels[product.kind]}</dd>
+                <dd>{productKind(product)}</dd>
               </div>
               <div>
                 <dt>Release date</dt>
@@ -639,7 +639,7 @@ export function ShopAdmin({
                     <td>
                       {item.name} <small>({item.set_code})</small>
                     </td>
-                    <td>{kindLabels[item.kind]}</td>
+                    <td>{productKind(item)}</td>
                     <td>{item.released ?? "—"}</td>
                     <td>
                       {costs(item)}

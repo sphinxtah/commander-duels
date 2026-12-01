@@ -55,7 +55,7 @@ class User(Base):
     __table_args__ = (
         CheckConstraint("kind IN ('player', 'sysop')", name="ck_users_kind"),
         CheckConstraint(
-            "status IN ('active', 'pending', 'denied', 'disabled', 'deleted')",
+            "status IN ('active', 'pending', 'denied', 'disabled', 'banned', 'deleted')",
             name="ck_users_status",
         ),
         CheckConstraint(
@@ -88,7 +88,13 @@ class User(Base):
     handle: Mapped[str | None] = mapped_column(String(32))
     display_name: Mapped[str] = mapped_column(String(64))
     kind: Mapped[str] = mapped_column(String(16), default="player")
+    # active; banned (v1.0.2: SysOp or an administrator barred it, for a time or for good);
+    # disabled; deleted. pending and denied are from before v1.0.2, when a new account waited
+    # for approval: the site has been open to everyone since, and none are made.
     status: Mapped[str] = mapped_column(String(16), default="active")
+    # A ban's end (v1.0.2); null while the ban has none. The ban lifts itself once it passes.
+    banned_until: Mapped[datetime | None] = mapped_column(UtcDateTime())
+    ban_reason: Mapped[str | None] = mapped_column(Text)
     onboarding: Mapped[str] = mapped_column(String(16), default="handle")
     # The first-time tutorial (v0.8.4, api/tutorial.py): the path chosen, the stage reached, and
     # whether the player skipped the rest of it.
@@ -1424,18 +1430,29 @@ class SiteSetting(Base):
 
 
 class ShopProduct(Base):
-    """A booster product: one MTGJSON set and booster name. Its market price comes from
-    content/pack-prices.json (or none, for a set after that list), for the staff's information.
-    Its price in tokens is static since v1.0.0 (api/products.py): kept here, apart from the
-    market price, and changed only by SysOp and administrators, who also take a product off
-    sale. A product is sold only while it has a price and its collation is ready: every card in
-    it found in the catalog."""
+    """A product on Leng's shelves. Until v1.0.2 that was one thing: a booster pack, named by
+    its MTGJSON set and booster name. Since v1.0.2 it is any sealed product MTGJSON describes
+    (content/sealed-products.json): a pack, a fixed deck, a booster box or case, a bundle or
+    prerelease kit, a Secret Lair drop or another box set. `shelf` says which tab of the shop
+    it sits on, `contents` what is inside it.
+
+    Its market price comes from the content files, for the staff's information. Its price in
+    tokens is static since v1.0.0 (api/products.py): kept here, apart from the market price, and
+    changed only by SysOp and administrators, who also take a product off sale. A product is
+    sold only while it has a price, and while what it gives is ready: a product that gives cards
+    needs its collation built (every card found in the catalog), and one that holds other
+    products needs those."""
 
     __tablename__ = "shop_products"
     __table_args__ = (
         UniqueConstraint("set_code", "booster"),
+        UniqueConstraint("product_uuid"),
         CheckConstraint(
-            "origin IN ('price_list', 'mtgjson', 'lands')", name="ck_shop_products_origin"
+            "origin IN ('price_list', 'mtgjson', 'lands', 'sealed')",
+            name="ck_shop_products_origin",
+        ),
+        CheckConstraint(
+            "shelf IN ('pack', 'deck', 'box', 'bundle', 'special')", name="ck_shop_products_shelf"
         ),
         CheckConstraint(
             "data_status IN ('waiting', 'ready', 'unresolved', 'missing')",
@@ -1451,14 +1468,35 @@ class ShopProduct(Base):
         ),
     )
     id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
-    # MTGJSON's set code and booster name, exactly as given.
+    # MTGJSON's set code and booster name, exactly as given. The booster name is null for a
+    # product that is not a single booster pack (v1.0.2): a deck, a box, a bundle, a drop.
     set_code: Mapped[str] = mapped_column(String(16))
-    booster: Mapped[str] = mapped_column(String(48))
+    booster: Mapped[str | None] = mapped_column(String(48))
     set_name: Mapped[str] = mapped_column(Text)
     name: Mapped[str] = mapped_column(Text)
     released: Mapped[date | None] = mapped_column(Date)
-    # price_list: from content/pack-prices.json; mtgjson: a set released after that list; lands:
-    # a basic land pack (v0.6.4), its collation built from the catalog (api/lands.py).
+    # MTGJSON's sealed product uuid (v1.0.2), which names the product across its data; null for
+    # a basic land pack, which is the game's own, and for a row MTGJSON no longer lists.
+    product_uuid: Mapped[str | None] = mapped_column(String(36))
+    # The tab of the shop it sits on: pack, deck, box, bundle or special (v1.0.2).
+    shelf: Mapped[str] = mapped_column(String(16), default="pack", server_default="pack")
+    # MTGJSON's own words for what it is, for the staff and the filters.
+    category: Mapped[str | None] = mapped_column(String(32))
+    subtype: Mapped[str | None] = mapped_column(String(32))
+    # What is inside, as content/sealed-products.json normalises it (v1.0.2): `packs`, `decks`
+    # and `cards` are what this product gives itself, and become its collation; `sealed` are the
+    # products a purchase puts in the buyer's inventory; `variable` is a weighted choice among
+    # them, drawn as it is bought. Empty for a plain booster pack, whose collation says all.
+    contents: Mapped[dict[str, object]] = mapped_column(JsonType, default=dict)
+    # Cards in the product, as MTGJSON counts them; null where it does not say.
+    card_count: Mapped[int | None]
+    # How many of a fixed product's cards the engine cannot play yet (v1.0.2), counted when its
+    # collation is built: a deck is sold with the count shown, and cannot start a game until it
+    # is nothing (api/validation.py).
+    unplayable_count: Mapped[int] = mapped_column(default=0, server_default=text("0"))
+    # price_list: from content/pack-prices.json; sealed: from content/sealed-products.json
+    # (v1.0.2); mtgjson: a set released after both lists; lands: a basic land pack (v0.6.4), its
+    # collation built from the catalog (api/lands.py).
     origin: Mapped[str] = mapped_column(String(16))
     # The market price of one pack in US dollars, its method and source; staff see it, players
     # never do.

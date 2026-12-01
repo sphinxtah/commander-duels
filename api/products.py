@@ -43,7 +43,7 @@ from datetime import date, datetime
 from decimal import ROUND_HALF_UP, Decimal
 from functools import lru_cache
 from pathlib import Path
-from typing import Literal
+from typing import Any, Literal
 from uuid import UUID
 from weakref import WeakKeyDictionary
 
@@ -56,6 +56,7 @@ from api.lands import is_land_pack, land_price
 from api.models import ShopPriceChange, ShopProduct, SiteSetting
 
 PRICE_LIST = "pack-prices.json"
+SEALED_LIST = "sealed-products.json"
 DECK_PRICES = "starter-deck-prices.json"
 PACK_ART = "pack-art.json"
 # Only files the site serves itself: a manifest naming anything else is ignored there.
@@ -95,6 +96,16 @@ EraId = Literal["lands", "play", "collector", "frame15", "mythic", "modern", "ol
 PriceBasis = Literal["rate", "manual", "fixed", "legacy", "unpriced"]
 StoredBasis = Literal["rate", "manual", "legacy"]
 PLAIN_KINDS = frozenset({"draft", "set", "play", "six", "starter", "tournament"})
+# The tabs of Leng's shop (v1.0.2), in the order they are shown.
+Shelf = Literal["pack", "deck", "box", "bundle", "special"]
+SHELVES: tuple[Shelf, ...] = ("pack", "deck", "box", "bundle", "special")
+SHELF_NAMES: dict[str, str] = {
+    "pack": "Packs",
+    "deck": "Decks",
+    "box": "Boxes",
+    "bundle": "Bundles",
+    "special": "Specials",
+}
 
 
 @dataclass(frozen=True)
@@ -126,8 +137,11 @@ def era_of(released: date | None) -> EraId:
     return next((era.id for era in ERAS if released >= era.since), ERAS[-1].id)
 
 
-def kind_of(booster: str) -> BoosterKind:
-    """The kind of product an MTGJSON booster name stands for."""
+def kind_of(booster: str | None) -> BoosterKind | None:
+    """The kind of booster an MTGJSON booster name stands for; None for a product that is not a
+    single booster pack (v1.0.2): a deck, a box, a bundle, a drop."""
+    if booster is None:
+        return None
     if booster == "default":
         return "booster"
     if booster.startswith("basic-lands"):
@@ -253,12 +267,50 @@ def era_of_product(product: ShopProduct) -> EraId:
     return LAND_ERA.id if is_land_pack(product) else era_of(product.released)
 
 
+def contents_of(product: ShopProduct) -> dict[str, Any]:
+    """What is inside the product, as content/sealed-products.json normalises it (v1.0.2)."""
+    inside = product.contents
+    return inside if isinstance(inside, dict) else {}
+
+
+def held(product: ShopProduct) -> list[dict[str, Any]]:
+    """The other products a purchase puts in the buyer's inventory: so many of each, by
+    MTGJSON's sealed product uuid. Empty for anything that is not a box, bundle or set."""
+    inside = contents_of(product)
+    rows = inside.get("sealed")
+    return [row for row in rows if isinstance(row, dict) and row.get("uuid")] if rows else []
+
+
+def choices(product: ShopProduct) -> list[list[dict[str, Any]]]:
+    """A weighted choice among what the product may hold (a prerelease kit's seeded pack is one
+    of its set's five), drawn as the product is bought."""
+    inside = contents_of(product)
+    rows = inside.get("variable")
+    return [row for row in rows if isinstance(row, list) and row] if rows else []
+
+
+def gives_cards(product: ShopProduct) -> bool:
+    """Whether the product hands over cards of its own, and so needs a collation: a booster to
+    draw, a fixed deck, or named printings. A box that only holds other products gives none."""
+    if product.booster is not None or is_land_pack(product):
+        return True
+    inside = contents_of(product)
+    return any(inside.get(key) for key in ("packs", "decks", "cards"))
+
+
+def ready(product: ShopProduct) -> bool:
+    """Whether Leng can hand the product over: its own cards are collated, and it holds
+    something. The booster data job decides the status of both (catalog/boosters.py)."""
+    if product.data_status != "ready":
+        return False
+    return product.collation_id is not None or bool(held(product)) or bool(choices(product))
+
+
 def selling(product: ShopProduct, today: date) -> bool:
     return (
         product.on_sale
         and priced(product)
-        and product.data_status == "ready"
-        and product.collation_id is not None
+        and ready(product)
         and (product.released is None or product.released <= today)
     )
 
@@ -326,6 +378,83 @@ def price_list(content_dir: str) -> PriceList | None:
     if not path.is_file():
         return None
     return price_list_at(str(path), path.stat().st_mtime)
+
+
+# The sealed products (v1.0.2): every physical English product MTGJSON lists as released, with
+# what is inside it and what it is worth (scripts/sealed_products.py, docs/shop.md).
+
+
+@dataclass(frozen=True)
+class SealedRow:
+    # MTGJSON's sealed product uuid; None for a booster it describes but sells as no product of
+    # its own, which the shop keys by its set and booster name as it always has.
+    uuid: str | None
+    set_code: str
+    set_name: str
+    name: str
+    category: str
+    subtype: str | None
+    shelf: str
+    released: date | None
+    card_count: int | None
+    usd: float | None
+    method: str | None
+    booster: str | None
+    contents: dict[str, Any]
+    # Whether Leng shelves it. False for a component: the bonus card of a Secret Lair drop, the
+    # seeded pack of a prerelease kit. It is handed over with what holds it, never sold alone.
+    on_sale: bool
+
+
+@dataclass(frozen=True)
+class SealedList:
+    as_of: date | None
+    digest: str
+    rows: tuple[SealedRow, ...]
+
+
+@lru_cache(maxsize=4)
+def sealed_list_at(path: str, modified: float) -> SealedList:
+    raw = Path(path).read_bytes()
+    content = json.loads(raw)
+    rows = []
+    for item in content["products"]:
+        shelf = str(item.get("shelf") or "")
+        usd = item.get("usd")
+        if shelf not in SHELVES:
+            continue
+        if not item.get("uuid") and not item.get("booster"):
+            continue
+        rows.append(
+            SealedRow(
+                uuid=str(item["uuid"]) if item.get("uuid") else None,
+                set_code=str(item["set"]),
+                set_name=str(item["set_name"]),
+                name=str(item["name"]),
+                category=str(item["category"]),
+                subtype=str(item["subtype"]) if item.get("subtype") else None,
+                shelf=shelf,
+                released=parsed_date(item.get("released")),
+                card_count=int(item["card_count"]) if item.get("card_count") else None,
+                usd=float(usd) if isinstance(usd, int | float) and usd > 0 else None,
+                method=str(item["method"]) if item.get("method") else None,
+                booster=str(item["booster"]) if item.get("booster") else None,
+                contents=item.get("contents") or {},
+                on_sale=bool(item.get("on_sale", True)),
+            )
+        )
+    return SealedList(
+        as_of=parsed_date(content.get("as_of")),
+        digest=hashlib.sha256(raw).hexdigest(),
+        rows=tuple(rows),
+    )
+
+
+def sealed_list(content_dir: str) -> SealedList | None:
+    path = Path(content_dir) / SEALED_LIST
+    if not path.is_file():
+        return None
+    return sealed_list_at(str(path), path.stat().st_mtime)
 
 
 # Pack artwork (v0.4.3).
@@ -405,72 +534,172 @@ def pack_art(content_dir: str) -> ArtIndex:
     return pack_art_at(str(path), path.stat().st_mtime)
 
 
-# The price list each database was last brought up to, so most requests skip the comparison.
+# The content files each database was last brought up to, so most requests skip the comparison.
 _applied: WeakKeyDictionary[Engine, str] = WeakKeyDictionary()
 
 
+def apply_price_list(session: Session, listing: PriceList, rate: int, now: datetime) -> None:
+    """The booster products of content/pack-prices.json: new rows added, market prices and names
+    refreshed. A market price read again changes no price in tokens (v1.0.0)."""
+    existing = {
+        (product.set_code, product.booster): product
+        for product in session.scalars(select(ShopProduct))
+    }
+    for row in listing.rows:
+        values = {
+            "set_name": row.set_name,
+            "name": row.name,
+            "released": row.released,
+            "usd": row.usd,
+            "usd_method": row.method,
+            "usd_source": row.source,
+            "origin": "price_list",
+        }
+        found = existing.get((row.set_code, row.booster))
+        if found is None:
+            found = ShopProduct(
+                set_code=row.set_code,
+                booster=row.booster,
+                shelf="pack",
+                contents={},
+                on_sale=True,
+                data_status="waiting",
+                unresolved=[],
+                unresolved_count=0,
+                created_at=now,
+                updated_at=now,
+                **values,
+            )
+            session.add(found)
+            session.flush()
+        elif any(getattr(found, field) != value for field, value in values.items()):
+            for field, value in values.items():
+                setattr(found, field, value)
+            found.updated_at = now
+        # A price kept from before v1.0.0 for want of a market price (`legacy`) was never
+        # worked out or reviewed: the list naming the product prices it as a new one.
+        unset = found.price is None or found.price_basis == "legacy"
+        if unset and row.usd is not None and row.usd > 0:
+            set_price(
+                session,
+                found,
+                rate_price(row.usd, rate),
+                basis="rate",
+                usd=row.usd,
+                rate=rate,
+                reason="Priced from the price list as it was first named there.",
+                actor=None,
+                now=now,
+            )
+
+
+def apply_sealed_list(session: Session, catalogue: SealedList, rate: int, now: datetime) -> None:
+    """Every other sealed product (v1.0.2): the decks, boxes, bundles and drops of
+    content/sealed-products.json, and the identity of the packs already here.
+
+    A product Leng has sold since v0.4.0 is found by its set and booster name and keeps
+    everything it has — its name, its market price and the price in tokens the owner set — and
+    gains only what v1.0.2 adds: its MTGJSON uuid, its shelf, and what is inside it. Everything
+    else is added, priced once from the value the catalogue gives, and left alone afterwards, as
+    the price list's products are."""
+    products = list(session.scalars(select(ShopProduct)))
+    by_uuid = {
+        product.product_uuid: product for product in products if product.product_uuid is not None
+    }
+    by_booster = {
+        (product.set_code, product.booster): product
+        for product in products
+        if product.booster is not None
+    }
+    for row in catalogue.rows:
+        found = by_uuid.get(row.uuid) if row.uuid else None
+        if found is None and row.booster is not None:
+            found = by_booster.get((row.set_code, row.booster))
+        if found is None:
+            found = ShopProduct(
+                set_code=row.set_code,
+                booster=row.booster,
+                set_name=row.set_name,
+                name=row.name,
+                released=row.released,
+                origin="sealed",
+                usd=row.usd,
+                usd_method=row.method,
+                on_sale=row.on_sale,
+                data_status="waiting",
+                unresolved=[],
+                unresolved_count=0,
+                created_at=now,
+                updated_at=now,
+            )
+            session.add(found)
+            session.flush()
+            if row.booster is not None:
+                by_booster[row.set_code, row.booster] = found
+            if row.uuid:
+                by_uuid[row.uuid] = found
+        elif found.origin == "sealed":
+            # The catalogue's own row: its words and its date are the catalogue's to change.
+            for word, said in (
+                ("set_name", row.set_name),
+                ("name", row.name),
+                ("released", row.released),
+            ):
+                if getattr(found, word) != said:
+                    setattr(found, word, said)
+                    found.updated_at = now
+        what: dict[str, object] = {
+            "product_uuid": row.uuid or found.product_uuid,
+            "shelf": row.shelf,
+            "category": row.category,
+            "subtype": row.subtype,
+            "contents": row.contents,
+            "card_count": row.card_count,
+        }
+        if any(getattr(found, field) != value for field, value in what.items()):
+            for field, value in what.items():
+                setattr(found, field, value)
+            found.updated_at = now
+        # A product that has never had a market value takes the catalogue's.
+        if found.usd is None and row.usd is not None:
+            found.usd, found.usd_method = row.usd, row.method
+            found.updated_at = now
+        unset = found.price is None or found.price_basis == "legacy"
+        if unset and row.usd is not None and row.usd > 0:
+            set_price(
+                session,
+                found,
+                rate_price(row.usd, rate),
+                basis="rate",
+                usd=row.usd,
+                rate=rate,
+                reason="Priced from the sealed catalogue as it was first named there.",
+                actor=None,
+                now=now,
+            )
+
+
 def ensure_products(bind: Engine, content_dir: str) -> None:
-    """Brings the products up to the price list: new rows added, market prices and names
-    refreshed. A market price read again changes no price in tokens (v1.0.0): only a product that
-    has no price yet, or still what an unpriced product cost before v1.0.0 (`legacy`), is given
-    one, its market price at the site's rate, as the list first names it. Its own transaction,
-    so a request's is never committed early; another process adding the
-    same rows at once leaves them to it."""
+    """Brings the products up to the content files: content/pack-prices.json for the booster
+    packs, and since v1.0.2 content/sealed-products.json for everything else Leng sells. Its own
+    transaction, so a request's is never committed early; another process adding the same rows
+    at once leaves them to it."""
     listing = price_list(content_dir)
-    if listing is None or _applied.get(bind) == listing.digest:
+    catalogue = sealed_list(content_dir)
+    if listing is None and catalogue is None:
+        return
+    digest = f"{listing.digest if listing else '-'}/{catalogue.digest if catalogue else '-'}"
+    if _applied.get(bind) == digest:
         return
     now = utcnow()
     try:
         with Session(bind) as session, session.begin():
-            existing = {
-                (product.set_code, product.booster): product
-                for product in session.scalars(select(ShopProduct))
-            }
             rate = tokens_per_usd(session)
-            for row in listing.rows:
-                values = {
-                    "set_name": row.set_name,
-                    "name": row.name,
-                    "released": row.released,
-                    "usd": row.usd,
-                    "usd_method": row.method,
-                    "usd_source": row.source,
-                    "origin": "price_list",
-                }
-                found = existing.get((row.set_code, row.booster))
-                if found is None:
-                    found = ShopProduct(
-                        set_code=row.set_code,
-                        booster=row.booster,
-                        on_sale=True,
-                        data_status="waiting",
-                        unresolved=[],
-                        unresolved_count=0,
-                        created_at=now,
-                        updated_at=now,
-                        **values,
-                    )
-                    session.add(found)
-                    session.flush()
-                elif any(getattr(found, field) != value for field, value in values.items()):
-                    for field, value in values.items():
-                        setattr(found, field, value)
-                    found.updated_at = now
-                # A price kept from before v1.0.0 for want of a market price (`legacy`) was never
-                # worked out or reviewed: the list naming the product prices it as a new one.
-                unset = found.price is None or found.price_basis == "legacy"
-                if unset and row.usd is not None and row.usd > 0:
-                    set_price(
-                        session,
-                        found,
-                        rate_price(row.usd, rate),
-                        basis="rate",
-                        usd=row.usd,
-                        rate=rate,
-                        reason="Priced from the price list as it was first named there.",
-                        actor=None,
-                        now=now,
-                    )
+            if listing is not None:
+                apply_price_list(session, listing, rate, now)
+                session.flush()
+            if catalogue is not None:
+                apply_sealed_list(session, catalogue, rate, now)
     except IntegrityError:
         return
-    _applied[bind] = listing.digest
+    _applied[bind] = digest

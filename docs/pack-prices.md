@@ -6,6 +6,8 @@ Research for v0.4.0, recorded on 2026-10-21. The data is in [`content/pack-price
 
 **Star Trek** was added in v1.0.0, on 2026-11-30, at the owner's request ([below](#star-trek-v100)).
 
+**Since v1.0.2 this list is no longer the whole shop.** It stays the price of a sealed pack for the 398 booster products the shop started from, and the shop still joins on `(set, booster)`; everything else Magic sells sealed — decks, boxes, bundles, specials — is in `content/sealed-products.json`, which `scripts/sealed_products.py` writes from the same MTGJSON data and from TCGplayer market prices ([the whole catalogue](shop.md#the-whole-catalogue-v102)). Every product of this list is in that catalogue too, matched, and keeps the price it has here.
+
 ## What is in the list
 
 - **398 products in 185 sets**, from Alpha, Beta, Unlimited, Arabian Nights and Antiquities (1993–94) to Star Trek (TRK, released 2026-11-13), the current set since v1.0.0. The first research ended at Mystery Booster Commander Edition (2026-10-19), with Reality Fracture (FRA, 2026-10-02) the current set and Star Trek not out yet; its 396 products in 184 sets are what the counts below describe, but for Star Trek's two rows.

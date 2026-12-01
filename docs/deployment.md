@@ -76,7 +76,7 @@ No game failed, and neither the engine nor the API logged an error. The VM's 32 
 
 ### Google sign-in
 
-In Google Auth Platform (project "Commander Duels"), add `https://duels.thesphinx.co` as an authorized JavaScript origin, on the existing Web client or on a new one for the live site. The client ID is public; it goes in `CD_GOOGLE_CLIENT_ID`. While the consent screen is in **Testing**, only its listed test users can sign in at all. The live site also uses approval sign-up (`CD_SIGNUP_POLICY=approval`): SysOp approves every new account until the site opens to the public at v1.0.0.
+In Google Auth Platform (project "Commander Duels"), add `https://duels.thesphinx.co` as an authorized JavaScript origin, on the existing Web client or on a new one for the live site. The client ID is public; it goes in `CD_GOOGLE_CLIENT_ID`. While the consent screen is in **Testing**, only its listed test users can sign in at all. Sign-up on the live site was by approval until v1.0.2 (`CD_SIGNUP_POLICY=approval`); since v1.0.2 the doors are open to everyone, and SysOp and administrators close and open them in Administration ([identity](identity.md#the-doors-v102)).
 
 **Opening sign-in to the beta testers (v0.4.1).** The owner's steps in Google's consoles, once v0.4.1 is deployed, so that anyone can press "Sign in with Google" and request an account. The site asks Google only for the basic sign-in scopes (`openid`, `email`, `profile`), and that does not change: they need no app verification by Google, only its branding check. The client ID stays the same, so nothing on the VM changes.
 
@@ -96,9 +96,9 @@ In Google Auth Platform (project "Commander Duels"), add `https://duels.thesphin
    | Developer contact information | An email address of the owner's choice, for Google's messages about the project |
 
    Save. Under **Data Access**, leave the scopes empty or at `openid`, `email` and `profile` only; any other scope would need Google's verification.
-4. **Audience → Publish app.** The publishing status goes from **Testing** to **In production** (the user type stays External). From then on any Google account can sign in, and each first sign-in is a pending account that waits until SysOp approves it in Administration. The test-user list no longer matters.
+4. **Audience → Publish app.** The publishing status goes from **Testing** to **In production** (the user type stays External). From then on any Google account can sign in: before v1.0.2 each first sign-in was a pending account that waited for SysOp; since v1.0.2 it is an active player at once. The test-user list no longer matters.
 5. **Verify branding.** On the Branding page (or in Verification Center), choose "Verify branding". With only the basic scopes, this is the whole review: Google checks the app name, the logo, the home page, the privacy policy link and the verified domain. It takes from a few minutes to a few business days. Once Google approves the branding, publish it within 7 days, as Google asks.
-6. **Check it** with a Google account that was never a test user: the consent screen names Commander Duels, the account waits for approval with the beta's wording, and SysOp sees it in Administration.
+6. **Check it** with a Google account that was never a test user: the consent screen names Commander Duels and the account is playing at once (before v1.0.2 it waited for approval with the beta's wording, and SysOp saw it in Administration).
 
 ### On the TSH proxy
 
@@ -317,9 +317,9 @@ After the first deploy and at each version's close-out:
 | A practice game | Plays to the end. The game WebSocket stays open while a player thinks, and card images load |
 | Administration → Card catalog (since v0.2.0) | The last run succeeded, with a catalog revision and the playable count; the Cards page searches |
 | A deck of your own (since v0.2.0) | Imported or built in the deck builder, "Ready to play", and played at the practice table |
-| Google sign-in by a listed test user | A pending account, which SysOp approves under Administration |
+| Google sign-in by a listed test user | An active player at once (a pending account for SysOp to approve, before v1.0.2) |
 | `/about`, `/privacy` and `/terms`, signed out, on a computer and a phone (since v0.4.1) | Each page in the site's look, with links between them and back to the site; the landing page's line of links opens them |
-| Google sign-in by an account that was never a test user (after the steps [above](#google-sign-in), since v0.4.1) | The consent screen names Commander Duels; the account waits for approval with the beta's wording |
+| Google sign-in by an account that was never a test user (after the steps [above](#google-sign-in), since v0.4.1) | The consent screen names Commander Duels; since v1.0.2 the account is playing at once, and "Disable new signups" in Administration → Accounts refuses the next one |
 
 ## Configuration
 
@@ -330,7 +330,7 @@ After the first deploy and at each version's close-out:
 | `CD_VERSION` | The image tag running; `deploy.sh` keeps it |
 | `CD_PUBLIC_URL` | `https://duels.thesphinx.co` |
 | `CD_GOOGLE_CLIENT_ID` | The Web client with the live origin |
-| `CD_SIGNUP_POLICY` | `approval` |
+| `CD_SIGNUP_POLICY` | `open` (v1.0.2; what a new installation starts from — the switch in Administration is what counts afterwards) |
 | `CD_PROXY_ADDRESS` | The TSH proxy, 10.10.50.2 |
 | `CD_SYSOP_NETWORKS` | The home LAN, 10.10.1.0/24 |
 | `CD_GAMES_PER_ACCOUNT`, `CD_GAMES_MAX` | 1 and 64 (since v0.4.1). The `.env` of earlier versions says 6, and the live one still did after 0.4.1's deploy, so the engine ran 6 games; since v0.4.2 `deploy.sh` raises a 6 to 64 when it deploys over 0.1.1–0.4.1, and keeps any other value |

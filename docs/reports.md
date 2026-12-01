@@ -74,11 +74,13 @@ The permission `reports.manage`, held by administrators and SysOp ([roles and pe
 SysOp and administrators see how many accounts wait for approval and how many reports are unread:
 - a badge on Admin in the navigation, whose name for screen readers says both, for example "Admin, 2 accounts waiting for approval, 1 unread report";
 - the counts on Administration's Accounts and Reports tabs, and on Accounts a button that shows the waiting accounts;
+
+Since v1.0.2 no account ever waits: the doors are open and a first sign-in makes an active player ([identity](identity.md#the-doors-v102)). `pending_accounts` is 0 from then on, so the badge is the unread reports and the products that need a price, and the waiting accounts are only in the counts' history. The count is kept rather than removed, because an installation upgrading from before v1.0.2 reads it while the migration runs.
 - the browser tab's title, prefixed with the total, for example "(3) Commander Duels", on every page and at a table.
 
 Since v1.0.0 they also see how many of the shop's products need a price before they are sold ([the shop](shop.md#prices)): "1 product needs a price" on Administration's Card shop tab, in the badge's name and in the totals, asked for again when a product is priced. The page asks for an account that holds `shop.manage` too.
 
-The page asks `GET /api/v1/admin/counts` once a minute while it is shown, at once when the window regains focus or is shown again, and after an approval or a status change in Administration. A hidden page waits. Each count is null for an account without the permission behind it: `admin.users.manage` for waiting accounts (the permission that approves them), `reports.manage` for unread reports; the page does not ask at all for an account that holds neither. These questions are not activity: they do not extend the session's idle limit (`identity.BACKGROUND_PATHS`), so a tab left open still signs out after 14 days without use, or SysOp's after 60 minutes.
+The page asks `GET /api/v1/admin/counts` once a minute while it is shown, at once when the window regains focus or is shown again, and after a status change in Administration. A hidden page waits. Each count is null for an account without the permission behind it: `admin.users.manage` for waiting accounts (the permission that approves them), `reports.manage` for unread reports; the page does not ask at all for an account that holds neither. These questions are not activity: they do not extend the session's idle limit (`identity.BACKGROUND_PATHS`), so a tab left open still signs out after 14 days without use, or SysOp's after 60 minutes.
 
 ## The API
 

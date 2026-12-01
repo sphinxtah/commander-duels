@@ -55,8 +55,9 @@ card by card, their cards the player's for good.
 
 import hashlib
 import json
+import random
 import secrets
-from collections import defaultdict
+from collections import Counter, defaultdict
 from datetime import date, datetime
 from typing import Annotated, Any, Literal
 from uuid import UUID, uuid4, uuid5
@@ -122,6 +123,8 @@ from api.products import (
     MAX_RATE,
     MIN_RATE,
     RATE_SETTING,
+    SHELF_NAMES,
+    SHELVES,
     TOKENS_PER_USD,
     ArtImage,
     ArtIndex,
@@ -129,9 +132,14 @@ from api.products import (
     BoosterKind,
     EraId,
     PriceBasis,
+    Shelf,
+    choices,
+    contents_of,
     deck_prices,
     ensure_products,
     era_of_product,
+    gives_cards,
+    held,
     kind_of,
     pack_art,
     price_list,
@@ -193,14 +201,36 @@ class PackArt(Contract):
     origin: ArtOrigin = Field(description="Where the picture came from (content/pack-art.json).")
 
 
+class HeldProduct(Contract):
+    """One of the products a box, a bundle or a set of decks puts in the buyer's inventory."""
+
+    id: UUID
+    name: str
+    count: int
+
+
 class ProductRef(Contract):
     id: UUID
     set_code: str
     set_name: str
     name: str
-    kind: BoosterKind
+    kind: BoosterKind | None = Field(
+        description="The kind of booster, for a product that is one pack; null for a deck, a "
+        "box, a bundle or a drop (v1.0.2), whose `category` and `subtype` say what it is."
+    )
+    shelf: Shelf = Field(
+        description="Which tab of the shop it sits on (v1.0.2): pack, deck, box, bundle or special."
+    )
+    category: str | None = Field(
+        default=None, description="MTGJSON's own word for what the product is (v1.0.2)."
+    )
+    subtype: str | None = Field(
+        default=None, description="MTGJSON's narrower word for it (v1.0.2)."
+    )
     released: date | None
-    booster: str = Field(description="MTGJSON's booster name.")
+    booster: str | None = Field(
+        description="MTGJSON's booster name; null for a product that is not one pack."
+    )
     era: EraId
     art: PackArt | None = Field(
         description="The picture of its sealed pack; null: the browser draws one from its set "
@@ -232,6 +262,19 @@ class ProductInfo(ProductRef):
         description="Its set's print run cannot fill one more (v0.8.9, api/pack_supply.py): "
         "neither sold nor given.",
     )
+    card_count: int | None = Field(
+        default=None, description="Cards in the product, where MTGJSON says (v1.0.2)."
+    )
+    unplayable_count: int = Field(
+        default=0,
+        description="How many of a fixed product's cards the engine cannot play yet (v1.0.2). "
+        "The cards are still yours; a deck of them cannot start a game until it is 0.",
+    )
+    holds: list[HeldProduct] = Field(
+        default_factory=list,
+        description="What buying it puts in your inventory (v1.0.2): so many of each product "
+        "inside a box, a bundle or a set of decks. Empty for anything you open yourself.",
+    )
 
 
 class InventoryItem(Contract):
@@ -239,6 +282,14 @@ class InventoryItem(Contract):
     count: int
     next_pack: UUID = Field(description="The oldest unopened pack, the next to open.")
     openable: bool = Field(description="Whether its booster data has been read.")
+
+
+class ShelfInfo(Contract):
+    """One tab of Leng's shop (v1.0.2), and how many products are on it."""
+
+    id: Shelf
+    name: str
+    count: int
 
 
 class ShopData(Contract):
@@ -268,7 +319,14 @@ class DeckOffer(Contract):
 
 class ShopView(Contract):
     balance: int
-    products: list[ProductInfo] = Field(description="The products on sale, newest first.")
+    products: list[ProductInfo] = Field(
+        description="The products on sale on the shelf asked for, newest first."
+    )
+    shelf: Shelf = Field(default="pack", description="Which tab these products are on (v1.0.2).")
+    shelves: list[ShelfInfo] = Field(
+        default_factory=list,
+        description="Every tab of the shop and how many products are on sale on each (v1.0.2).",
+    )
     eras: list[EraInfo]
     inventory: list[InventoryItem]
     data: ShopData
@@ -301,11 +359,24 @@ class PurchaseRequest(Contract):
 
 
 class Purchase(Contract):
+    """What one purchase did. A box, a bundle or a set of decks is opened out as it is bought
+    (v1.0.2): `holds` is what landed in the inventory, each product with how many."""
+
     pack: UUID
     product: ProductRef
     tokens: int = Field(description="The price paid.")
     balance: int
     repeated: bool = Field(description="The key had bought this pack already.")
+    openable: bool = Field(
+        default=True,
+        description="Whether `pack` is yours to open (v1.0.2). False for a box, a bundle or a "
+        "set of decks, which keeps no pack of its own: what it held is in `holds`.",
+    )
+    holds: list[HeldProduct] = Field(
+        default_factory=list,
+        description="What the purchase put in the inventory besides the pack itself (v1.0.2), "
+        "a box and its case opened out. Empty for a pack, a deck or a drop.",
+    )
 
 
 class PulledCard(Contract):
@@ -587,13 +658,16 @@ def image_of_pack(image: ArtImage) -> PackImage:
 
 
 def ref_of(product: ShopProduct, art: ArtIndex) -> ProductRef:
-    picture = art.picture(product.set_code, product.booster)
+    picture = art.picture(product.set_code, product.booster or "")
     return ProductRef(
         id=product.id,
         set_code=product.set_code,
         set_name=product.set_name,
         name=product.name,
         kind=kind_of(product.booster),
+        shelf=product.shelf,  # type: ignore[arg-type]
+        category=product.category,
+        subtype=product.subtype,
         released=product.released,
         booster=product.booster,
         era=era_of_product(product),
@@ -609,7 +683,11 @@ def ref_of(product: ShopProduct, art: ArtIndex) -> ProductRef:
 
 
 def info_of(
-    product: ShopProduct, art: ArtIndex, sale: Sale | None = None, gone: set[str] | None = None
+    product: ShopProduct,
+    art: ArtIndex,
+    sale: Sale | None = None,
+    gone: set[str] | None = None,
+    inside: dict[str, ShopProduct] | None = None,
 ) -> ProductInfo:
     price, basis = price_of(product)
     return ProductInfo(
@@ -619,7 +697,123 @@ def info_of(
         pack_size=product.pack_size,
         sale_price=sale.price(product.id, price) if sale else None,
         sold_out=gone is not None and str(product.id) in gone,
+        card_count=product.card_count,
+        unplayable_count=product.unplayable_count,
+        holds=held_products(product, inside) if inside is not None else [],
     )
+
+
+def held_products(product: ShopProduct, inside: dict[str, ShopProduct]) -> list[HeldProduct]:
+    """What a box, a bundle or a set of decks puts in the inventory, as the shop shows it: the
+    products it holds, by name, each with how many. A product the shop does not have is left
+    out, as the purchase leaves it out."""
+    found = []
+    for row in held(product):
+        child = inside.get(str(row["uuid"]))
+        if child is not None:
+            found.append(
+                HeldProduct(id=child.id, name=child.name, count=int(row.get("count") or 1))
+            )
+    return found
+
+
+# A purchase never puts more than this many packs in the inventory, however deep a case nests.
+MOST_GRANTED = 1_000
+# How far a box inside a case inside a master case is opened out.
+NESTING = 6
+
+
+def pick(options: list[dict[str, Any]], rng: random.Random) -> dict[str, Any]:
+    """One of a product's weighted choices: a prerelease kit's seeded pack is one of its set's
+    five, drawn as the kit is bought."""
+    total = sum(max(1, int(option.get("weight") or 1)) for option in options)
+    roll = rng.randrange(total)
+    for option in options:
+        roll -= max(1, int(option.get("weight") or 1))
+        if roll < 0:
+            return option
+    return options[-1]
+
+
+def wanted_children(
+    product: ShopProduct, rng: random.Random
+) -> tuple[list[tuple[str, int]], list[tuple[str, str]]]:
+    """What a product hands over, by MTGJSON uuid and by set and booster name. A product that
+    is itself one booster pack hands over nothing: its own collation draws it."""
+    inside = contents_of(product)
+    rows = [(str(row["uuid"]), int(row.get("count") or 1)) for row in held(product)]
+    packs: list[tuple[str, str]] = []
+    if product.booster is None:
+        packs = [
+            (str(ref["set"]), str(ref["code"]))
+            for ref in inside.get("packs") or []
+            if isinstance(ref, dict) and ref.get("set") and ref.get("code")
+        ]
+    for options in choices(product):
+        chosen = pick(options, rng)
+        rows.extend(
+            (str(row["uuid"]), int(row.get("count") or 1))
+            for row in chosen.get("sealed") or []
+            if isinstance(row, dict) and row.get("uuid")
+        )
+        packs.extend(
+            (str(ref["set"]), str(ref["code"]))
+            for ref in chosen.get("packs") or []
+            if isinstance(ref, dict) and ref.get("set") and ref.get("code")
+        )
+    return rows, packs
+
+
+def granted_by(db: Session, product: ShopProduct, rng: random.Random) -> list[ShopProduct]:
+    """Every pack a purchase puts in the inventory, boxes and cases opened out (v1.0.2): a case
+    of six boxes of thirty-six packs is two hundred and sixteen packs, each opened on its own.
+    A product that gives cards of its own is one of them; one that only holds others is not."""
+    given: list[ShopProduct] = []
+    seen: set[UUID] = set()
+    level = [(product, 1)]
+    for _ in range(NESTING):
+        if not level or len(given) >= MOST_GRANTED:
+            break
+        uuids: set[str] = set()
+        keys: set[tuple[str, str]] = set()
+        wants: list[tuple[ShopProduct, int, list[tuple[str, int]], list[tuple[str, str]]]] = []
+        for row, copies in level:
+            rows, packs = wanted_children(row, rng)
+            if row is not product and gives_cards(row):
+                given.extend([row] * copies)
+            if row.id in seen:  # A product that holds itself is opened out once.
+                continue
+            seen.add(row.id)
+            uuids.update(uuid for uuid, _ in rows)
+            keys.update(packs)
+            wants.append((row, copies, rows, packs))
+        if not uuids and not keys:
+            break
+        found: dict[str, ShopProduct] = {}
+        by_key: dict[tuple[str, str], ShopProduct] = {}
+        if uuids:
+            for child in db.scalars(
+                select(ShopProduct).where(ShopProduct.product_uuid.in_(sorted(uuids)))
+            ):
+                found[str(child.product_uuid)] = child
+        if keys:
+            for child in db.scalars(
+                select(ShopProduct).where(ShopProduct.set_code.in_({code for code, _ in keys}))
+            ):
+                if child.booster is not None:
+                    by_key[child.set_code, child.booster] = child
+        below: list[tuple[ShopProduct, int]] = []
+        for _row, copies, rows, packs in wants:
+            for uuid, count in rows:
+                inner = found.get(uuid)
+                if inner is not None:
+                    below.append((inner, copies * max(1, count)))
+            for key in packs:
+                listed = by_key.get(key)
+                if listed is not None:
+                    below.append((listed, copies))
+        level = below
+    return given[:MOST_GRANTED]
 
 
 def refuse_sold_out(
@@ -639,7 +833,7 @@ def refuse_sold_out(
 
 
 def newest_first(product: ShopProduct) -> tuple[date, str, str]:
-    return (product.released or date.max, product.set_code, product.booster)
+    return (product.released or date.max, product.set_code, product.booster or product.name)
 
 
 def ensured(request: Request) -> None:
@@ -682,6 +876,9 @@ def inventory_of(db: Session, user: User, art: ArtIndex) -> list[InventoryItem]:
             openable=products[product_id].collation_id is not None,
         )
         for product_id, count in counts.items()
+        # A box or a case was opened out as it was bought (v1.0.2): its own row is the receipt
+        # of the purchase, and what it held is in the inventory in its place.
+        if gives_cards(products[product_id])
     ]
     items.sort(key=lambda item: item.product.name)
     return items
@@ -713,14 +910,24 @@ def latest_version(db: Session) -> tuple[str | None, datetime | None]:
 
 
 @router.get("/shop", response_model=ShopView)
-def shop(request: Request, principal: Active, db: Db) -> ShopView:
+def shop(
+    request: Request,
+    principal: Active,
+    db: Db,
+    shelf: Shelf = Query(
+        default="pack",
+        description="Which tab of the shop to list (v1.0.2). Leng sells thousands of products; "
+        "`shelves` always counts them all, and `products` holds this one's.",
+    ),
+) -> ShopView:
     """What Leng sells, the account's tokens and unopened packs, and where the data comes from."""
     products = products_of(request, db)
     now = utcnow()
     today = now.date()
     sale = weekly_sale(db, products, now)
+    selling_now = [product for product in products if selling(product, today)]
     on_sale = sorted(
-        (product for product in products if selling(product, today)),
+        (product for product in selling_now if product.shelf == shelf),
         key=newest_first,
         reverse=True,
     )
@@ -729,9 +936,16 @@ def shop(request: Request, principal: Active, db: Db) -> ShopView:
     free = free_decks(principal.user)
     art = art_of(request)
     gone = supply.sold_out(db, settings_of(request).content_dir, on_sale)
+    inside = {str(product.product_uuid): product for product in products if product.product_uuid}
+    counted = Counter(product.shelf for product in selling_now)
     return ShopView(
         balance=balance_of(db, principal.user.id),
-        products=[info_of(product, art, sale, gone) for product in on_sale],
+        products=[info_of(product, art, sale, gone, inside) for product in on_sale],
+        shelf=shelf,
+        shelves=[
+            ShelfInfo(id=name, name=SHELF_NAMES[name], count=counted.get(name, 0))
+            for name in SHELVES
+        ],
         eras=[EraInfo(id=era.id, name=era.name, since=era.since) for era in (LAND_ERA, *ERAS)],
         inventory=inventory_of(db, principal.user, art),
         data=ShopData(
@@ -948,12 +1162,32 @@ def buy_deck(
 
 def purchase_of(db: Session, pack: Pack, repeated: bool, art: ArtIndex) -> Purchase:
     product = db.get_one(ShopProduct, pack.product_id)
+    inside = db.execute(
+        select(Pack.product_id, func.count())
+        .where(Pack.user_id == pack.user_id, Pack.grant_id == pack.id)
+        .group_by(Pack.product_id)
+    ).all()
+    names = {
+        row.id: row
+        for row in db.scalars(
+            select(ShopProduct).where(ShopProduct.id.in_({product_id for product_id, _ in inside}))
+        )
+    }
     return Purchase(
         pack=pack.id,
         product=ref_of(product, art),
         tokens=pack.tokens,
         balance=balance_of(db, pack.user_id),
         repeated=repeated,
+        openable=gives_cards(product),
+        holds=sorted(
+            (
+                HeldProduct(id=product_id, name=names[product_id].name, count=count)
+                for product_id, count in inside
+                if product_id in names
+            ),
+            key=lambda item: item.name,
+        ),
     )
 
 
@@ -981,6 +1215,11 @@ def buy(body: PurchaseRequest, request: Request, principal: Active, db: Db) -> P
     if not selling(product, utcnow().date()):
         raise ApiError(409, "not_on_sale", f"{product.name} is not on sale.")
     refuse_sold_out(db, request, principal.user, product, 1)
+    # A box, a bundle or a case is opened out as it is bought: what it holds goes into the
+    # inventory, pack by pack, and the box itself keeps no pack of its own (v1.0.2).
+    inside = granted_by(db, product, random.SystemRandom())
+    if not gives_cards(product) and not inside:
+        raise ApiError(409, "nothing_inside", f"{product.name} holds nothing Leng can hand over.")
     price, _ = price_of(product)
     discounted = sale.price(product.id, price)
     if discounted is not None:
@@ -997,6 +1236,20 @@ def buy(body: PurchaseRequest, request: Request, principal: Active, db: Db) -> P
     )
     db.add(pack)
     db.flush()
+    now = utcnow()
+    for child in inside:
+        db.add(
+            Pack(
+                id=uuid4(),
+                user_id=user_id,
+                product_id=child.id,
+                source="purchase",
+                tokens=0,
+                request_key=None,
+                grant_id=pack.id,
+                created_at=now,
+            )
+        )
     reason = (
         product.name if discounted is None else f"{product.name} (weekly sale, {sale.percent}% off)"
     )
@@ -1091,7 +1344,7 @@ def saved_deck(db: Session, opening: PackOpening) -> Deck | None:
 
 
 def pack_deck(db: Session, opening: PackOpening, product: ShopProduct) -> PackDeck | None:
-    fmt = DECK_KINDS.get(kind_of(product.booster))
+    fmt = DECK_KINDS.get(kind_of(product.booster) or "")
     if fmt is None:
         return None
     saved = saved_deck(db, opening)
@@ -1137,7 +1390,7 @@ def save_pack_deck(opening_id: UUID, request: Request, principal: Builder, db: D
     if found is None:
         raise not_found()
     product = db.get_one(ShopProduct, found.product_id)
-    fmt = DECK_KINDS.get(kind_of(product.booster))
+    fmt = DECK_KINDS.get(kind_of(product.booster) or "")
     if fmt is None:
         raise ApiError(
             409, "not_a_deck", f"A {product.name} is not a deck: its cards are in your library."
@@ -1173,7 +1426,7 @@ def opening_deck(
         db,
         principal,
         free_title(db, user.id, product.name),
-        DECK_KINDS[kind_of(product.booster)],
+        DECK_KINDS[kind_of(product.booster) or ""],
         entries,
         library_of(db, user, principal.permissions, roster_of(request)),
         source="pack",

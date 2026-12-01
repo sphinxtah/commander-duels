@@ -361,12 +361,18 @@ def test_twenty_reports_a_day_and_sysop_unlimited(client):
 
 def test_only_active_accounts_send_reports(client):
     assert client.post("/api/v1/reports", json={}).status_code == 401
-    waiting = account(client, "waiting", status="pending")
-    refused = report(waiting)
-    assert refused.status_code == 403 and refused.json()["code"] == "account_pending"
-    denied = account(client, "denied", status="denied")
-    refused = report(denied)
-    assert refused.status_code == 403 and refused.json()["code"] == "account_denied"
+    # Since v1.0.2 an account is active or it is barred: a suspension says so by name, and
+    # anything else that is not active is simply not active.
+    banned = account(client, "banned", status="banned")
+    refused = report(banned)
+    assert refused.status_code == 403 and refused.json()["code"] == "account_banned"
+    # A disabled account's session is not accepted at all (401); one left over from before
+    # v1.0.2, when accounts waited for approval, is simply not active.
+    old = account(client, "waiting", status="pending")
+    refused = report(old)
+    assert refused.status_code == 403 and refused.json()["code"] == "account_disabled"
+    off = account(client, "disabled", status="disabled")
+    assert report(off).status_code == 401
     # The CSRF token is needed as on every change.
     ada = account(client, "ada")
     unsigned = client.post(

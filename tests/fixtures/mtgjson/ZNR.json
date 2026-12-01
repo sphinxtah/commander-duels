@@ -374,7 +374,7 @@
    },
    {
     "uuid": "cebb71d5-968b-5a8a-a3a8-0376d4921066",
-    "name": "Lim-Dûl's Vault",
+    "name": "Lim-D\u00fbl's Vault",
     "setCode": "ZNR",
     "rarity": "uncommon",
     "colors": [
@@ -390,7 +390,7 @@
    },
    {
     "uuid": "f6da2e18-39ae-5973-9d87-0d2f2ef16a7b",
-    "name": "Nazgûl",
+    "name": "Nazg\u00fbl",
     "setCode": "ZNR",
     "rarity": "uncommon",
     "colors": [
@@ -843,6 +843,152 @@
     }
    }
   ],
-  "tokens": []
+  "tokens": [],
+  "decks": [
+   {
+    "name": "Zendikar Welcome Deck",
+    "type": "Welcome Deck",
+    "code": "ZNR",
+    "releaseDate": "2020-09-25",
+    "sourceSetCodes": [
+     "ZNR"
+    ],
+    "commander": [],
+    "mainBoard": [
+     {
+      "uuid": "d241ae15-7058-51e0-ab75-d31c61fcb8b4",
+      "count": 1,
+      "isFoil": false
+     },
+     {
+      "uuid": "b6e310b3-193a-5088-9c9a-ce734fdf1b32",
+      "count": 2,
+      "isFoil": false
+     },
+     {
+      "uuid": "378dc15e-4799-5638-9754-426b0df25569",
+      "count": 1,
+      "isFoil": true
+     },
+     {
+      "uuid": "560f8a96-ea39-59dd-ac26-c89b999f990e",
+      "count": 6,
+      "isFoil": false
+     }
+    ],
+    "sideBoard": []
+   }
+  ],
+  "sealedProduct": [
+   {
+    "uuid": "11111111-1111-5111-8111-111111111111",
+    "name": "Zendikar Rising Draft Booster Pack",
+    "category": "booster_pack",
+    "subtype": "draft",
+    "cardCount": 15,
+    "releaseDate": "2020-09-25",
+    "identifiers": {
+     "tcgplayerProductId": "1"
+    },
+    "contents": {
+     "pack": [
+      {
+       "code": "draft",
+       "set": "znr"
+      }
+     ]
+    }
+   },
+   {
+    "uuid": "22222222-2222-5222-8222-222222222222",
+    "name": "Zendikar Welcome Deck",
+    "category": "deck",
+    "subtype": "welcome",
+    "cardCount": 10,
+    "releaseDate": "2020-09-25",
+    "identifiers": {
+     "tcgplayerProductId": "2"
+    },
+    "contents": {
+     "deck": [
+      {
+       "name": "Zendikar Welcome Deck",
+       "set": "znr"
+      }
+     ]
+    }
+   },
+   {
+    "uuid": "33333333-3333-5333-8333-333333333333",
+    "name": "Zendikar Rising Draft Booster Box",
+    "category": "booster_box",
+    "subtype": "draft",
+    "releaseDate": "2020-09-25",
+    "identifiers": {
+     "tcgplayerProductId": "3"
+    },
+    "contents": {
+     "sealed": [
+      {
+       "uuid": "11111111-1111-5111-8111-111111111111",
+       "name": "Zendikar Rising Draft Booster Pack",
+       "set": "znr",
+       "count": 3
+      }
+     ]
+    }
+   },
+   {
+    "uuid": "44444444-4444-5444-8444-444444444444",
+    "name": "Zendikar Rising Booster Box Case",
+    "category": "booster_case",
+    "subtype": "draft",
+    "releaseDate": "2020-09-25",
+    "identifiers": {
+     "tcgplayerProductId": "4"
+    },
+    "contents": {
+     "sealed": [
+      {
+       "uuid": "33333333-3333-5333-8333-333333333333",
+       "name": "Zendikar Rising Draft Booster Box",
+       "set": "znr",
+       "count": 2
+      }
+     ]
+    }
+   },
+   {
+    "uuid": "55555555-5555-5555-8555-555555555555",
+    "name": "Zendikar Rising Bundle",
+    "category": "bundle",
+    "subtype": "default",
+    "releaseDate": "2020-09-25",
+    "identifiers": {
+     "tcgplayerProductId": "5"
+    },
+    "contents": {
+     "sealed": [
+      {
+       "uuid": "11111111-1111-5111-8111-111111111111",
+       "name": "Zendikar Rising Draft Booster Pack",
+       "set": "znr",
+       "count": 2
+      }
+     ],
+     "deck": [
+      {
+       "name": "Zendikar Welcome Deck",
+       "set": "znr"
+      }
+     ],
+     "other": [
+      {
+       "name": "A spindown life counter"
+      }
+     ]
+    }
+   }
+  ]
  }
 }

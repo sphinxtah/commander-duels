@@ -29,7 +29,7 @@ import { PackArt } from "./PackArt";
 import {
   describeCard,
   glowOf,
-  kindLabels,
+  productKind,
   rarityLabels,
   type Opening,
   type PulledCard,
@@ -496,8 +496,7 @@ export function PackOpening({
         >
           {onAnother && remaining > 0 && (
             <button type="button" className={shell.primary} onClick={onAnother}>
-              Open another {kindLabels[opening.product.kind] ?? "pack"} (
-              {remaining} left)
+              Open another {productKind(opening.product)} ({remaining} left)
             </button>
           )}
           <button type="button" className={styles.secondary} onClick={onDone}>

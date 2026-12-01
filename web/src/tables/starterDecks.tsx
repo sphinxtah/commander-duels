@@ -141,6 +141,7 @@ function boughtOpening(offer: StarterOffer, deal: StarterBought): Opening {
       set_name: offer.detail,
       name: deal.title,
       kind: "starter",
+      shelf: "deck",
       released: null,
       booster: "starter-deck",
       era: "play",

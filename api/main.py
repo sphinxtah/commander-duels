@@ -61,7 +61,7 @@ from api import (
 from api.config import Settings
 from api.database import build_engine, migration_head
 from api.google import CachingTransport, GoogleVerifier
-from api.identity import SAFE_METHODS, ApiError, add_rotated_cookie
+from api.identity import SAFE_METHODS, ApiError, Db, add_rotated_cookie
 from api.schemas import (
     AuthConfig,
     Bootstrap,
@@ -72,6 +72,7 @@ from api.schemas import (
     Health,
     Readiness,
 )
+from api.signups import signups_open
 from api.version import APP_VERSION
 
 
@@ -323,12 +324,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return Readiness(status="not_ready", database=state)  # type: ignore[arg-type]
 
     @app.get("/api/v1/bootstrap", response_model=Bootstrap)
-    def bootstrap() -> Bootstrap:
+    def bootstrap(db: Db) -> Bootstrap:
         return Bootstrap(
             capabilities=[authentication(config), *CAPABILITIES],
             auth=AuthConfig(
                 google_client_id=config.google_client_id or None,
-                signup_policy=config.signup_policy,
+                signups_open=signups_open(db, config),
             ),
         )
 

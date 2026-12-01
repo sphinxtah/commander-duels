@@ -150,11 +150,13 @@ test("the landing page's line of links opens each page, and it fits a phone", as
   }
 });
 
-test("the wait for approval and the app's footer carry the same links", async ({
+test("a suspended account's page and the app's footer carry the same links", async ({
   page,
 }) => {
   const change = await standIn(page, {
-    status: "pending",
+    status: "banned",
+    banned_until: null,
+    ban_reason: "Testing it",
     onboarding: "handle",
     tutorial: { path: null, stage: "done", skipped: false },
     handle: null,
@@ -163,9 +165,7 @@ test("the wait for approval and the app's footer carry the same links", async ({
   });
   await page.goto("/#play");
   await expect(
-    page.getByRole("heading", {
-      name: "Your request to join the Commander Duels beta is in.",
-    }),
+    page.getByRole("heading", { name: "Your account is suspended." }),
   ).toBeVisible();
   await expect(
     page.getByRole("link", { name: "info@thesphinx.co" }),
@@ -177,6 +177,8 @@ test("the wait for approval and the app's footer carry the same links", async ({
 
   change({
     status: "active",
+    banned_until: null,
+    ban_reason: null,
     onboarding: "complete",
     tutorial: { path: null, stage: "done", skipped: false },
     handle: "stand-in",

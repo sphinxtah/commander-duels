@@ -60,7 +60,7 @@ Settings use the `CD_` prefix, `.env` locally and injected environment variables
 | `CD_LOG_LEVEL` | `INFO`; worker logging level |
 | `CD_WORKER_POLL_SECONDS` | 5, allowed 0.1–60 |
 | `CD_GOOGLE_CLIENT_ID` | Empty (Google sign-in off); a Web OAuth client ID, public, no secret |
-| `CD_SIGNUP_POLICY` | `open`; `approval` keeps new accounts pending until approved |
+| `CD_SIGNUP_POLICY` | `open`. What an installation with no `signups.open` site setting starts from; since v1.0.2 `approval` means the same as closed, and the switch in Administration is what counts ([identity](identity.md#the-doors-v102)) |
 | `CD_SYSOP_NETWORKS` | Empty (SysOp's entrance off); CIDR list SysOp may sign in from. Compose: the Docker gateway, meaning this computer |
 | `CD_TRUSTED_PROXIES` | Empty; CIDR list of proxies whose `X-Forwarded-For` is believed. Compose: the web container. May not overlap the SysOp networks |
 | `CD_COOKIE_SECURE` | `true`; browsers keep Secure cookies on `http://localhost` |

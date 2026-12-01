@@ -6,7 +6,7 @@ v0.0.5 adds the application's identity layer: Google sign-in, server-side sessio
 
 Agreed on 2026-10-18 at the start of v0.0.5:
 
-- **Google sign-in.** Implement the full flow. Sign-up is **open**: a first sign-in creates an active player. Approval mode stays available as `CD_SIGNUP_POLICY=approval`.
+- **Google sign-in.** Implement the full flow. Sign-up is **open**: a first sign-in creates an active player. Since v1.0.2 that is the only way in — approval is gone — and SysOp and administrators close the doors from Administration when the server cannot carry any more ([the doors](#the-doors-v102)).
 - **SysOp.** Copy Kingdom Connect's design, **without a second factor**: the network check stands in for it.
 - **SysOp's powers.** Full access to everything, with no exceptions:
   - **Concealed information.** SysOp sees every hand and library in a running game; this is an exception to SEC05 and NET14, for SysOp only.
@@ -20,26 +20,39 @@ Asked for by the owner on 2026-10-20 ([the plan](plans/0.3.0.md#added-during-v03
 
 **A visitor who is not signed in** sees the landing page at every address:
 - **What it shows.** The owner's wordless CD mark (the favicon's, `/brand/mark.webp`, with 2x and 3x copies for high-density screens and phones) in the middle of the window, and the Google sign-in button below it. Since v0.4.5 it is a title screen in the game's own manner ([the menus](menus.md#the-title-screen)): the mark glows over the owner's banner, dimmed and blurred far behind it, with embers rising. There are no words above the button, and none of the app: no navigation, top bar, version, footer, Fan Content notice, install banner or update notice. A heading that only screen readers hear, "Sign in", names the page; the mark is decorative.
-- **The links line** (since v0.4.1). Last on the page, below the room kept for the sign-in, is one small line of links: About · Privacy · Terms, plain links to [the public pages](#the-public-pages-v041). It shows in every state of the landing page: while the sign-in is checked, under the Google button, under SysOp's form and under the wait for approval. It is the same line at every address, `#sysop` included, so SysOp's entrance off its networks still looks like any address. Each link is at least 24 px tall, and the line's grey has a contrast of about 8:1 on the background.
+- **The links line** (since v0.4.1). Last on the page, below the room kept for the sign-in, is one small line of links: About · Privacy · Terms, plain links to [the public pages](#the-public-pages-v041). It shows in every state of the landing page: while the sign-in is checked, under the Google button, under SysOp's form and under a suspended account's page. It is the same line at every address, `#sysop` included, so SysOp's entrance off its networks still looks like any address. Each link is at least 24 px tall, and the line's grey has a contrast of about 8:1 on the background.
 - **What signing in accepts** (v0.4.2). Right under the Google button, one small line: "By signing in you accept the terms of use and the privacy policy.", each a link to its page, since the terms say signing in accepts them. It shows only where the button does.
-- **What it says.** Anything the page must say comes below the button, small: a refused sign-in, an unreachable service with Try again, sign-in not set up on the server, "Signing you in…", and after a sign-out "You signed out." (or why the other sessions could not be ended). While the page checks the sign-in or loads Google's script, it shows the mark alone and says so to screen readers only. The old Profile sign-in's note on what Google shares, and its line on approval, are gone with it.
+- **What it says.** Anything the page must say comes below the button, small: a refused sign-in, an unreachable service with Try again, sign-in not set up on the server, "Signing you in…", and after a sign-out "You signed out." (or why the other sessions could not be ended). While the page checks the sign-in or loads Google's script, it shows the mark alone and says so to screen readers only. The old Profile sign-in's note on what Google shares, and its line on approval, are gone with it. Since v1.0.2 one more line can come below the button: that the site is not taking new players just now ([the doors](#the-doors-v102)).
 - **A service that does not answer.** A proxy may hold a stalled request for an hour, so the page gives each of its first questions (the bootstrap and formats, the account, SysOp's entrance) 7 seconds. Past that the service counts as unreachable: the page offers Try again, or the sign-in button when only the account check stalled, never the mark alone with nothing to press.
-- **Focus.** When what the page shows changes after it has loaded (a sign-in that must wait, an approval, a refusal found on a check, a sign-out from Profile or from the wait), focus moves to the new heading, as following a link does, so a screen reader says where the page went.
-- **The address is kept** (T01), so the screen it names opens after sign-in and approval. This replaces v0.0.5's return to the intended screen, which went through Profile. A `#game/<id>` address never opens the table or its WebSocket before then. A session that ends while the table is open (it expired, or Sign out everywhere ended it from another browser) shows the landing page in the table's place when the page next checks the account, as on coming back online; the table's full screen ends, and an update waiting for the game to end applies, as on leaving the table.
+- **Focus.** When what the page shows changes after it has loaded (a sign-in that must wait, a suspension that lifts, a refusal found on a check, a sign-out from Profile or from the suspended page), focus moves to the new heading, as following a link does, so a screen reader says where the page went.
+- **The address is kept** (T01), so the screen it names opens after sign-in. This replaces v0.0.5's return to the intended screen, which went through Profile. A `#game/<id>` address never opens the table or its WebSocket before then. A session that ends while the table is open (it expired, or Sign out everywhere ended it from another browser) shows the landing page in the table's place when the page next checks the account, as on coming back online; the table's full screen ends, and an update waiting for the game to end applies, as on leaving the table.
 - **SysOp's entrance.** `#sysop` stays unlinked. On SysOp's networks it shows the SysOp password form under the mark, and Administration opens after it as before; off them it is the landing page like any address. Nothing shows at `#sysop` until the server has said which; a check that has not answered in 7 seconds counts as off them.
 
-**An account waiting for approval** (`pending`) sees only a plain page under the mark, with the links line below it. Since v0.4.1 its words are for someone who has never heard of the site, and promise no time:
-- the heading "Your request to join the Commander Duels beta is in.";
-- "The site's owner reviews each request by hand.";
-- "There is nothing else to do. This page checks every minute and opens the site once you are approved, so you can leave it open, or come back later and sign in with the same Google account.";
-- "Signed in as" and its email address, then "Questions?" and `info@thesphinx.co` as a mail link;
-- Check again and Sign out.
+**A suspended account** (`banned`, v1.0.2) sees only a plain page under the mark, with the links line below it: what it was suspended for, when the suspension lifts where it has an end, and that what it owns is untouched. Until v1.0.2 the same page was the wait for approval. Its words are for someone who has never heard of the site:
+- the heading "Your account is suspended.";
+- the reason it was given, where one was given;
+- where the suspension has an end, the date it lifts, and that "This page checks every minute and opens the site the moment it does, so you can leave it open, or come back later and sign in with the same Google account."; where it has none, that "Your cards, decks and tokens are untouched and wait for you.";
+- "If you think this is a mistake, write to" `info@thesphinx.co` as a mail link;
+- "Signed in as" and its email address;
+- Check again — which says "Still suspended." while it holds — and Sign out.
 
-Once approved, it sets up its game in the setup wizard (v0.4.2, [progression](progression.md#the-starter-decks)): a welcome with screenshots of the game, which since v0.8.4 first asks how the player wants to learn the game ([the tutorial](menus.md#the-tutorial-v084)), then its handle, the name other players see, then its two free starter decks and an alliance. The wizard opens by itself over the address approval opened, each time the site opens, until the handle and the starter decks are chosen; until then every page but Profile starts with a line and a "Continue setup" button, Profile has a "Set up your game" panel, and the account's corner of the top bar says "Choose your handle" where it would show the account's tier.
-- The page asks `GET /api/v1/me` again every minute while it is shown, whenever the window regains focus or is shown again, and on Check again. So an approval opens the app, at the address it was given, without a reload. A hidden page waits, and a sign-out under way has the last word. A check gives up after 7 seconds, so a stalled one never holds off the next. Check again on an account still waiting says "Still waiting for approval."
-- **A denied account**, or any other that is not active, sees "Your request was not approved this time.", then "If you think this is a mistake, write to info@thesphinx.co. A request that is not approved is deleted 30 days after it was made.", "Signed in as" its email address, and Sign out.
+**A first sign-in** (v1.0.2) is an active player at once, and sets up its game in the setup wizard (v0.4.2, [progression](progression.md#the-starter-decks)): a welcome with screenshots of the game, which since v0.8.4 first asks how the player wants to learn the game ([the tutorial](menus.md#the-tutorial-v084)), then its handle, the name other players see, then its two free starter decks and an alliance. The wizard opens by itself over the address the sign-in opened, each time the site opens, until the handle and the starter decks are chosen; until then every page but Profile starts with a line and a "Continue setup" button, Profile has a "Set up your game" panel, and the account's corner of the top bar says "Choose your handle" where it would show the account's tier.
+- The suspended page asks `GET /api/v1/me` again every minute while it is shown, whenever the window regains focus or is shown again, and on Check again. So a suspension that reaches its end opens the app, at the address it was given, without a reload. A hidden page waits, and a sign-out under way has the last word. A check gives up after 7 seconds, so a stalled one never holds off the next.
+- **Any other account that is not active** (`disabled`, and the `pending` and `denied` of before v1.0.2, of which none are left) sees "Your account is not active.", then where to write, "Signed in as" its email address, and Sign out.
+- **When the doors are closed** (v1.0.2) the sign-in itself says so under the button, before anyone presses it: "Commander Duels is not taking new players just now. Sign in if you already have an account, and try again another day if you do not." The button stays, since everyone who has an account still signs in with it; a first sign-in is refused (`403 signups_closed`). The bootstrap carries it (`auth.signups_open`), in place of v0.3.0's `auth.signup_policy`.
 
-**Nothing is asked for.** The API refuses pending and denied accounts their data (403). Before the account is active, the page asks only for the bootstrap, the formats, `/api/v1/me`, a sign-in challenge and SysOp's entrance check; no page of the app is drawn, so none asks for decks, cards, games or sessions.
+**Nothing is asked for.** The API refuses a suspended account its data (`403 account_banned`), as it refused pending and denied accounts before v1.0.2. Before the account is active, the page asks only for the bootstrap, the formats, `/api/v1/me`, a sign-in challenge and SysOp's entrance check; no page of the app is drawn, so none asks for decks, cards, games or sessions.
+
+## The doors (v1.0.2)
+
+The owner's request of 2026-12-01: anyone joins without approval, and SysOp and administrators can shut the door quickly when the server is flooded.
+
+- **Open by default.** A first Google sign-in creates an active player with the welcome grant, who names a handle and plays. Nobody reviews anything.
+- **One switch.** SysOp and administrators (`admin.users.manage`), in Administration → Accounts → New signups: "Disable new signups" and "Enable new signups". It is a site setting (`signups.open`), so it takes effect at once across every process and survives a restart; `CD_SIGNUP_POLICY` is only what an installation with no setting starts from. Each change is audited (`admin.signups_changed`).
+- **What closing does.** A first sign-in is refused (`403 signups_closed`) with words a newcomer can read, and the sign-in page says so before they try. Everyone who already has an account signs in and plays as before.
+- **Suspending an account.** SysOp and administrators (`admin.users.manage`), in Administration → Accounts → Suspend, for a day, three, seven, thirty, or with no end, each with a reason kept in the audit trail and shown to the player. SysOp and administrators only; SysOp cannot be suspended. It takes effect at once: every session is revoked, the seat in a running game concedes, and live auctions end with their cards back and every bid returned. What the account owns is untouched.
+- **A suspension with an end lifts itself** the moment it passes: nothing has to run, and the player's own page opens the site as soon as it checks. "Lift suspension" ends one early.
+
 
 ## The public pages (v0.4.1)
 
@@ -55,7 +68,7 @@ Decided by the owner at the start of v0.4.1 ([the plan](plans/0.4.1.md#decisions
 - **Their text** is a plain-language draft for the owner to review. The privacy policy describes only what the code and the deploy kit do; it names no person, only "the operator of Commander Duels". When what the site keeps, or for how long, changes, the policy changes with it.
 - **Serving.** The web container's nginx serves each address as one exact file (`location = /privacy { try_files /pages/privacy.html =404; }`), never as a directory, so it never answers with a redirect of its own; `expires -1` makes browsers check for a new text on every visit. The pages keep the site's headers. Vite's dev server and `vite preview` answer the same addresses (`web/plugins/publicPages.ts`), so the browser journeys open them the same way.
 - **The installed app.** The service worker never answers for these addresses or for `/pages/` (`web/src/pwa/swRules.ts`): they come from the network like any other site, and offline the browser says so rather than showing the app. The build leaves `pages/` out of the precache.
-- **Links to them.** The landing page's links line and the wait for approval (above), and the app's footer, under the Fan Content notice: About · Privacy · Terms.
+- **Links to them.** The landing page's links line and a suspended account's page (above), and the app's footer, under the Fan Content notice: About · Privacy · Terms.
 - **Tests.** Vitest checks the links on the landing page, the wait and the footer, the pages' links and the Fan Content notice, and the worker's routes; `tests/test_deploy_kit.py` checks nginx's locations and that the pages need nothing the policy refuses; `web/e2e/pages.spec.ts` opens each page signed out with JavaScript off, follows the landing page's links, and on the built image checks the headers and that the worker leaves the pages to the network.
 
 ## Google sign-in (AUTH01–AUTH05)
@@ -91,7 +104,7 @@ This pair, the cookie and the nonce inside the signed token, is this flow's CSRF
 - The profile also holds the display name, locale, onboarding state and the accessibility preferences, which follow the account across devices.
 - Email and the Google subject are private:
   - The subject is never returned.
-  - Email goes to its owner, and to administrators (`admin.users.manage`), who need it to identify accounts they approve. Since v0.8.5 the account list also says whether Google verified that address (`email_verified`), and marks an unverified one "unverified" beside it: an address Google has not verified proves nothing about who signed in. Moderators see the account list without email and cannot search by it; since v0.9.4 they see a pending account's email, since they approve it.
+  - Email goes to its owner, and to administrators (`admin.users.manage`), who need it to tell accounts apart (until v1.0.2, to identify the accounts they approved). Since v0.8.5 the account list also says whether Google verified that address (`email_verified`), and marks an unverified one "unverified" beside it: an address Google has not verified proves nothing about who signed in. Moderators see the account list without email and cannot search by it; from v0.9.4 to v1.0.1 they saw a pending account's email, since they approved it, and since v1.0.2 there are no pending accounts.
 
 **Failures.**
 - **Without a challenge.** A post without one of our challenges (no `cd_google` cookie, or a cookie for a challenge the server never issued) is refused 401 `invalid_sign_in` without an audit entry, so a bot cannot fill the trail.
@@ -159,7 +172,7 @@ Every active account is a player. Grants add the other roles. Permissions are ch
 | `moderation.read` |  | ✓ | ✓ | ✓ |
 | `content.edit` |  |  | ✓ | ✓ |
 | `admin.users.read` |  | ✓ | ✓ | ✓ |
-| `admin.users.approve` (v0.9.4: approve or deny a pending account) |  | ✓ | ✓ | ✓ |
+| `admin.users.approve` (v0.9.4: approve or deny a pending account; nothing to approve since v1.0.2) |  | ✓ | ✓ | ✓ |
 | `admin.users.manage`, `admin.roles.manage`, `admin.audit.read` |  |  | ✓ | ✓ |
 | `admin.roles.administrator` |  |  |  | ✓ |
 | `games.view_concealed` (since v0.8.9 administrators' too, but not in a game they play with another person: [administrators](#administrators-see-the-app-as-sysop-does-v089)) |  |  | ✓ | ✓ |
@@ -176,18 +189,18 @@ Every active account is a player. Grants add the other roles. Permissions are ch
 | `economy.manage` (v0.4.0: the economy's limits; cancelling auctions) |  |  |  | ✓ |
 | `games.passive_bots` (v0.8.7: [passive bots](game-screen.md#passive-bots-v086-administrators-v087) in their own game against bots; SysOp's since v0.8.6) |  |  | ✓ | ✓ |
 
-**Moderators** (since v0.9.4, the owner's decision of 2026-11-10) approve or deny pending accounts, as administrators do, and Admin counts the accounts waiting for them. That is all they change: disabling, restoring and the rest stay the administrators' (403 `forbidden`).
+**Moderators** (since v0.9.4, the owner's decision of 2026-11-10) approved or denied pending accounts, as administrators did, and Admin counted the accounts waiting for them. That is all they ever changed: disabling, restoring and the rest stay the administrators' (403 `forbidden`), and since v1.0.2, when the doors opened, there is nothing left for the permission to do — suspending an account and the signups switch are administrators' alone (`admin.users.manage`).
 
 **Administrators.**
-- They approve or deny pending accounts, disable and restore accounts (disabling ends every session), sign accounts out everywhere, grant or remove the moderator role (until v0.8.8 also the content editor role), and since v0.4.1 delete accounts ([deleting an account](#deleting-an-account-v041)).
-- Since v0.4.1 they read the players' [problem reports](reports.md) and set their status, and Admin in the navigation and the browser tab's title count the accounts waiting for approval and the unread reports ([counts](reports.md#counts)).
+- They suspend and restore accounts (v1.0.2: a suspension ends every session, concedes a seat in a running game and ends live auctions), open and close new signups (v1.0.2), disable and restore accounts (disabling ends every session), approved or denied pending accounts before v1.0.2, sign accounts out everywhere, grant or remove the moderator role (until v0.8.8 also the content editor role), and since v0.4.1 delete accounts ([deleting an account](#deleting-an-account-v041)).
+- Since v0.4.1 they read the players' [problem reports](reports.md) and set their status, and Admin in the navigation and the browser tab's title count the unread reports, the products that need a price, and, before v1.0.2, the accounts waiting for approval ([counts](reports.md#counts)).
 - They cannot change administrators, SysOp or their own account. This holds whatever the administrator's status: grants survive a disable, so only SysOp can restore, deny, sign out or change the lesser roles of an account holding an administrator grant. The account list reports a disabled, pending or denied account's dormant grants in `roles` (without `player`, which only active accounts hold), so the Administration page locks the row.
 - The account search matches the handle, the display name and, for administrators only, the email, as written: `%`, `_` and `\` are literal, and names and email compare without regard to case.
 - The first administrator is not configured separately (AUTH06): SysOp is the configured bootstrap, and only SysOp makes or removes administrators. No Google account ever becomes an administrator by signing in.
 
 **Pending and denied accounts.**
-- In approval mode, a new account is `pending` until approved. It can sign in, see its state and change its own profile, and nothing more. Since v0.3.0 the page offers the handle only once the account is approved ([what it sees](#before-the-app-the-landing-page-v030)); the API still accepts one before.
-- A denied account sees that it was not approved.
+- A **suspended** account (`banned`, v1.0.2) can sign in, see why and sign out, and nothing more. Its sessions are revoked as the ban is given, its seat in a running game concedes and its live auctions end; its library, decks and tokens are untouched, so a suspension that ends gives the account back as it was. `pending` and `denied` are from before v1.0.2, when a new account waited for approval; the upgrade let everyone in, and none are made now.
+- A denied account, of which none are left since v1.0.2, sees that its account is not active.
 - A disabled account cannot sign in.
 
 **Administrators see the app as SysOp does (v0.8.9).** The owner, 2026-11-06: "Ideally, the Administrator role has all the power of the SysOp, except for the system-level things like custom card adding, and making changes to SysOp account." Settled at the start of v0.8.9 (the owner took the recommended split):
@@ -254,7 +267,7 @@ It asks twice, without echo. For automation, `--stdin` reads one line, and `--pa
   - SysOp's network is the home LAN, 10.10.1.0/24. The UniFi hairpin keeps LAN addresses, so SysOp signs in through the public name.
   - The trusted proxies are the TSH nginx proxy (10.10.50.2) and the web container. The proxy replaces `X-Forwarded-For`, and the web container appends the proxy's address.
   - The entrance is re-tested from outside the network at each version: it must answer *not found*.
-  - Sign-up needs approval (`CD_SIGNUP_POLICY=approval`); SysOp approves every account until the site opens to the public at v1.0.0.
+  - Sign-up is open to everyone (v1.0.2); `CD_SIGNUP_POLICY` is only what a new installation starts from, and the switch in Administration is what counts afterwards.
 
 ## SysOp's grants for testing (v0.8.8)
 
@@ -278,7 +291,7 @@ Actions recorded:
 - **Sessions:** `auth.logout`, `auth.logout_all` and `auth.session_revoked`.
 - **SysOp:** `auth.sysop_login`, `auth.sysop_login_failed`, `auth.sysop_logout`, `account.sysop_password_changed` and `account.sysop_password_set` (from the console).
 - **Profile:** `profile.updated`.
-- **Administration:** `admin.user_status_changed`, `admin.role_granted`, `admin.role_revoked`, `admin.sessions_revoked`, since v0.4.1 `admin.user_deleted` and since v0.4.5 `admin.user_reset` ([resetting an account](#resetting-an-account-v045)).
+- **Administration:** `admin.user_status_changed`, `admin.role_granted`, `admin.role_revoked`, `admin.sessions_revoked`, since v0.4.1 `admin.user_deleted`, since v0.4.5 `admin.user_reset` ([resetting an account](#resetting-an-account-v045)) and since v1.0.2 `admin.user_banned` (with the reason and the end, and what the ban ended: sessions, auctions, a seat), `admin.user_unbanned` and `admin.signups_changed` (`from`, `to` and the reason).
 - **Problem reports** (v0.4.1): `admin.report_status_changed`, with the report's ID and the statuses `from` and `to`; its account is the reporter ([problem reports](reports.md#statuses)).
 - **The system** (v0.4.1, no actor): `account.unapproved_deleted`.
 
@@ -286,7 +299,7 @@ Administrators read the trail newest first in the Administration page, filtered 
 
 ## Deleting an account (v0.4.1)
 
-Decided by the owner at the start of v0.4.1 ([the plan](plans/0.4.1.md#decisions-at-the-start-of-v041)). Someone who wants their data removed asks, as the privacy policy says, and SysOp or an administrator deletes the account in Administration. Requests never approved are deleted on their own after 30 days. One function does both (`api/accounts.py`). Since v0.6.0 a deletion first ends the account's live auctions at Tivit's Auction House, the cards back and the leading bids returned to their bidders, and returns the account's own leading bids to it ([the auction house](auctions.md#accounts-reset-or-deleted)).
+Decided by the owner at the start of v0.4.1 ([the plan](plans/0.4.1.md#decisions-at-the-start-of-v041)). Someone who wants their data removed asks, as the privacy policy says, and SysOp or an administrator deletes the account in Administration. Requests never approved were deleted on their own after 30 days; since v1.0.2 there are none to delete. One function does both (`api/accounts.py`). Since v0.6.0 a deletion first ends the account's live auctions at Tivit's Auction House, the cards back and the leading bids returned to their bidders, and returns the account's own leading bids to it ([the auction house](auctions.md#accounts-reset-or-deleted)).
 
 **Who may delete.**
 - SysOp and administrators (`admin.users.manage`), under the rules of every account change: never SysOp, never your own account, and only SysOp deletes an account that holds an administrator grant, whatever its status.
@@ -295,7 +308,7 @@ Decided by the owner at the start of v0.4.1 ([the plan](plans/0.4.1.md#decisions
 - In the Accounts list, "Delete *handle*'s account…" opens a dialog that says what is removed and what is kept. Its button works once the reason is given and the account's handle is typed (DELETE for an account without one), in any case.
 
 **What is removed.**
-- **Sign-in.** The Google identity, with its subject and email (`external_identities`). If the same Google account signs in again, it makes a new account, pending approval, that knows nothing of the old one.
+- **Sign-in.** The Google identity, with its subject and email (`external_identities`). If the same Google account signs in again, it makes a new account (since v1.0.2 an active one, where the doors are open) that knows nothing of the old one.
 - **Sessions.** All of them. A game connection still open closes at its next session check, within a minute, as for a disabled account. A session made at that very moment counts as signed out: the status check refuses deleted accounts.
 - **Roles.** Every grant.
 - **The profile.** The handle, which anyone may then take; the name, which becomes "Deleted player"; the avatar, the locale, the accessibility settings, the alliance and the time last seen.
@@ -322,7 +335,7 @@ Decided by the owner at the start of v0.4.1 ([the plan](plans/0.4.1.md#decisions
 - **In the ledgers**, the reasons staff wrote for wins set, tokens given and packs given.
 - **In backups** ([backups](deployment.md#backups)), everything as it was when each was made, until newer ones replace it: the nightly dumps for two weeks; the pre-deploy and pre-restore dumps until 10 deploys or 5 restores later, however long that takes; the VM's backups on the NAS by the owner's own schedule.
 
-**Requests never approved.** The worker's daily job `account_cleanup` runs at 04:00 UTC; today's and tomorrow's runs stay queued, one a day. It deletes, the same way, every account still pending or denied 30 days after it was created, in one transaction. It records one audit entry, `account.unapproved_deleted`, with no actor and no account: only the count and the age (`after_days`). A run that finds none records nothing.
+**Requests never approved.** The worker's daily job `account_cleanup` runs at 04:00 UTC; today's and tomorrow's runs stay queued, one a day. It deletes, the same way, every account still pending or denied 30 days after it was created, in one transaction — since v1.0.2, none, as the upgrade made the last of them active. It records one audit entry, `account.unapproved_deleted`, with no actor and no account: only the count and the age (`after_days`). A run that finds none records nothing.
 
 **The database.** Migration `0013_account_deletion` adds the status `deleted` and `users.deleted_at`. On PostgreSQL the revisions' trigger now allows one update: a deleted account's revision may change its title to "Deleted deck" and its notes to none, with every other column as it was. Entries stay immutable. Going back to v0.4.0 marks deleted accounts disabled, which that version refuses at sign-in.
 

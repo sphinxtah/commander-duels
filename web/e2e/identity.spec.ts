@@ -174,7 +174,11 @@ test("the landing page fits a phone and 1080p, with Larger text and Reduce motio
       await page.evaluate(() =>
         localStorage.setItem(
           "cd.preferences.v1",
-          JSON.stringify({ largeText: true, reducedMotion: true, moreTime: false }),
+          JSON.stringify({
+            largeText: true,
+            reducedMotion: true,
+            moreTime: false,
+          }),
         ),
       );
       await page.reload();
@@ -393,14 +397,16 @@ test("SysOp signs in at its entrance under the mark, administers and sees its ow
   await expect(page).toHaveURL(/#profile$/);
 });
 
-// No Google account can be made to wait in a browser test, so the account is a stand-in that
-// page.route answers for; its approval is the stand-in turning active.
-test("an account waiting for approval sees only its wait, and approval opens the app where it was", async ({
+// No Google account can be suspended in a browser test, so the account is a stand-in that
+// page.route answers for; the suspension lifting is the stand-in turning active (v1.0.2).
+test("a suspended account sees only its suspension, and its end opens the app where it was", async ({
   page,
 }, testInfo) => {
   const inside = watchInside(page);
   const change = await standIn(page, {
-    status: "pending",
+    status: "banned",
+    banned_until: "2099-01-01T00:00:00Z",
+    ban_reason: "Chat at the table.",
     onboarding: "handle",
     tutorial: { path: null, stage: "done", skipped: false },
     handle: null,
@@ -409,10 +415,10 @@ test("an account waiting for approval sees only its wait, and approval opens the
   });
   await page.goto("/#settings");
   await expect(
-    page.getByRole("heading", {
-      name: "Your request to join the Commander Duels beta is in.",
-    }),
+    page.getByRole("heading", { name: "Your account is suspended." }),
   ).toBeVisible();
+  await expect(page.getByText("Chat at the table.")).toBeVisible();
+  await expect(page.getByText(/The suspension lifts on/)).toBeVisible();
   await expect(page.locator('img[src="/brand/mark.webp"]')).toBeVisible();
   await expect(page.getByText("stand-in@example.com")).toBeVisible();
   await expect(page.getByRole("button", { name: "Sign out" })).toBeVisible();
@@ -429,7 +435,7 @@ test("an account waiting for approval sees only its wait, and approval opens the
       ),
     ).toBe(true);
     await page.screenshot({
-      path: testInfo.outputPath(`waiting-${width}.png`),
+      path: testInfo.outputPath(`suspended-${width}.png`),
     });
   }
   await page.setViewportSize({ width: 1366, height: 900 });
@@ -437,6 +443,8 @@ test("an account waiting for approval sees only its wait, and approval opens the
 
   change({
     status: "active",
+    banned_until: null,
+    ban_reason: null,
     roles: ["player"],
     permissions: ["profile.edit"],
   });
@@ -449,7 +457,7 @@ test("an account waiting for approval sees only its wait, and approval opens the
   await expect(
     page.getByRole("heading", { name: "Choose your name" }),
   ).toBeVisible();
-  // Behind it, the app at the address the account was approved at.
+  // Behind it, the app at the address the suspension was lifted at.
   await page.getByRole("button", { name: "Finish later" }).click();
   await expect(
     page.getByRole("heading", { name: "Make yourself at home." }),
@@ -460,21 +468,19 @@ test("an account waiting for approval sees only its wait, and approval opens the
   await expect(page).toHaveURL(/#settings$/);
 });
 
-test("a denied account sees that it was not approved, and signs out to the landing page", async ({
+test("an account that is not active says so, and signs out to the landing page", async ({
   page,
 }) => {
-  await standIn(page, { status: "denied", permissions: [], roles: [] });
+  await standIn(page, { status: "disabled", permissions: [], roles: [] });
   await page.route("**/api/v1/auth/logout", (route) =>
     route.fulfill({ status: 204 }),
   );
   await page.goto("/#decks");
   await expect(
-    page.getByRole("heading", {
-      name: "Your request was not approved this time.",
-    }),
+    page.getByRole("heading", { name: "Your account is not active." }),
   ).toBeVisible();
   await expect(page.getByText(/^If you think this is a mistake/)).toHaveText(
-    "If you think this is a mistake, write to info@thesphinx.co. A request that is not approved is deleted 30 days after it was made.",
+    "If you think this is a mistake, write to info@thesphinx.co.",
   );
   await expect(page.getByRole("button", { name: "Check again" })).toHaveCount(
     0,

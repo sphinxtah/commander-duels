@@ -34,6 +34,7 @@ export function asOpening(view: WardenOpeningView): Opening {
       set_name: view.opponent_name,
       name: view.deck_title,
       kind: "starter",
+      shelf: "deck",
       released: null,
       booster: "warden",
       era: "play",

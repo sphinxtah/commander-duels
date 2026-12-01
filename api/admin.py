@@ -23,6 +23,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from starlette.concurrency import run_in_threadpool
 
+from api import signups
 from api.accounts import DELETED_NAME, delete_account
 from api.auth import ERRORS
 from api.economy import balance_of
@@ -39,10 +40,12 @@ from api.identity import (
     require_recent_sign_in,
     revoke_sessions,
     roles_of,
+    settings_of,
     utcnow,
     verified_email_of,
 )
-from api.models import AuditEvent, ExternalIdentity, RoleGrant, User
+from api.matches import concede_seat
+from api.models import AuditEvent, ExternalIdentity, RoleGrant, SiteSetting, User
 from api.progression import admin_progress
 from api.resets import reset_account
 from api.roster import roster_of
@@ -54,12 +57,16 @@ from api.schemas import (
     AuditActor,
     AuditEntry,
     AuditPage,
+    BanRequest,
     GrantableRole,
     Role,
+    SignupChange,
+    SignupSettings,
     StatusChange,
     StoredText,
     UserPage,
 )
+from api.signups import set_signups, signups_open
 
 router = APIRouter(prefix="/api/v1/admin", responses=ERRORS)
 CanReadUsers = Annotated[Principal, Depends(require_permission("admin.users.read"))]
@@ -92,6 +99,9 @@ def granted_roles(db: Session, user: User) -> list[str]:
     return sorted(granted, key=order.index)
 
 
+SIGNUPS = signups.SETTING
+
+
 def admin_user(db: Session, user: User, viewer: Principal) -> AdminUser:
     wins, tier = admin_progress(db, user)
     # Email identifies the accounts an approver approves: administrators see every account's,
@@ -120,6 +130,8 @@ def admin_user(db: Session, user: User, viewer: Principal) -> AdminUser:
         alliance=user.alliance,
         tokens=balance_of(db, user.id),
         deleted_at=user.deleted_at,
+        banned_until=user.banned_until,
+        ban_reason=user.ban_reason,
     )
 
 
@@ -199,18 +211,13 @@ def change_status(
     require_recent_sign_in(request, principal)
     user = managed_user(db, principal, user_id)
     before = user.status
-    # Approving and denying a pending account is every approver's (v0.9.4); anything else, such
-    # as disabling or restoring, stays the administrators'.
-    approval = before == "pending" and body.status in ("active", "denied")
-    if not approval and not principal.can("admin.users.manage"):
-        raise ApiError(
-            403,
-            "forbidden",
-            "Moderators approve and deny new accounts; only administrators do more.",
-        )
+    # Approval is gone since v1.0.2: the site is open, and barring an account is a ban, which
+    # has its own route and its own effects. This turns one off and on, and is administrators'.
+    if not principal.can("admin.users.manage"):
+        raise ApiError(403, "forbidden", "Only administrators change an account's status.")
+    if before == "banned":
+        raise ApiError(409, "invalid_transition", "Lift the ban first.")
     if before != body.status:
-        if body.status == "denied" and before != "pending":
-            raise ApiError(409, "invalid_transition", "Only a pending account can be denied.")
         user.status = body.status
         user.privilege_version += 1
         user.updated_at = utcnow()
@@ -284,6 +291,127 @@ def revoke_role(
         )
         db.commit()
     return admin_user(db, user, principal)
+
+
+@router.post("/users/{user_id}/ban", response_model=AdminUser)
+async def ban_user(
+    user_id: UUID, body: BanRequest, request: Request, principal: CanManageUsers, db: Db
+) -> AdminUser:
+    """Bars an account (v1.0.2, the owner's request): for a time, or for good. Its sessions end
+    at once, its live auctions end with their cards back and every bid returned, and its seat in
+    a running game concedes. What it owns — its library, its decks, its tokens — is untouched,
+    so a ban that ends gives the account back as it was.
+
+    SysOp and administrators only. A ban with an end lifts itself when that moment passes."""
+    require_recent_sign_in(request, principal)
+    user = await run_in_threadpool(managed_user, db, principal, user_id)
+    if user.kind == "sysop":
+        raise ApiError(409, "invalid_transition", "SysOp cannot be banned.")
+    now = utcnow()
+    if body.until is not None and body.until <= now:
+        raise ApiError(422, "invalid_until", "A ban's end is in the future.")
+    hub = hub_of(request)
+    async with hub.locks[user.id]:
+        for game in list(hub.games.values()):
+            for seat in list(game.seats.values()):
+                if seat.user_id == user.id:
+                    await concede_seat(hub, game, seat)
+        return await run_in_threadpool(banned_by, db, request, principal, user, body, now)
+
+
+def banned_by(
+    db: Session,
+    request: Request,
+    principal: Principal,
+    user: User,
+    body: BanRequest,
+    now: datetime,
+) -> AdminUser:
+    before = user.status
+    user.status = "banned"
+    user.banned_until = body.until
+    user.ban_reason = body.reason
+    user.privilege_version += 1
+    user.updated_at = now
+    revoke_sessions(db, user.id, "banned")
+    # Its live auctions end as they do when an account is deleted (v0.6.0): the cards come back
+    # and every bid is returned, so nobody else is left waiting on a player who cannot answer.
+    from api.auctions import end_auctions_of
+
+    end_auctions_of(db, user, "account banned", roster=roster_of(request))
+    audit(
+        db,
+        request,
+        "admin.user_banned",
+        actor_id=principal.user.id,
+        target_user_id=user.id,
+        details={
+            "from": before,
+            "until": body.until.isoformat() if body.until else None,
+            "reason": body.reason,
+        },
+    )
+    db.commit()
+    return admin_user(db, user, principal)
+
+
+@router.post("/users/{user_id}/unban", response_model=AdminUser)
+def unban_user(
+    user_id: UUID, body: AccountDeletion, request: Request, principal: CanManageUsers, db: Db
+) -> AdminUser:
+    """Lifts a ban before its end (v1.0.2). The account is active again, as it was."""
+    require_recent_sign_in(request, principal)
+    user = managed_user(db, principal, user_id)
+    if user.status != "banned":
+        raise ApiError(409, "invalid_transition", "That account is not banned.")
+    user.status = "active"
+    user.banned_until = None
+    user.ban_reason = None
+    user.privilege_version += 1
+    user.updated_at = utcnow()
+    audit(
+        db,
+        request,
+        "admin.user_unbanned",
+        actor_id=principal.user.id,
+        target_user_id=user.id,
+        details={"reason": body.reason},
+    )
+    db.commit()
+    return admin_user(db, user, principal)
+
+
+@router.get("/signups", response_model=SignupSettings)
+def signup_settings(request: Request, principal: CanManageUsers, db: Db) -> SignupSettings:
+    """Whether Commander Duels is taking new players (v1.0.2)."""
+    found = db.get(SiteSetting, SIGNUPS)
+    who = db.get(User, found.updated_by) if found and found.updated_by else None
+    return SignupSettings(
+        open=signups_open(db, settings_of(request)),
+        updated_at=found.updated_at if found else None,
+        updated_by=who.handle if who else None,
+    )
+
+
+@router.put("/signups", response_model=SignupSettings)
+def change_signups(
+    body: SignupChange, request: Request, principal: CanManageUsers, db: Db
+) -> SignupSettings:
+    """Opens or closes the doors (v1.0.2, the owner's request): one switch, for when the server
+    cannot carry any more. Closing turns away a first sign-in; everyone who already has an
+    account signs in as before. Audited."""
+    before = signups_open(db, settings_of(request))
+    if before != body.open:
+        set_signups(db, body.open, principal.user.id, utcnow())
+        audit(
+            db,
+            request,
+            "admin.signups_changed",
+            actor_id=principal.user.id,
+            details={"from": before, "to": body.open, "reason": body.reason},
+        )
+        db.commit()
+    return signup_settings(request, principal, db)
 
 
 @router.post("/users/{user_id}/sign-out", response_model=AdminUser)

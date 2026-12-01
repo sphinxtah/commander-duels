@@ -578,10 +578,16 @@ def test_images_need_an_active_account_and_a_folder(
             stranger = client.get(path, params={"name": "Lightning Bolt"})
             assert stranger.status_code == 401
             assert stranger.json()["code"] == "authentication_required"
+            # Since v1.0.2 an account that cannot use the site is suspended; the pending of
+            # before the doors opened is turned away the same way, as any inactive account is.
+            banned = client.get(
+                path, params={"name": "Lightning Bolt"}, headers=signed_in(app, "banned")
+            )
+            assert banned.status_code == 403 and banned.json()["code"] == "account_banned"
             pending = client.get(
                 path, params={"name": "Lightning Bolt"}, headers=signed_in(app, "pending")
             )
-            assert pending.status_code == 403 and pending.json()["code"] == "account_pending"
+            assert pending.status_code == 403 and pending.json()["code"] == "account_disabled"
     with TestClient(build(database, scryfall, None), base_url="https://testserver") as client:
         ada = signed_in(client.app)  # type: ignore[arg-type]
         for path in (IMAGES, INFO):

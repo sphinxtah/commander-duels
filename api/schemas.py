@@ -56,7 +56,11 @@ class AuthConfig(Contract):
     """What the browser needs to offer sign-in. The Google client ID is public by design."""
 
     google_client_id: str | None
-    signup_policy: Literal["open", "approval"]
+    signups_open: bool = Field(
+        default=True,
+        description="Whether a first Google sign-in creates an account (v1.0.2). The sign-in "
+        "page says so when it does not. Approval is gone: an account is active at once.",
+    )
 
 
 class Bootstrap(Contract):
@@ -152,7 +156,7 @@ Permission = Literal[
     "rollout.manage",
 ]
 Avatar = Literal["sigil", "sun", "moon", "flame", "wave", "leaf", "crown", "tower"]
-AccountStatus = Literal["active", "pending", "denied", "disabled", "deleted"]
+AccountStatus = Literal["active", "pending", "denied", "disabled", "banned", "deleted"]
 
 
 class Preferences(Contract):
@@ -217,7 +221,9 @@ class Me(Contract):
 
     id: UUID
     kind: Literal["player", "sysop"]
-    status: Literal["active", "pending", "denied"]
+    # banned since v1.0.2; pending and denied are from before it, when a new account waited for
+    # approval, and no account is in either state now.
+    status: Literal["active", "pending", "denied", "banned"]
     handle: str | None
     display_name: str
     avatar: Avatar
@@ -229,6 +235,13 @@ class Me(Contract):
         default=None, description="The allied Planeswalker's ID; its portrait is the account's."
     )
     tutorial: Tutorial
+    banned_until: datetime | None = Field(
+        default=None,
+        description="When a ban ends (v1.0.2); null for a ban with no end, and when not banned.",
+    )
+    ban_reason: str | None = Field(
+        default=None, description="Why the account was banned (v1.0.2), as staff wrote it."
+    )
     email: str | None
     roles: list[Role]
     permissions: list[Permission]
@@ -297,6 +310,14 @@ class AdminUser(Contract):
     deleted_at: datetime | None = Field(
         default=None, description="When the account was deleted (v0.4.1); null otherwise."
     )
+    banned_until: datetime | None = Field(
+        default=None,
+        description="When a ban ends (v1.0.2); null for a ban with no end, and for an account "
+        "that is not banned.",
+    )
+    ban_reason: str | None = Field(
+        default=None, description="Why the account was banned (v1.0.2); staff see it."
+    )
 
 
 class UserPage(Contract):
@@ -305,8 +326,31 @@ class UserPage(Contract):
 
 
 class StatusChange(Contract):
-    status: Literal["active", "denied", "disabled"]
+    status: Literal["active", "disabled"]
     reason: Annotated[StoredText, Field(max_length=200)] | None = None
+
+
+class BanRequest(Contract):
+    """Barring an account (v1.0.2). With no `until` the ban has no end; with one it lifts
+    itself when that moment passes, and nothing has to run for the account to come back."""
+
+    until: datetime | None = Field(
+        default=None, description="When the ban ends; null for a ban with no end."
+    )
+    reason: Annotated[StoredText, Field(min_length=1, max_length=200)]
+
+
+class SignupSettings(Contract):
+    """Whether Commander Duels is taking new players (v1.0.2)."""
+
+    open: bool = Field(description="A first Google sign-in creates an account while this is on.")
+    updated_at: datetime | None = None
+    updated_by: str | None = Field(default=None, description="The handle of who last set it.")
+
+
+class SignupChange(Contract):
+    open: bool
+    reason: Annotated[StoredText, Field(min_length=1, max_length=200)]
 
 
 class AccountDeletion(Contract):

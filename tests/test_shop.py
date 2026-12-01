@@ -835,6 +835,11 @@ def test_the_shop_lists_what_is_on_sale(client):
         "set_name": "Zendikar Rising",
         "name": "Zendikar Rising Draft Booster",
         "kind": "draft",
+        # The tab it sits on (v1.0.2); MTGJSON's own words come with the sealed catalogue,
+        # which these tests do not load.
+        "shelf": "pack",
+        "category": None,
+        "subtype": None,
         "released": "2020-09-25",
         "booster": "draft",
         "era": "collector",
@@ -846,7 +851,19 @@ def test_the_shop_lists_what_is_on_sale(client):
         "sale_price": None,
         # Pack supply (v0.8.9): Zendikar Rising's run is not known, so it never sells out.
         "sold_out": False,
+        "card_count": None,
+        "unplayable_count": 0,
+        "holds": [],
     }
+    # Every tab of the shop is counted, whichever one was read (v1.0.2).
+    assert [shelf["id"] for shelf in shop["shelves"]] == [
+        "pack",
+        "deck",
+        "box",
+        "bundle",
+        "special",
+    ]
+    assert shop["shelf"] == "pack"
     # The basic land packs' shelf first (v0.6.4), then the eras, newest first.
     assert [era["id"] for era in shop["eras"]][:3] == ["lands", "play", "collector"]
     assert shop["data"] == {

@@ -56,6 +56,7 @@ from api.schemas import (
     SysopLogin,
     SysopPasswordChange,
 )
+from api.signups import signups_open
 
 router = APIRouter(prefix="/api/v1")
 CHALLENGE_LIFETIME = timedelta(minutes=10)
@@ -268,10 +269,17 @@ def new_account(
 ) -> tuple[User, ExternalIdentity]:
     """A first sign-in's account. Two first sign-ins of one Google account can race; the one that
     finds the identity taken when it writes is asked to try again."""
-    policy = settings_of(request).signup_policy
+    # The site is open to everyone since v1.0.2; SysOp and administrators shut the door when
+    # the server cannot carry any more (api/signups.py).
+    if not signups_open(db, settings_of(request)):
+        raise ApiError(
+            403,
+            "signups_closed",
+            "Commander Duels is not taking new players just now. Try again later.",
+        )
     user = User(
         display_name=(str(claims.get("name") or claims.get("given_name") or "Player"))[:64],
-        status="active" if policy == "open" else "pending",
+        status="active",
         created_at=now,
     )
     db.add(user)

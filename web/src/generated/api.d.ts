@@ -615,6 +615,32 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/signups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Signup Settings
+         * @description Whether Commander Duels is taking new players (v1.0.2).
+         */
+        get: operations["signup_settings_api_v1_admin_signups_get"];
+        /**
+         * Change Signups
+         * @description Opens or closes the doors (v1.0.2, the owner's request): one switch, for when the server
+         *     cannot carry any more. Closing turns away a first sign-in; everyone who already has an
+         *     account signs in as before. Audited.
+         */
+        put: operations["change_signups_api_v1_admin_signups_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/sleeves/{sleeve_id}/remove": {
         parameters: {
             query?: never;
@@ -669,6 +695,31 @@ export interface paths {
         get: operations["list_users_api_v1_admin_users_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/users/{user_id}/ban": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ban User
+         * @description Bars an account (v1.0.2, the owner's request): for a time, or for good. Its sessions end
+         *     at once, its live auctions end with their cards back and every bid returned, and its seat in
+         *     a running game concedes. What it owns — its library, its decks, its tokens — is untouched,
+         *     so a ban that ends gives the account back as it was.
+         *
+         *     SysOp and administrators only. A ban with an end lifts itself when that moment passes.
+         */
+        post: operations["ban_user_api_v1_admin_users__user_id__ban_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -882,6 +933,26 @@ export interface paths {
          *     audited (PROG03). A retry with the same key grants once.
          */
         post: operations["give_tokens_api_v1_admin_users__user_id__tokens_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/users/{user_id}/unban": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Unban User
+         * @description Lifts a ban before its end (v1.0.2). The account is active again, as it was.
+         */
+        post: operations["unban_user_api_v1_admin_users__user_id__unban_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4695,14 +4766,24 @@ export interface components {
             art: components["schemas"]["PackArt"] | null;
             /**
              * Booster
-             * @description MTGJSON's booster name.
+             * @description MTGJSON's booster name; null for a product that is not one pack.
              */
-            booster: string;
+            booster: string | null;
             /**
              * Calculated Price
              * @description What the product would cost if it were worked out again now: its market value, or else its reference value, at the site's rate. Null with neither.
              */
             calculated_price: number | null;
+            /**
+             * Card Count
+             * @description Cards in the product, where MTGJSON says (v1.0.2).
+             */
+            card_count?: number | null;
+            /**
+             * Category
+             * @description MTGJSON's own word for what the product is (v1.0.2).
+             */
+            category?: string | null;
             /** Changed At */
             changed_at: string | null;
             /** Checked At */
@@ -4720,15 +4801,20 @@ export interface components {
              */
             era: "lands" | "play" | "collector" | "frame15" | "mythic" | "modern" | "oldborder" | "first";
             /**
+             * Holds
+             * @description What buying it puts in your inventory (v1.0.2): so many of each product inside a box, a bundle or a set of decks. Empty for anything you open yourself.
+             */
+            holds?: components["schemas"]["HeldProduct"][];
+            /**
              * Id
              * Format: uuid
              */
             id: string;
             /**
              * Kind
-             * @enum {string}
+             * @description The kind of booster, for a product that is one pack; null for a deck, a box, a bundle or a drop (v1.0.2), whose `category` and `subtype` say what it is.
              */
-            kind: "booster" | "draft" | "set" | "collector" | "play" | "jumpstart" | "theme" | "six" | "starter" | "tournament" | "special" | "lands";
+            kind: ("booster" | "draft" | "set" | "collector" | "play" | "jumpstart" | "theme" | "six" | "starter" | "tournament" | "special" | "lands") | null;
             /** Mtgjson Version */
             mtgjson_version: string | null;
             /** Name */
@@ -4797,16 +4883,33 @@ export interface components {
             /** Set Name */
             set_name: string;
             /**
+             * Shelf
+             * @description Which tab of the shop it sits on (v1.0.2): pack, deck, box, bundle or special.
+             * @enum {string}
+             */
+            shelf: "pack" | "deck" | "box" | "bundle" | "special";
+            /**
              * Sold Out
              * @description Its set's print run cannot fill one more (v0.8.9, api/pack_supply.py): neither sold nor given.
              * @default false
              */
             sold_out: boolean;
             /**
+             * Subtype
+             * @description MTGJSON's narrower word for it (v1.0.2).
+             */
+            subtype?: string | null;
+            /**
              * Symbol
              * @description The set's symbol, an SVG file on this site under /sets/; null: none.
              */
             symbol: string | null;
+            /**
+             * Unplayable Count
+             * @description How many of a fixed product's cards the engine cannot play yet (v1.0.2). The cards are still yours; a deck of them cannot start a game until it is 0.
+             * @default 0
+             */
+            unplayable_count: number;
             /** Unresolved */
             unresolved: components["schemas"]["UnresolvedCard"][];
             /** Unresolved Count */
@@ -4825,6 +4928,16 @@ export interface components {
         AdminUser: {
             /** Alliance */
             alliance?: string | null;
+            /**
+             * Ban Reason
+             * @description Why the account was banned (v1.0.2); staff see it.
+             */
+            ban_reason?: string | null;
+            /**
+             * Banned Until
+             * @description When a ban ends (v1.0.2); null for a ban with no end, and for an account that is not banned.
+             */
+            banned_until?: string | null;
             /**
              * Created At
              * Format: date-time
@@ -4860,7 +4973,7 @@ export interface components {
              * Status
              * @enum {string}
              */
-            status: "active" | "pending" | "denied" | "disabled" | "deleted";
+            status: "active" | "pending" | "denied" | "disabled" | "banned" | "deleted";
             /**
              * Tier
              * @default bronze
@@ -5129,10 +5242,11 @@ export interface components {
             /** Google Client Id */
             google_client_id: string | null;
             /**
-             * Signup Policy
-             * @enum {string}
+             * Signups Open
+             * @description Whether a first Google sign-in creates an account (v1.0.2). The sign-in page says so when it does not. Approval is gone: an account is active at once.
+             * @default true
              */
-            signup_policy: "open" | "approval";
+            signups_open: boolean;
         };
         /**
          * Award
@@ -5148,6 +5262,20 @@ export interface components {
              * @description What it paid.
              */
             tokens: number;
+        };
+        /**
+         * BanRequest
+         * @description Barring an account (v1.0.2). With no `until` the ban has no end; with one it lifts
+         *     itself when that moment passes, and nothing has to run for the account to come back.
+         */
+        BanRequest: {
+            /** Reason */
+            reason: string;
+            /**
+             * Until
+             * @description When the ban ends; null for a ban with no end.
+             */
+            until?: string | null;
         };
         /** BidRequest */
         BidRequest: {
@@ -5247,7 +5375,7 @@ export interface components {
             protocol_version: 1;
             /**
              * Version
-             * @default 1.0.1
+             * @default 1.0.2
              */
             version: string;
         };
@@ -7608,9 +7736,24 @@ export interface components {
             status: "ok";
             /**
              * Version
-             * @default 1.0.1
+             * @default 1.0.2
              */
             version: string;
+        };
+        /**
+         * HeldProduct
+         * @description One of the products a box, a bundle or a set of decks puts in the buyer's inventory.
+         */
+        HeldProduct: {
+            /** Count */
+            count: number;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
         };
         /** HistoryEntry */
         HistoryEntry: {
@@ -8235,6 +8378,16 @@ export interface components {
              */
             avatar: "sigil" | "sun" | "moon" | "flame" | "wave" | "leaf" | "crown" | "tower";
             /**
+             * Ban Reason
+             * @description Why the account was banned (v1.0.2), as staff wrote it.
+             */
+            ban_reason?: string | null;
+            /**
+             * Banned Until
+             * @description When a ban ends (v1.0.2); null for a ban with no end, and when not banned.
+             */
+            banned_until?: string | null;
+            /**
              * Csrf Token
              * @description Send as X-CSRF-Token on every state-changing request.
              */
@@ -8273,7 +8426,7 @@ export interface components {
              * Status
              * @enum {string}
              */
-            status: "active" | "pending" | "denied";
+            status: "active" | "pending" | "denied" | "banned";
             tutorial: components["schemas"]["Tutorial"];
         };
         /** MessageCreate */
@@ -9365,14 +9518,29 @@ export interface components {
             art: components["schemas"]["PackArt"] | null;
             /**
              * Booster
-             * @description MTGJSON's booster name.
+             * @description MTGJSON's booster name; null for a product that is not one pack.
              */
-            booster: string;
+            booster: string | null;
+            /**
+             * Card Count
+             * @description Cards in the product, where MTGJSON says (v1.0.2).
+             */
+            card_count?: number | null;
+            /**
+             * Category
+             * @description MTGJSON's own word for what the product is (v1.0.2).
+             */
+            category?: string | null;
             /**
              * Era
              * @enum {string}
              */
             era: "lands" | "play" | "collector" | "frame15" | "mythic" | "modern" | "oldborder" | "first";
+            /**
+             * Holds
+             * @description What buying it puts in your inventory (v1.0.2): so many of each product inside a box, a bundle or a set of decks. Empty for anything you open yourself.
+             */
+            holds?: components["schemas"]["HeldProduct"][];
             /**
              * Id
              * Format: uuid
@@ -9380,9 +9548,9 @@ export interface components {
             id: string;
             /**
              * Kind
-             * @enum {string}
+             * @description The kind of booster, for a product that is one pack; null for a deck, a box, a bundle or a drop (v1.0.2), whose `category` and `subtype` say what it is.
              */
-            kind: "booster" | "draft" | "set" | "collector" | "play" | "jumpstart" | "theme" | "six" | "starter" | "tournament" | "special" | "lands";
+            kind: ("booster" | "draft" | "set" | "collector" | "play" | "jumpstart" | "theme" | "six" | "starter" | "tournament" | "special" | "lands") | null;
             /** Name */
             name: string;
             /**
@@ -9413,16 +9581,33 @@ export interface components {
             /** Set Name */
             set_name: string;
             /**
+             * Shelf
+             * @description Which tab of the shop it sits on (v1.0.2): pack, deck, box, bundle or special.
+             * @enum {string}
+             */
+            shelf: "pack" | "deck" | "box" | "bundle" | "special";
+            /**
              * Sold Out
              * @description Its set's print run cannot fill one more (v0.8.9, api/pack_supply.py): neither sold nor given.
              * @default false
              */
             sold_out: boolean;
             /**
+             * Subtype
+             * @description MTGJSON's narrower word for it (v1.0.2).
+             */
+            subtype?: string | null;
+            /**
              * Symbol
              * @description The set's symbol, an SVG file on this site under /sets/; null: none.
              */
             symbol: string | null;
+            /**
+             * Unplayable Count
+             * @description How many of a fixed product's cards the engine cannot play yet (v1.0.2). The cards are still yours; a deck of them cannot start a game until it is 0.
+             * @default 0
+             */
+            unplayable_count: number;
         };
         /** ProductRef */
         ProductRef: {
@@ -9430,9 +9615,14 @@ export interface components {
             art: components["schemas"]["PackArt"] | null;
             /**
              * Booster
-             * @description MTGJSON's booster name.
+             * @description MTGJSON's booster name; null for a product that is not one pack.
              */
-            booster: string;
+            booster: string | null;
+            /**
+             * Category
+             * @description MTGJSON's own word for what the product is (v1.0.2).
+             */
+            category?: string | null;
             /**
              * Era
              * @enum {string}
@@ -9445,9 +9635,9 @@ export interface components {
             id: string;
             /**
              * Kind
-             * @enum {string}
+             * @description The kind of booster, for a product that is one pack; null for a deck, a box, a bundle or a drop (v1.0.2), whose `category` and `subtype` say what it is.
              */
-            kind: "booster" | "draft" | "set" | "collector" | "play" | "jumpstart" | "theme" | "six" | "starter" | "tournament" | "special" | "lands";
+            kind: ("booster" | "draft" | "set" | "collector" | "play" | "jumpstart" | "theme" | "six" | "starter" | "tournament" | "special" | "lands") | null;
             /** Name */
             name: string;
             /** Released */
@@ -9456,6 +9646,17 @@ export interface components {
             set_code: string;
             /** Set Name */
             set_name: string;
+            /**
+             * Shelf
+             * @description Which tab of the shop it sits on (v1.0.2): pack, deck, box, bundle or special.
+             * @enum {string}
+             */
+            shelf: "pack" | "deck" | "box" | "bundle" | "special";
+            /**
+             * Subtype
+             * @description MTGJSON's narrower word for it (v1.0.2).
+             */
+            subtype?: string | null;
             /**
              * Symbol
              * @description The set's symbol, an SVG file on this site under /sets/; null: none.
@@ -9612,10 +9813,25 @@ export interface components {
             /** Type Line */
             type_line: string;
         };
-        /** Purchase */
+        /**
+         * Purchase
+         * @description What one purchase did. A box, a bundle or a set of decks is opened out as it is bought
+         *     (v1.0.2): `holds` is what landed in the inventory, each product with how many.
+         */
         Purchase: {
             /** Balance */
             balance: number;
+            /**
+             * Holds
+             * @description What the purchase put in the inventory besides the pack itself (v1.0.2), a box and its case opened out. Empty for a pack, a deck or a drop.
+             */
+            holds?: components["schemas"]["HeldProduct"][];
+            /**
+             * Openable
+             * @description Whether `pack` is yours to open (v1.0.2). False for a box, a bundle or a set of decks, which keeps no pack of its own: what it held is in `holds`.
+             * @default true
+             */
+            openable: boolean;
             /**
              * Pack
              * Format: uuid
@@ -11177,6 +11393,21 @@ export interface components {
             /** Name */
             name: string;
         };
+        /**
+         * ShelfInfo
+         * @description One tab of Leng's shop (v1.0.2), and how many products are on it.
+         */
+        ShelfInfo: {
+            /** Count */
+            count: number;
+            /**
+             * Id
+             * @enum {string}
+             */
+            id: "pack" | "deck" | "box" | "bundle" | "special";
+            /** Name */
+            name: string;
+        };
         /** Shelves */
         Shelves: {
             /** Folders */
@@ -11238,11 +11469,23 @@ export interface components {
             inventory: components["schemas"]["InventoryItem"][];
             /**
              * Products
-             * @description The products on sale, newest first.
+             * @description The products on sale on the shelf asked for, newest first.
              */
             products: components["schemas"]["ProductInfo"][];
             /** @description This week's sale at Leng's counter (v0.4.3). */
             sale?: components["schemas"]["SaleInfo"] | null;
+            /**
+             * Shelf
+             * @description Which tab these products are on (v1.0.2).
+             * @default pack
+             * @enum {string}
+             */
+            shelf: "pack" | "deck" | "box" | "bundle" | "special";
+            /**
+             * Shelves
+             * @description Every tab of the shop and how many products are on sale on each (v1.0.2).
+             */
+            shelves?: components["schemas"]["ShelfInfo"][];
         };
         /**
          * Sideboard
@@ -11294,6 +11537,31 @@ export interface components {
             sideboard: number;
             /** Type Line */
             type_line: string;
+        };
+        /** SignupChange */
+        SignupChange: {
+            /** Open */
+            open: boolean;
+            /** Reason */
+            reason: string;
+        };
+        /**
+         * SignupSettings
+         * @description Whether Commander Duels is taking new players (v1.0.2).
+         */
+        SignupSettings: {
+            /**
+             * Open
+             * @description A first Google sign-in creates an account while this is on.
+             */
+            open: boolean;
+            /** Updated At */
+            updated_at?: string | null;
+            /**
+             * Updated By
+             * @description The handle of who last set it.
+             */
+            updated_by?: string | null;
         };
         /** Sleeve */
         Sleeve: {
@@ -11733,7 +12001,7 @@ export interface components {
              * Status
              * @enum {string}
              */
-            status: "active" | "denied" | "disabled";
+            status: "active" | "disabled";
         };
         /** Streak */
         Streak: {
@@ -16127,6 +16395,185 @@ export interface operations {
             };
         };
     };
+    signup_settings_api_v1_admin_signups_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignupSettings"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    change_signups_api_v1_admin_signups_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SignupChange"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignupSettings"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
     remove_sleeve_api_v1_admin_sleeves__sleeve_id__remove_post: {
         parameters: {
             query?: never;
@@ -16322,7 +16769,7 @@ export interface operations {
     list_users_api_v1_admin_users_get: {
         parameters: {
             query?: {
-                status?: ("active" | "pending" | "denied" | "disabled" | "deleted") | null;
+                status?: ("active" | "pending" | "denied" | "disabled" | "banned" | "deleted") | null;
                 q?: string | null;
                 limit?: number;
                 cursor?: string | null;
@@ -16340,6 +16787,104 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["UserPage"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    ban_user_api_v1_admin_users__user_id__ban_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BanRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminUser"];
                 };
             };
             /** @description Bad Request */
@@ -17646,6 +18191,104 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    unban_user_api_v1_admin_users__user_id__unban_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AccountDeletion"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminUser"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
             /** @description Too Many Requests */
@@ -34140,7 +34783,10 @@ export interface operations {
     };
     shop_api_v1_shop_get: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Which tab of the shop to list (v1.0.2). Leng sells thousands of products; `shelves` always counts them all, and `products` holds this one's. */
+                shelf?: "pack" | "deck" | "box" | "bundle" | "special";
+            };
             header?: never;
             path?: never;
             cookie?: never;

@@ -314,26 +314,25 @@ def test_who_may_delete_and_what_a_deleted_account_refuses(client):
     assert root.get(f"{base}/tokens").status_code == 200
 
 
-def test_signing_in_again_after_deletion_makes_a_new_pending_account(
+def test_signing_in_again_after_deletion_makes_a_new_account(
     database: str, certs: test_identity.Certs
 ) -> None:
-    app = test_identity.build(database, certs, signup_policy="approval")
+    app = test_identity.build(database, certs)
     set_sysop_password(database, PASSWORD)
     with TestClient(app, base_url="https://testserver"):
         test_identity.start(app)
         ada = browser(app)
         first = sign_in(ada).json()
         root = sysop(app)
-        root.post(f"/api/v1/admin/users/{first['id']}/status", json={"status": "active"})
         assert ada.patch("/api/v1/me", json={"handle": "ada"}).status_code == 200
         deleted = root.post(f"/api/v1/admin/users/{first['id']}/delete", json={"reason": REASON})
         assert deleted.status_code == 200, deleted.text
         assert ada.get("/api/v1/me").status_code == 401
 
-        # The same Google account is a stranger now: a new request, waiting for approval, and
-        # the handle is free again.
+        # The same Google account is a stranger now: a new account, active at once since
+        # v1.0.2, and the handle is free again.
         again = sign_in(browser(app)).json()
-        assert again["id"] != first["id"] and again["status"] == "pending"
+        assert again["id"] != first["id"] and again["status"] == "active"
         assert (again["display_name"], again["email"]) == ("Ada", "ada@example.com")
         assert again["handle"] is None
         with Session(app.state.database) as db:

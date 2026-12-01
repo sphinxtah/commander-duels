@@ -37,6 +37,7 @@ export function product(fields: Partial<Product> = {}): Product {
     set_name: "Zendikar Rising",
     name: "Zendikar Rising Draft Booster",
     kind: "draft",
+    shelf: "pack",
     released: "2020-09-25",
     booster: "draft",
     era: "collector",
@@ -46,6 +47,9 @@ export function product(fields: Partial<Product> = {}): Product {
     price_basis: "rate",
     pack_size: 15,
     sold_out: false,
+    card_count: null,
+    unplayable_count: 0,
+    holds: [],
     ...fields,
   };
 }
@@ -57,6 +61,7 @@ export const znrRef: ProductRef = {
   set_name: "Zendikar Rising",
   name: "Zendikar Rising Draft Booster",
   kind: "draft",
+  shelf: "pack",
   released: "2020-09-25",
   booster: "draft",
   era: "collector",
@@ -99,6 +104,14 @@ export const products: Product[] = [
 export const shopView: ShopView = {
   balance: 1_000,
   products,
+  shelf: "pack",
+  shelves: [
+    { id: "pack", name: "Packs", count: products.length },
+    { id: "deck", name: "Decks", count: 0 },
+    { id: "box", name: "Boxes", count: 0 },
+    { id: "bundle", name: "Bundles", count: 0 },
+    { id: "special", name: "Specials", count: 0 },
+  ],
   eras,
   inventory: [
     {

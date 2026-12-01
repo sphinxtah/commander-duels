@@ -4,11 +4,78 @@ Since v0.4.0 players spend the tokens their wins earn on booster packs in Leng's
 
 ## Products
 
+- **The whole catalogue (v1.0.2).** Everything Magic has sold sealed is on the shelves: 4,661 products in 342 sets, on five shelves ([the whole catalogue](#the-whole-catalogue-v102)). The two lists below describe the 398 boosters the shop started from, which are the heart of it still.
 - **The list.** `content/pack-prices.json` lists 398 booster products in 185 sets, from Alpha to the current set ([how it was made](pack-prices.md)). Each is an MTGJSON set code and booster name, with the market value of one sealed pack in US dollars, its method and its source.
 - **Every booster type** MTGJSON describes is a product of its own: draft, set, collector, play and Jumpstart boosters, theme boosters, six-card boosters, starter decks, tournament packs and the special packs.
 - **Alpha and Beta are sold** (v0.6.1), their boosters and starter decks, at the top of the price list with Unlimited, Arabian Nights and Antiquities. From v0.4.0 they were kept for tournaments; on 2026-10-24 the owner put them on sale, and a tournament may still give them as prizes later. Their printings follow the real print runs ([print runs](#print-runs-v051)).
 - **Sets after the list.** The booster data job adds the expansions, core sets, Masters and draft sets that MTGJSON's set list shows released since the list's date (`as_of`), with their play, draft, set, collector, Jumpstart and plain boosters. Since v1.0.0 they come with no price, and are not sold until an administrator prices them or the price list names them ([prices](#prices)); before v1.0.0 they cost 500 tokens.
-- **The shop's page** groups the products on sale by era (Play Boosters, Set and Collector Boosters, the M15 frame, Mythic rares, the modern frame, the old border, the first years), with filters by year and booster type, a search by set name or code, and sorting by date or price.
+- **The shop's page** has a shelf each for packs, decks, boxes, bundles and specials (v1.0.2), and groups the products on sale by era (Play Boosters, Set and Collector Boosters, the M15 frame, Mythic rares, the modern frame, the old border, the first years), with filters by year and booster type, a search by set name or code, and sorting by date or price.
+
+
+## The whole catalogue (v1.0.2)
+
+The owner, 2026-12-01: "I bought the Picard Commander deck from a shop the other day, and it's a 100 card deck. It was really nice to have as an option to buy. I want to make sure Duels has the same likeness, so all released packs, including decks, should be in Leng's Shop" — and, asked how far to go, "Literally every single pack/box/drops/decks --- every one. And then make sure to use tabs in Leng's shop so it's not an overwhelming single list."
+
+Until v1.0.2 the shop sold what MTGJSON describes a **booster recipe** for: 398 products that draw cards at random. A fixed deck has no recipe — its list is the same in every copy — so no Commander deck, no starter deck printed after 1999, no booster box and no bundle was ever on the shelf. Now every physical English product MTGJSON lists as released is.
+
+### What is on the shelves
+
+`content/sealed-products.json` (3.7 MB, committed, `as_of` 2026-12-01) is the catalogue: **4,661 products in 342 sets**, each with its set, name, category and subtype, its release date, what is inside it and what one sealed copy is worth in US dollars. 4,199 are MTGJSON sealed products, each with its uuid; the other 462 are booster recipes MTGJSON describes without selling a product for, which the shop has always been free to sell as packs.
+
+| Shelf | In the catalogue | On the shelf | What it holds |
+| --- | ---: | ---: | --- |
+| Packs | 488 | 474 | A booster, a theme booster, a Jumpstart pack, a tournament pack: one pack you tear open |
+| Decks | 961 | 961 | Commander decks, planeswalker decks, starter and welcome decks, Challenger decks, Secret Lair drops with a fixed list |
+| Boxes | 1,039 | 1,034 | Booster boxes, cases, display boxes: a box of packs |
+| Bundles | 395 | 386 | Bundles and fat packs, gift editions, prerelease kits |
+| Specials | 1,778 | 1,362 | Everything else Magic has sold sealed: box sets, collectors' sets, land stations, convention and promo packs |
+
+All 398 products of the price list are in the catalogue, every one of them matched, so nothing the shop sold is left behind.
+
+444 of the 4,661 are **components**, not sold: a pack that exists only inside another product (the booster a box holds 36 of), or a product that hands nothing over. 4,217 are on the shelf; 99 of those wait for a price ([a product with no price is not sold](#prices)).
+
+The shelf a product lands on comes from MTGJSON's `category` and `subtype` (`scripts/sealed_products.py` `KINDS`), and a product the shop already sold keeps everything it had — its name, its market value, its price, its collation — and only gains its uuid, shelf, category and contents. 983 of the catalogue's rows are the shop's existing booster products, matched by set and booster code, then by set and name.
+
+### What a product gives
+
+A product either **draws** cards, **contains** other products, or both.
+
+- **Draws.** A booster draws from its collation, as it always has. A **fixed deck** draws from a collation too, built from MTGJSON's `data.decks`: one sheet per finish, each card weighted by the number of copies, and a single layout that takes the whole sheet. So a 100-card Commander deck is a pack with 100 slots that always gives the same 100 cards, and the whole machinery behind packs — card resolution, revisions, stand-ins, `data_status`, the opening at Leng's counter, "Packs you opened" — works on it unchanged.
+- **Contains.** A box, a case or a bundle lists the products inside it (`contents.sealed`, `contents.packs`). Buying one puts **its packs in the inventory**, not the box: a Zendikar Rising Draft Booster Box buys one receipt, 36 unopened draft boosters and a box topper, each of which opens on its own. Containers nest — a master case holds six boxes which hold 36 packs each — and are flattened at the purchase, to a depth of 6 and a safety limit of 1,000 items; the largest real product gives 432 packs (a booster box master case: six boxes of six boxes of twelve). A container that holds nothing the shop knows is refused (`409 nothing_inside`) and marked unresolved.
+- **Both.** A bundle gives its packs and its own cards (a promo, the spindown die's worth of lands) in one purchase: the packs land in the inventory and the bundle's own card list opens as a pack of its own.
+- The box's own row in the inventory is a **receipt**: it is recorded, it is in the history, and it is not shown among the packs to open, since it gives no cards itself.
+
+### What it is worth
+
+The catalogue carries a market value and says where it came from (`method`):
+
+| Method | Products | How |
+| --- | ---: | --- |
+| `market` | 2,624 | A TCGplayer market price for that sealed product, through [tcgcsv.com](https://tcgcsv.com), joined on MTGJSON's `tcgplayerProductId` |
+| `contents` | 915 | The sum of what is inside it, worked out recursively |
+| `cards` | 562 | The market value of the cards it grants, from the card prices the shop already has |
+| `comparable` | 182 | The same product in a sister set, where nothing else is to be had |
+| — | 378 | Nothing to work from: not sold until an administrator prices it |
+
+The price in tokens is then the one formula every other price uses: `ROUND(usd × 150)`, 150 tokens to the US dollar ([prices](#prices)), the owner's rule of 2026-12-01 ("the conversion is 150 tokens per 1 USD... Follow the same pricing for the new additions to Leng's Shop, including decks"). So the Star Trek Commander deck the owner bought ($52.11, Landing Party) is 7,817 tokens, Klingon Fury 4,598, and a Zendikar Rising Draft Booster Box ($173.16) is 25,974. No price is ever shown in dollars to a player.
+
+### Decks the engine cannot play whole
+
+A fixed deck is sold even when some of its cards are stand-ins the engine cannot play ([catalog](catalog.md#stand-ins-v062)), and says so: the shop's card shows "12 of 100 cards are stand-ins" and the product's page explains that casual games play them. That is the owner's decision of 2026-12-01 — sell them, marked — and the same rule packs have followed since v0.6.2: the card drawn is the card given.
+
+### The job
+
+`scripts/sealed_products.py` writes the catalogue, by hand and not on a schedule, as `scripts/pack_prices.py` writes the price list ([how it was made](pack-prices.md)):
+
+```
+python -I scripts/sealed_products.py --from .local/mtgjson
+```
+
+It reads AllSetFiles, AllPricesToday and the set list from MTGJSON and the TCGplayer groups from tcgcsv.com, keeps the physical English products of released sets (no `isOnlineOnly`, no `isForeignOnly`), maps each to a shelf, normalises its contents, prices it, and links what the shop already sells. The booster data job then brings the products up to the catalogue at each run, as it does the price list, under one digest of both files: a new product is added with its identity and its price, and an existing one keeps its own.
+
+### The shelves on the page
+
+The shop's page carries a tab for each shelf — **Packs · Decks · Boxes · Bundles · Specials**, with Starter decks after them — with the count of what is on each. `GET /api/v1/shop?shelf=decks` returns one shelf's products with the counts of all five; an unknown shelf is `422`. The filters (year, type, search, sort) are the ones the page always had, and reset as the shelf changes. A product's card shows what it holds ("36 × Zendikar Rising Draft Booster") and, for a deck, its size and how much of it the engine plays.
 
 ## The booster data
 
@@ -105,6 +172,7 @@ The owner's request on 2026-10-25: packs of basic lands in Leng's shop, part of 
 ## Buying and opening
 
 - **Buying** (PROG02, PROG03, SEC03). The price leaves the balance and an unopened pack joins the inventory in one transaction. The account's row is locked, so two purchases at once cannot spend the same tokens, and a balance never goes below zero. The ledger entry's key is `pack:<pack id>`. The browser sends a key of its own making with each purchase: a retried request finds the pack that key bought and buys nothing more.
+- **Buying a container (v1.0.2).** A box, case or bundle pays once and puts everything inside it in the inventory in the same transaction: its own row is a receipt that gives no cards, and each pack it holds is a pack of its own, tied to the purchase (`packs.grant_id`). What it holds is read from the catalogue's contents, flattened through nested products; a product holding nothing the shop knows is refused and nothing is charged.
 - **Opening** takes one pack from the inventory. In one transaction the server:
   - draws its contents from the product's current collation with the operating system's secure randomness: a layout by weight, then each slot from its sheet by weight. Nothing the browser sends reaches the draw;
   - records the opening: the collation revision, the layout, and each card's printing, finish and sheet, in the order the pack is revealed (commons first, the rarest last, foils after them);

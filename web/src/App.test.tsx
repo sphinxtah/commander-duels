@@ -119,7 +119,7 @@ const bootstrap: Bootstrap = {
       reason: "Requires catalog identities and construction validation.",
     },
   ],
-  auth: { google_client_id: "client", signup_policy: "open" },
+  auth: { google_client_id: "client", signups_open: true },
 };
 const formats: Format[] = [
   {
@@ -174,10 +174,10 @@ const alice: Me = {
     absolute_expires_at: "2026-11-18T10:00:00Z",
   },
 };
-// A new account in approval mode: no handle yet, and nothing it may do.
+// A suspended account (v1.0.2): signed in, and nothing it may do.
 const waiting: Me = {
   ...alice,
-  status: "pending",
+  status: "banned",
   onboarding: "handle",
   tutorial: { path: null, stage: "done", skipped: false },
   handle: null,
@@ -473,7 +473,7 @@ describe("the landing page", () => {
     // The button went with the sign-in: a screen reader hears where it led instead of nothing.
     expect(document.activeElement).toBe(
       screen.getByRole("heading", {
-        name: "Your request to join the Commander Duels beta is in.",
+        name: "Your account is suspended.",
       }),
     );
     fireEvent.click(screen.getByRole("button", { name: "Sign out" }));
@@ -568,8 +568,8 @@ describe("the landing page", () => {
 });
 
 describe("an account that is not active", () => {
-  it("waits for approval alone, asks again, and opens the app where it was once approved", async () => {
-    // Approved after the second look: Check again finds it, with its handle still to choose.
+  it("shows the suspension alone, asks again, and opens the app once it is lifted", async () => {
+    // Lifted at the second look: Check again finds it, with its handle still to choose.
     on(
       "GET /api/v1/me",
       () => reply(200, waiting),
@@ -580,7 +580,7 @@ describe("an account that is not active", () => {
     render(<App />);
     expect(
       await screen.findByRole("heading", {
-        name: "Your request to join the Commander Duels beta is in.",
+        name: "Your account is suspended.",
       }),
     ).toBeInTheDocument();
     expectLanding();
@@ -599,7 +599,7 @@ describe("an account that is not active", () => {
     await settle();
     expect(
       screen.getByRole("heading", {
-        name: "Your request to join the Commander Duels beta is in.",
+        name: "Your account is suspended.",
       }),
     ).toBeInTheDocument();
     expect(insideCalls()).toEqual([]);
@@ -636,7 +636,7 @@ describe("an account that is not active", () => {
       window.location.hash = route;
       const { unmount } = render(<App />);
       await screen.findByRole("heading", {
-        name: "Your request to join the Commander Duels beta is in.",
+        name: "Your account is suspended.",
       });
       await settle();
       expectLanding();
@@ -647,20 +647,20 @@ describe("an account that is not active", () => {
     expect(GameScreen).not.toHaveBeenCalled();
   });
 
-  it("tells a denied account so, and signing out leads back to the sign-in", async () => {
+  it("tells an account that is not active so, and signing out leads back to the sign-in", async () => {
     on("GET /api/v1/me", () => reply(200, { ...alice, status: "denied" }));
     on("POST /api/v1/auth/logout", () => reply(204));
     window.location.hash = "#play";
     render(<App />);
     expect(
       await screen.findByRole("heading", {
-        name: "Your request was not approved this time.",
+        name: "Your account is not active.",
       }),
     ).toBeInTheDocument();
     expect(
       screen.getByText(/^If you think this is a mistake/),
     ).toHaveTextContent(
-      "write to info@thesphinx.co. A request that is not approved is deleted 30 days after it was made.",
+      "If you think this is a mistake, write to info@thesphinx.co.",
     );
     expect(screen.queryByRole("button", { name: "Check again" })).toBeNull();
     expectLanding();
@@ -690,7 +690,7 @@ describe("an account that is not active", () => {
     check.focus();
     fireEvent.click(check);
     const heading = await screen.findByRole("heading", {
-      name: "Your request was not approved this time.",
+      name: "Your account is not active.",
     });
     // Check again went with the wait.
     expect(screen.queryByRole("button", { name: "Check again" })).toBeNull();

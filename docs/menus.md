@@ -12,7 +12,7 @@ Since v0.4.5 the app's menus and pages take the look of a title-screen front end
 
 ## The title screen
 
-Before an account is active, every address shows the title screen: the owner's mark in the middle of the window, haloed in light over the owner's banner, dimmed and blurred far behind it and drifting slowly, with embers rising. Below the mark is only what to do next: the Google sign-in, SysOp's entrance, or the account's wait for approval; then the links to About, Privacy and Terms ([identity](identity.md#before-the-app-the-landing-page-v030)).
+Before an account is active, every address shows the title screen: the owner's mark in the middle of the window, haloed in light over the owner's banner, dimmed and blurred far behind it and drifting slowly, with embers rising. Below the mark is only what to do next: the Google sign-in, SysOp's entrance, or, since v1.0.2, a suspended account's reason and when it lifts; then the links to About, Privacy and Terms ([identity](identity.md#before-the-app-the-landing-page-v030)). A line says so when new signups are closed.
 
 ## The top bar
 

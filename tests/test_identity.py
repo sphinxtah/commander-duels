@@ -8,7 +8,7 @@ import json
 import time
 from collections.abc import Callable, Iterator
 from concurrent.futures import ThreadPoolExecutor
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from typing import Any
 from uuid import UUID
 
@@ -22,7 +22,7 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from google.auth import crypt
 from google.auth import jwt as google_jwt
-from sqlalchemy import func, select
+from sqlalchemy import create_engine, func, select
 from sqlalchemy.orm import Session
 from starlette.datastructures import Headers
 
@@ -181,7 +181,7 @@ def live_sessions(app: FastAPI) -> int:
 def test_google_sign_in_creates_one_account_with_a_private_session(app: FastAPI) -> None:
     client = browser(app)
     bootstrap = client.get("/api/v1/bootstrap").json()
-    assert bootstrap["auth"] == {"google_client_id": CLIENT_ID, "signup_policy": "open"}
+    assert bootstrap["auth"] == {"google_client_id": CLIENT_ID, "signups_open": True}
     assert bootstrap["capabilities"][0] == {
         "id": "authentication",
         "name": "Google sign-in",
@@ -436,108 +436,106 @@ def test_sessions_end_on_sign_out_expiry_and_revocation(
         assert status == (200 if day < 30 else 401), day
 
 
-def test_approval_mode_keeps_new_accounts_pending(database: str, certs: Certs) -> None:
-    app = build(database, certs, signup_policy="approval")
+def test_the_doors_are_open_and_staff_shut_them(database: str, certs: Certs) -> None:
+    """v1.0.2 (the owner, 2026-12-01): anyone joins without approval, and SysOp and
+    administrators close the doors when the server cannot carry any more. Closing turns away a
+    first sign-in only; an account that exists signs in as before."""
+    app = build(database, certs)
     set_sysop_password(database, PASSWORD)
     with TestClient(app, base_url="https://testserver"):
         start(app)
         client = browser(app)
         me = sign_in(client).json()
-        assert me["status"] == "pending" and me["roles"] == [] and me["permissions"] == []
-        assert client.patch("/api/v1/me", json={"handle": "Waiting"}).status_code == 200
-        refused = client.get("/api/v1/admin/users")
-        assert refused.status_code == 403 and refused.json()["code"] == "account_pending"
-
-        # An account whose email Google has not verified is shown as such to its approver.
-        unverified = sign_in(
-            browser(app), sub="4004", email="eve@example.com", email_verified=False
-        ).json()
+        # No queue and no approver: the account plays at once.
+        assert me["status"] == "active" and me["roles"] == ["player"]
+        assert client.patch("/api/v1/me", json={"handle": "Ada"}).status_code == 200
+        assert client.get("/api/v1/shop").status_code == 200
+        assert browser(app).get("/api/v1/bootstrap").json()["auth"]["signups_open"] is True
 
         root = sysop(app)
-        pending = root.get("/api/v1/admin/users", params={"status": "pending"}).json()["items"]
-        assert {user["id"]: (user["email"], user["email_verified"]) for user in pending} == {
-            me["id"]: ("ada@example.com", True),
-            unverified["id"]: ("eve@example.com", False),
-        }
-        assert [user["handle"] for user in pending if user["id"] == me["id"]] == ["Waiting"]
-        approved = root.post(
-            f"/api/v1/admin/users/{me['id']}/status", json={"status": "active"}
-        ).json()
-        assert approved["status"] == "active" and approved["roles"] == ["player"]
-        # The approved account's next request rotates its session identifier.
-        rotated = client.get("/api/v1/me")
-        assert rotated.json()["status"] == "active"
-        assert rotated.json()["session"]["id"] != me["session"]["id"]
-        assert "__Host-cd_session=" in rotated.headers["set-cookie"]
-        assert client.get("/api/v1/me").status_code == 200
+        assert root.get("/api/v1/admin/signups").json()["open"] is True
+        shut = root.put("/api/v1/admin/signups", json={"open": False, "reason": "Too busy"})
+        assert (shut.status_code, shut.json()["open"]) == (200, False)
+        assert shut.json()["updated_by"] == "sysop"
+        assert browser(app).get("/api/v1/bootstrap").json()["auth"]["signups_open"] is False
+        # A first sign-in is turned away, with words a newcomer can read.
+        refused = sign_in(browser(app), sub="9009")
+        assert refused.status_code == 403 and refused.json()["code"] == "signups_closed"
+        # The account that already exists is untouched.
+        assert client.get("/api/v1/me").json()["status"] == "active"
+        assert sign_in(browser(app)).json()["status"] == "active"
 
-        denied = sign_in(browser(app), sub="3003").json()
-        root.post(f"/api/v1/admin/users/{denied['id']}/status", json={"status": "denied"})
-        assert sign_in(browser(app), sub="3003").json()["status"] == "denied"
-        again = root.post(f"/api/v1/admin/users/{me['id']}/status", json={"status": "denied"})
-        assert again.json()["code"] == "invalid_transition"
+        opened = root.put("/api/v1/admin/signups", json={"open": True, "reason": "Room again"})
+        assert opened.json()["open"] is True
+        assert sign_in(browser(app), sub="9009").json()["status"] == "active"
+        with Session(create_engine(database)) as db:
+            actions = set(db.scalars(select(AuditEvent.action)))
+        assert "admin.signups_changed" in actions
 
 
-@pytest.mark.real_roles
-def test_moderators_and_administrators_approve_new_accounts(database: str, certs: Certs) -> None:
-    """v0.9.4 (the owner, 2026-11-10): any administrator, and any moderator too, approves or
-    denies a new account, seeing its email to do so. A moderator does nothing more to an account:
-    no disabling or restoring, and no email of an account that is not waiting."""
-    app = build(database, certs, signup_policy="approval")
+def test_an_account_is_suspended_for_a_time_or_for_good(
+    database: str, certs: Certs, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """v1.0.2 (the owner, 2026-12-01): SysOp and administrators bar an account. It is signed out
+    everywhere and shut out of the site; what it owns is untouched. A suspension with an end
+    lifts itself when that moment passes, with nothing to run."""
+    clock = Clock(monkeypatch)
+    app = build(database, certs)
     set_sysop_password(database, PASSWORD)
     with TestClient(app, base_url="https://testserver"):
         start(app)
+        client = browser(app)
+        me = sign_in(client).json()
+        assert client.get("/api/v1/shop").status_code == 200
         root = sysop(app)
-        staff: dict[str, TestClient] = {}
-        for sub, role in (("5005", "moderator"), ("6006", "administrator")):
-            client = browser(app)
-            account = sign_in(client, sub=sub, email=f"{role}@example.com").json()
-            root.post(f"/api/v1/admin/users/{account['id']}/status", json={"status": "active"})
-            assert root.put(f"/api/v1/admin/users/{account['id']}/roles/{role}").status_code == 200
-            assert "admin.users.approve" in client.get("/api/v1/me").json()["permissions"]
-            staff[role] = client
-        moderator, administrator = staff["moderator"], staff["administrator"]
 
-        waiting = [
-            sign_in(browser(app), sub=sub, email=f"new{sub}@example.com").json()
-            for sub in ("7001", "7002", "7003")
-        ]
-        assert moderator.get("/api/v1/admin/counts").json()["pending_accounts"] == 3
-        listed = moderator.get("/api/v1/admin/users", params={"status": "pending"}).json()["items"]
-        assert {user["id"]: user["email"] for user in listed} == {
-            account["id"]: f"new{sub}@example.com"
-            for account, sub in zip(waiting, ("7001", "7002", "7003"), strict=True)
-        }
-        first = moderator.post(
-            f"/api/v1/admin/users/{waiting[0]['id']}/status", json={"status": "active"}
+        banned = root.post(
+            f"/api/v1/admin/users/{me['id']}/ban",
+            json={"until": None, "reason": "Abusing the chat"},
         )
-        assert first.status_code == 200 and first.json()["status"] == "active"
-        # Approved, the account is no longer the moderator's to see the email of.
-        assert first.json()["email"] is None
-        denied = moderator.post(
-            f"/api/v1/admin/users/{waiting[1]['id']}/status", json={"status": "denied"}
-        )
-        assert denied.json()["status"] == "denied"
-        second = administrator.post(
-            f"/api/v1/admin/users/{waiting[2]['id']}/status", json={"status": "active"}
-        )
-        assert second.status_code == 200 and second.json()["status"] == "active"
+        assert banned.status_code == 200, banned.text
+        assert (banned.json()["status"], banned.json()["banned_until"]) == ("banned", None)
+        assert banned.json()["ban_reason"] == "Abusing the chat"
+        # Signed out everywhere, and shut out when it signs in again.
+        assert client.get("/api/v1/me").status_code == 401
+        again = sign_in(browser(app))
+        assert again.json()["status"] == "banned"
+        shut = browser(app)
+        sign_in(shut)
+        refused = shut.get("/api/v1/shop")
+        assert refused.status_code == 403 and refused.json()["code"] == "account_banned"
+        assert "Abusing the chat" in refused.json()["message"]
+        # Its own view says when it ends, so the page can say so.
+        assert shut.get("/api/v1/me").json()["ban_reason"] == "Abusing the chat"
 
-        # Anything but approving or denying stays the administrators'.
-        refused = moderator.post(
-            f"/api/v1/admin/users/{waiting[0]['id']}/status", json={"status": "disabled"}
+        lifted = root.post(f"/api/v1/admin/users/{me['id']}/unban", json={"reason": "Said sorry"})
+        assert lifted.json()["status"] == "active"
+        back = browser(app)
+        sign_in(back)
+        assert back.get("/api/v1/shop").status_code == 200
+
+        # A suspension with an end lifts itself: nothing runs, and the account is back.
+        until = (datetime.now(UTC) + timedelta(days=2)).isoformat()
+        timed = root.post(
+            f"/api/v1/admin/users/{me['id']}/ban", json={"until": until, "reason": "A rest"}
         )
-        assert refused.status_code == 403 and refused.json()["code"] == "forbidden"
-        disabled = administrator.post(
-            f"/api/v1/admin/users/{waiting[0]['id']}/status", json={"status": "disabled"}
+        assert timed.json()["banned_until"].startswith(until[:10])
+        later = browser(app)
+        sign_in(later)
+        assert later.get("/api/v1/shop").status_code == 403
+        clock.offset = timedelta(days=3)
+        try:
+            assert later.get("/api/v1/shop").status_code == 200
+        finally:
+            clock.offset = timedelta()
+        # A ban whose end has passed, and SysOp, cannot be banned at all.
+        assert (
+            root.post(
+                f"/api/v1/admin/users/{me['id']}/ban",
+                json={"until": "2020-01-01T00:00:00Z", "reason": "Too late"},
+            ).status_code
+            == 422
         )
-        assert disabled.json()["status"] == "disabled"
-        restore = moderator.post(
-            f"/api/v1/admin/users/{waiting[0]['id']}/status", json={"status": "active"}
-        )
-        assert restore.status_code == 403
-        everyone = moderator.get("/api/v1/admin/users").json()["items"]
-        assert all(user["email"] is None for user in everyone if user["status"] != "pending")
 
 
 def test_sysop_entrance_exists_only_on_its_network(app: FastAPI, database: str) -> None:

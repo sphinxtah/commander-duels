@@ -189,7 +189,7 @@ export type Band = {
 
 /** The booster type's band: its words from the product's own name where it can, else the type. */
 export function bandOf(product: PackProduct): Band {
-  let label = kindLabels[product.kind] ?? "Booster";
+  let label = (product.kind ? kindLabels[product.kind] : null) ?? "Booster";
   const name = product.name.trim();
   if (name.toLowerCase().startsWith(product.set_name.toLowerCase())) {
     const rest = name
@@ -199,15 +199,20 @@ export function bandOf(product: PackProduct): Band {
       .trim();
     if (rest) label = rest;
   }
-  let colours = [BAND[product.kind] ?? BAND.booster];
+  let colours = [(product.kind ? BAND[product.kind] : null) ?? BAND.booster];
   if (product.kind === "lands") {
     // The basic land packs (v0.6.4): a stripe per colour they hold, named for what they hold.
-    const letter = product.booster.slice("basic-lands-".length).toUpperCase();
+    const letter = (product.booster ?? "")
+      .slice("basic-lands-".length)
+      .toUpperCase();
     const letters = MANA[letter] ? letter : "WUBRG";
     colours = [...letters].map((one) => MANA[one]);
-    label = letters.length === 1 ? `40 ${product.name.replace(/ Pack$/, "")}s` : "200 Basic Lands";
+    label =
+      letters.length === 1
+        ? `40 ${product.name.replace(/ Pack$/, "")}s`
+        : "200 Basic Lands";
   }
-  if (product.booster.startsWith("theme-")) {
+  if (product.booster?.startsWith("theme-")) {
     const word = product.booster.slice("theme-".length);
     const letters = COLOUR_WORDS[word];
     if (letters) {

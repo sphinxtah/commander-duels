@@ -479,11 +479,29 @@ def require_principal(request: Request, principal: OptionalPrincipal) -> Princip
 SignedIn = Annotated[Principal, Depends(require_principal)]
 
 
+def ban_holds(user: User, now: datetime | None = None) -> bool:
+    """Whether a ban still shuts this account out (v1.0.2). A ban with an end lifts itself once
+    it passes: nothing has to run for the account to come back."""
+    if user.status != "banned":
+        return False
+    return user.banned_until is None or user.banned_until > (now or utcnow())
+
+
+def ban_words(user: User) -> str:
+    until = user.banned_until
+    when = f" until {until.date().isoformat()}" if until is not None else ""
+    because = f" ({user.ban_reason})" if user.ban_reason else ""
+    return f"Your account is suspended{when}.{because}"
+
+
 def require_active(principal: SignedIn) -> Principal:
-    if principal.user.status == "pending":
-        raise ApiError(403, "account_pending", "Your account is waiting for approval.")
-    if principal.user.status != "active":
-        raise ApiError(403, "account_denied", "Your account was not approved.")
+    user = principal.user
+    if ban_holds(user):
+        raise ApiError(403, "account_banned", ban_words(user))
+    # pending and denied are from before v1.0.2, when a new account waited for approval; the
+    # upgrade let everyone in, and none are made now.
+    if user.status not in ("active", "banned"):
+        raise ApiError(403, "account_disabled", "Your account is not active.")
     return principal
 
 
@@ -545,6 +563,8 @@ def me_of(db: Session, principal: Principal) -> Me:
             stage=user.tutorial,  # type: ignore[arg-type]
             skipped=user.tutorial_skipped,
         ),
+        banned_until=user.banned_until if ban_holds(user) else None,
+        ban_reason=user.ban_reason if ban_holds(user) else None,
         email=None if user.kind == "sysop" else email_of(db, user),
         roles=cast(list[Role], principal.roles),
         permissions=cast(list[Permission], sorted(principal.permissions)),

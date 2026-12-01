@@ -43,6 +43,7 @@ from api.models import (
     BoosterCollation,
     BoosterSource,
     BoosterSyncRun,
+    CardConcept,
     CardPrinting,
     CatalogRevision,
     ScheduledJob,
@@ -108,6 +109,19 @@ class CardRef:
     finishes: tuple[str, ...]
 
 
+@dataclass(frozen=True)
+class DeckList:
+    """A fixed list a set file names (v1.0.2): what a Commander deck, a theme deck, a welcome
+    deck or a Secret Lair drop holds, and the sets its cards are printed in."""
+
+    entries: tuple[tuple[str, int, str], ...]
+    sources: tuple[str, ...]
+
+    @property
+    def size(self) -> int:
+        return sum(count for _, count, _ in self.entries)
+
+
 @dataclass
 class SetFile:
     code: str
@@ -118,6 +132,7 @@ class SetFile:
     sha256: str
     boosters: dict[str, Any]
     cards: dict[str, CardRef]
+    decks: dict[str, DeckList]
 
 
 def malformed(code: str, reason: str) -> SyncError:
@@ -166,6 +181,28 @@ def read_set(code: str, path: Path) -> SetFile:
                 colors="".join(color for color in COLOR_ORDER if color in colors),
                 finishes=tuple(str(finish) for finish in finishes),
             )
+    decks: dict[str, DeckList] = {}
+    for deck in listing(data.get("decks")):
+        if not isinstance(deck, dict) or not isinstance(deck.get("name"), str):
+            continue
+        entries: list[tuple[str, int, str]] = []
+        for zone in ("commander", "mainBoard", "sideBoard"):
+            for row in listing(deck.get(zone)):
+                if not isinstance(row, dict) or not isinstance(row.get("uuid"), str):
+                    continue
+                count = row.get("count")
+                finish = (
+                    "etched"
+                    if row.get("isEtched")
+                    else ("foil" if row.get("isFoil") else "nonfoil")
+                )
+                entries.append(
+                    (row["uuid"], count if isinstance(count, int) and count > 0 else 1, finish)
+                )
+        sources = tuple(
+            str(source).upper() for source in listing(deck.get("sourceSetCodes")) if source
+        )
+        decks[deck["name"]] = DeckList(tuple(entries), sources or (code,))
     return SetFile(
         code=code,
         name=str(data.get("name", code)),
@@ -175,6 +212,7 @@ def read_set(code: str, path: Path) -> SetFile:
         sha256=sha256_of(path),
         boosters=boosters,
         cards=cards,
+        decks=decks,
     )
 
 
@@ -293,7 +331,10 @@ def fetch(
 class ProductKey:
     id: UUID
     set_code: str
-    booster: str
+    booster: str | None
+    # What is inside a product that is not a single booster pack (v1.0.2), as
+    # content/sealed-products.json normalises it.
+    contents: dict[str, Any] = field(default_factory=dict)
 
 
 @dataclass
@@ -305,6 +346,8 @@ class Result:
     source_sha256: str = ""
     unresolved: list[dict[str, object]] = field(default_factory=list)
     unresolved_count: int = 0
+    # How many of a fixed product's cards the engine cannot play yet (v1.0.2).
+    unplayable: int = 0
 
 
 def finish_of(foil: bool, sheet: str, finishes: tuple[str, ...]) -> str:
@@ -389,6 +432,83 @@ def build(
     return Collation(tuple(layouts), sheets), [], 0
 
 
+def fixed_collation(
+    refs: Iterable[tuple[str, int, str]],
+    cards: dict[str, CardRef],
+    printings: dict[str, UUID],
+) -> tuple[Collation | None, list[dict[str, object]], int]:
+    """A fixed product's collation (v1.0.2): one sheet a finish, each card weighted by how many
+    copies the product holds, and one layout that takes every one of them. Drawing it gives the
+    product exactly as it was sealed (api/collation.py, `draw_sheet` on a fixed sheet).
+
+    As for a booster, a card the catalog cannot resolve leaves the product unsold until it can
+    be: half a deck is not the deck."""
+    weights: dict[tuple[str, UUID, str], int] = {}
+    colors: dict[tuple[str, UUID, str], str] = {}
+    unresolved: list[dict[str, object]] = []
+    count = 0
+    for uuid, copies, finish in refs:
+        ref = cards.get(uuid)
+        printing = printings.get(ref.scryfall_id) if ref and ref.scryfall_id else None
+        if ref is None or printing is None:
+            count += copies
+            if len(unresolved) < UNRESOLVED_KEPT:
+                unresolved.append(
+                    {
+                        "sheet": finish,
+                        "name": ref.name if ref else None,
+                        "scryfall_id": ref.scryfall_id if ref else None,
+                        "mtgjson_uuid": uuid,
+                    }
+                )
+            continue
+        # A printing sold in one finish only is given in that finish, whatever the list says.
+        given = finish if finish in ref.finishes else (ref.finishes[0] if ref.finishes else finish)
+        key = (given, printing, given)
+        weights[key] = weights.get(key, 0) + copies
+        colors[key] = ref.colors
+    if count or not weights:
+        return None, unresolved, count
+    sheets: dict[str, Sheet] = {}
+    slots: list[tuple[str, int]] = []
+    for name in sorted({key[0] for key in weights}):
+        entries = tuple(
+            SheetCard(printing, weight, colors[key], finish)
+            for key, weight in sorted(weights.items(), key=lambda item: str(item[0][1]))
+            if (printing := key[1]) is not None and (finish := key[2]) and key[0] == name
+        )
+        sheets[name] = Sheet(
+            foil=name != "nonfoil",
+            fixed=True,
+            balance_colors=False,
+            allow_duplicates=True,
+            cards=entries,
+        )
+        slots.append((name, sum(card.weight for card in entries)))
+    return Collation((Layout(tuple(slots), 1),), sheets), [], 0
+
+
+def uncertified(session: Session, printings: Iterable[UUID]) -> int:
+    """How many of these printings the engine cannot play: their card's catalog status is not
+    certified, which is what a deck is validated against (api/validation.py)."""
+    wanted = sorted(set(printings))
+    if not wanted:
+        return 0
+    found = 0
+    for start in range(0, len(wanted), RESOLVE_BATCH):
+        batch = wanted[start : start + RESOLVE_BATCH]
+        found += (
+            session.scalar(
+                select(func.count())
+                .select_from(CardPrinting)
+                .join(CardConcept, CardConcept.id == CardPrinting.concept_id)
+                .where(CardPrinting.id.in_(batch), CardConcept.status != "certified")
+            )
+            or 0
+        )
+    return found
+
+
 def resolve(session: Session, scryfall_ids: Iterable[str]) -> dict[str, UUID]:
     """Catalog printings by Scryfall ID."""
     wanted = sorted({value for value in scryfall_ids if value})
@@ -421,6 +541,7 @@ class Collector:
     ) -> None:
         self.engine, self.open_set, self.check = engine, open_set, check
         self.cards: dict[str, dict[str, CardRef] | None] = {}
+        self.decks: dict[str, dict[str, DeckList]] = {}
         self.digests: dict[str, str] = {}
         self.versions: dict[str, str] = {}
         # Sets whose own products are still to come, and those of them read early as a source.
@@ -434,6 +555,7 @@ class Collector:
             return None
         found = self.open_set(code)
         self.cards[code] = found.cards if found else None
+        self.decks[code] = found.decks if found else {}
         if found is not None:
             self.digests[code] = found.sha256
             self.versions[code] = found.version
@@ -447,6 +569,11 @@ class Collector:
                 self.held[code] = found
         return self.cards[code]
 
+    def decks_of(self, code: str) -> dict[str, DeckList]:
+        """The fixed lists a set names, for a product that gives one (v1.0.2)."""
+        self.cards_of(code)
+        return self.decks.get(code) or {}
+
     def collect(self, products: list[ProductKey]) -> list[Result]:
         results: list[Result] = []
         by_set: dict[str, list[ProductKey]] = {}
@@ -457,12 +584,61 @@ class Collector:
             self.waiting.discard(code)
             found = self.set_file(code)
             for product in by_set[code]:
+                if product.booster is None:
+                    results.append(self.fixed(product, found))
+                    continue
                 booster = found.boosters.get(product.booster) if found else None
                 if found is None or not isinstance(booster, dict):
                     results.append(Result(product, "missing"))
                     continue
                 results.append(self.product(product, found, booster))
         return results
+
+    def fixed(self, product: ProductKey, found: SetFile | None) -> Result:
+        """A product that is not a single booster pack (v1.0.2). What it gives of its own — the
+        decks and the named printings inside it — becomes a fixed collation; a box or a bundle
+        that only holds other products needs none, and is ready as soon as it is known."""
+        inside = product.contents
+        refs: list[tuple[str, int, str]] = []
+        sources: list[str] = []
+        for ref in inside.get("decks") or []:
+            if not isinstance(ref, dict):
+                continue
+            code = str(ref.get("set") or "").upper()
+            lists = found.decks if found is not None and code == found.code else self.decks_of(code)
+            deck = lists.get(str(ref.get("name") or ""))
+            if deck is None:
+                return Result(product, "missing")
+            refs.extend(deck.entries)
+            sources.extend(deck.sources)
+        for ref in inside.get("cards") or []:
+            if isinstance(ref, dict) and ref.get("uuid"):
+                refs.append((str(ref["uuid"]), 1, str(ref.get("finish") or "nonfoil")))
+                sources.append(product.set_code)
+        if not refs:
+            holds = bool(inside.get("sealed") or inside.get("variable") or inside.get("packs"))
+            return Result(product, "ready" if holds else "missing")
+        cards: dict[str, CardRef] = {}
+        for code in dict.fromkeys(sources):
+            cards.update(self.cards_of(code) or {})
+        wanted = {
+            ref.scryfall_id
+            for uuid, _, _ in refs
+            if (ref := cards.get(uuid)) is not None and ref.scryfall_id
+        }
+        with Session(self.engine) as session:
+            printings = resolve(session, wanted)
+            collation, unresolved, count = fixed_collation(refs, cards, printings)
+            unplayable = uncertified(session, collation.printings()) if collation is not None else 0
+        source = hashlib.sha256(
+            "".join(self.digests.get(code, "") for code in dict.fromkeys(sources)).encode()
+        ).hexdigest()
+        if collation is None:
+            return Result(product, "unresolved", unresolved=unresolved, unresolved_count=count)
+        version = next(
+            (self.versions[code] for code in dict.fromkeys(sources) if code in self.versions), ""
+        )
+        return Result(product, "ready", collation, version, source, unplayable=unplayable)
 
     def product(self, product: ProductKey, found: SetFile, booster: dict[str, Any]) -> Result:
         cards: dict[str, CardRef] = {}
@@ -500,16 +676,26 @@ def apply(
     with Session(engine) as session, session.begin():
         fence.hold(session)
         catalog = session.scalar(select(func.max(CatalogRevision.id)))
+        known = set(session.scalars(select(ShopProduct.product_uuid)))
         for result in results:
             product = session.get(ShopProduct, result.product.id)
             if product is None:
                 continue
-            counts[result.status] += 1
+            status = result.status
+            # A box or a bundle whose products the shop does not have gives nothing, so it is
+            # not ready however well its own cards resolved (v1.0.2).
+            inside = result.product.contents.get("sealed") or []
+            if status == "ready" and inside:
+                wanted = {str(row["uuid"]) for row in inside if isinstance(row, dict)}
+                if not wanted & known:
+                    status = "unresolved"
+            counts[status] += 1
             product.checked_at = now
             product.updated_at = now
-            product.data_status = result.status
+            product.data_status = status
             product.unresolved = result.unresolved
             product.unresolved_count = result.unresolved_count
+            product.unplayable_count = result.unplayable
             if result.collation is None:
                 continue
             digest = result.collation.digest()
@@ -551,12 +737,17 @@ def apply(
 def product_keys(engine: Engine) -> list[ProductKey]:
     with Session(engine) as session:
         return [
-            ProductKey(product.id, product.set_code, product.booster)
+            ProductKey(
+                product.id,
+                product.set_code,
+                product.booster,
+                product.contents if isinstance(product.contents, dict) else {},
+            )
             for product in session.scalars(
                 select(ShopProduct)
                 # Basic land packs (v0.6.4) are built from the catalog, not MTGJSON (api/lands.py).
                 .where(ShopProduct.origin != "lands")
-                .order_by(ShopProduct.set_code, ShopProduct.booster)
+                .order_by(ShopProduct.set_code, ShopProduct.name)
             )
         ]
 

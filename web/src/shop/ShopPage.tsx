@@ -20,9 +20,11 @@ import {
   byEra,
   filtered,
   kindLabels,
+  productKind,
   kindsOf,
   landsLine,
   noFilters,
+  type Shelf,
   priceToPay,
   purchaseKey,
   rarityLabels,
@@ -50,7 +52,9 @@ import styles from "./shop.module.css";
 // together: a Starter Deck or a Tournament Pack as a Legacy deck, one of the ten starter decks,
 // revealed as a pack is, as a Commander deck (DeckChoice).
 
-type Shelf = "packs" | "decks";
+/** A tab of the shop: one of the shelves the API counts (v1.0.2), or Leng's own ten starter
+ * decks, which are the game's and not MTGJSON's. */
+type Tab = Shelf | "starters";
 
 function day(value: string | null | undefined): string {
   if (!value) return "—";
@@ -74,6 +78,7 @@ export function starterOpening(
       set_name: deck.color_names,
       name: deck.title,
       kind: "starter",
+      shelf: "deck",
       released: null,
       booster: "starter-deck",
       era: "play",
@@ -154,7 +159,7 @@ export function ShopPage({
   onSetup: () => void;
 }) {
   const [view, setView] = useState<ShopView>();
-  const [shelf, setShelf] = useState<Shelf>("packs");
+  const [shelf, setShelf] = useState<Tab>("pack");
   const [history, setHistory] = useState<OpeningSummary[]>([]);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
@@ -172,9 +177,11 @@ export function ShopPage({
   // The purchase being confirmed keeps its key until it succeeds, so "Try again" buys once.
   const key = useRef("");
 
+  // Leng sells thousands of products since v1.0.2, so one tab is read at a time.
+  const asked: Shelf = shelf === "starters" ? "pack" : shelf;
   const load = useCallback(async () => {
     const [shop, opened] = await Promise.all([
-      client.GET("/api/v1/shop"),
+      client.GET("/api/v1/shop", { params: { query: { shelf: asked } } }),
       client.GET("/api/v1/shop/openings"),
     ]);
     if (shop.data) {
@@ -187,6 +194,10 @@ export function ShopPage({
   useEffect(() => {
     void load();
   }, [load, me.onboarding]);
+  // Moving to another tab reads its shelf; the filters start again, since they are its own.
+  useEffect(() => {
+    setFilters(noFilters);
+  }, [asked]);
   useEffect(() => {
     if (buying) dialog.current?.showModal?.();
   }, [buying]);
@@ -346,20 +357,34 @@ export function ShopPage({
       </p>
 
       <div className={styles.tabs} role="tablist" aria-label="Leng sells">
-        {(["packs", "decks"] as Shelf[]).map((item) => (
+        {(view?.shelves ?? []).map((item) => (
           <button
-            key={item}
+            key={item.id}
             role="tab"
             type="button"
-            aria-selected={shelf === item}
-            onClick={() => setShelf(item)}
+            aria-selected={shelf === item.id}
+            aria-label={item.name}
+            onClick={() => setShelf(item.id)}
           >
-            {item === "packs" ? "Packs" : "Starter decks"}
+            {item.name}{" "}
+            <small aria-hidden="true">
+              {item.count.toLocaleString("en-US")}
+            </small>
           </button>
         ))}
+        <button
+          role="tab"
+          type="button"
+          aria-selected={shelf === "starters"}
+          aria-label="Starter decks"
+          onClick={() => setShelf("starters")}
+        >
+          Starter decks{" "}
+          <small aria-hidden="true">{view?.decks?.length ?? 0}</small>
+        </button>
       </div>
 
-      {shelf === "decks" ? (
+      {shelf === "starters" ? (
         <DeckShelf
           decks={view?.decks ?? []}
           free={view?.free_decks ?? false}
@@ -399,7 +424,7 @@ export function ShopPage({
                     <div className={styles.itemText}>
                       <strong>{item.product.name}</strong>{" "}
                       <span>
-                        × {item.count} · {kindLabels[item.product.kind]}
+                        × {item.count} · {productKind(item.product)}
                       </span>
                     </div>
                     {item.openable ? (
@@ -531,11 +556,34 @@ export function ShopPage({
                             : `${product.set_name} · ${day(product.released)}`}
                         </p>
                         <p>
-                          {kindLabels[product.kind]}
+                          {productKind(product)}
                           {product.pack_size
                             ? ` · ${product.pack_size} cards`
                             : ""}
                         </p>
+                        {/* A box, a bundle or a case is opened out as it is bought (v1.0.2). */}
+                        {(product.holds?.length ?? 0) > 0 && (
+                          <p className={styles.note}>
+                            Holds{" "}
+                            {(product.holds ?? [])
+                              .map(
+                                (item) =>
+                                  `${item.count.toLocaleString("en-US")} × ${item.name}`,
+                              )
+                              .join(", ")}
+                            .
+                          </p>
+                        )}
+                        {/* A fixed deck whose cards the engine cannot all play yet (v1.0.2):
+                            the cards are still yours, and it cannot start a game. */}
+                        {product.unplayable_count > 0 && (
+                          <p className={styles.note} data-unplayable="true">
+                            {product.unplayable_count.toLocaleString("en-US")}{" "}
+                            {product.unplayable_count === 1 ? "card" : "cards"}{" "}
+                            the game cannot play yet. The cards are yours; the
+                            deck cannot start a game until they are supported.
+                          </p>
+                        )}
                         <div className={styles.price}>
                           {product.sale_price != null ? (
                             <span className={styles.salePrice}>

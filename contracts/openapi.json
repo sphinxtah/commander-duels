@@ -242,9 +242,16 @@
             "description": "The picture of its sealed pack; null: the browser draws one from its set (v0.4.3)."
           },
           "booster": {
-            "description": "MTGJSON's booster name.",
-            "title": "Booster",
-            "type": "string"
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "MTGJSON's booster name; null for a product that is not one pack.",
+            "title": "Booster"
           },
           "calculated_price": {
             "anyOf": [
@@ -257,6 +264,30 @@
             ],
             "description": "What the product would cost if it were worked out again now: its market value, or else its reference value, at the site's rate. Null with neither.",
             "title": "Calculated Price"
+          },
+          "card_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Cards in the product, where MTGJSON says (v1.0.2).",
+            "title": "Card Count"
+          },
+          "category": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "MTGJSON's own word for what the product is (v1.0.2).",
+            "title": "Category"
           },
           "changed_at": {
             "anyOf": [
@@ -317,28 +348,44 @@
             "title": "Era",
             "type": "string"
           },
+          "holds": {
+            "description": "What buying it puts in your inventory (v1.0.2): so many of each product inside a box, a bundle or a set of decks. Empty for anything you open yourself.",
+            "items": {
+              "$ref": "#/components/schemas/HeldProduct"
+            },
+            "title": "Holds",
+            "type": "array"
+          },
           "id": {
             "format": "uuid",
             "title": "Id",
             "type": "string"
           },
           "kind": {
-            "enum": [
-              "booster",
-              "draft",
-              "set",
-              "collector",
-              "play",
-              "jumpstart",
-              "theme",
-              "six",
-              "starter",
-              "tournament",
-              "special",
-              "lands"
+            "anyOf": [
+              {
+                "enum": [
+                  "booster",
+                  "draft",
+                  "set",
+                  "collector",
+                  "play",
+                  "jumpstart",
+                  "theme",
+                  "six",
+                  "starter",
+                  "tournament",
+                  "special",
+                  "lands"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
             ],
-            "title": "Kind",
-            "type": "string"
+            "description": "The kind of booster, for a product that is one pack; null for a deck, a box, a bundle or a drop (v1.0.2), whose `category` and `subtype` say what it is.",
+            "title": "Kind"
           },
           "mtgjson_version": {
             "anyOf": [
@@ -498,11 +545,35 @@
             "title": "Set Name",
             "type": "string"
           },
+          "shelf": {
+            "description": "Which tab of the shop it sits on (v1.0.2): pack, deck, box, bundle or special.",
+            "enum": [
+              "pack",
+              "deck",
+              "box",
+              "bundle",
+              "special"
+            ],
+            "title": "Shelf",
+            "type": "string"
+          },
           "sold_out": {
             "default": false,
             "description": "Its set's print run cannot fill one more (v0.8.9, api/pack_supply.py): neither sold nor given.",
             "title": "Sold Out",
             "type": "boolean"
+          },
+          "subtype": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "MTGJSON's narrower word for it (v1.0.2).",
+            "title": "Subtype"
           },
           "symbol": {
             "anyOf": [
@@ -515,6 +586,12 @@
             ],
             "description": "The set's symbol, an SVG file on this site under /sets/; null: none.",
             "title": "Symbol"
+          },
+          "unplayable_count": {
+            "default": 0,
+            "description": "How many of a fixed product's cards the engine cannot play yet (v1.0.2). The cards are still yours; a deck of them cannot start a game until it is 0.",
+            "title": "Unplayable Count",
+            "type": "integer"
           },
           "unresolved": {
             "items": {
@@ -568,6 +645,7 @@
           "set_name",
           "name",
           "kind",
+          "shelf",
           "released",
           "booster",
           "era",
@@ -613,6 +691,31 @@
               }
             ],
             "title": "Alliance"
+          },
+          "ban_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Why the account was banned (v1.0.2); staff see it.",
+            "title": "Ban Reason"
+          },
+          "banned_until": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "When a ban ends (v1.0.2); null for a ban with no end, and for an account that is not banned.",
+            "title": "Banned Until"
           },
           "created_at": {
             "format": "date-time",
@@ -700,6 +803,7 @@
               "pending",
               "denied",
               "disabled",
+              "banned",
               "deleted"
             ],
             "title": "Status",
@@ -1411,18 +1515,15 @@
             ],
             "title": "Google Client Id"
           },
-          "signup_policy": {
-            "enum": [
-              "open",
-              "approval"
-            ],
-            "title": "Signup Policy",
-            "type": "string"
+          "signups_open": {
+            "default": true,
+            "description": "Whether a first Google sign-in creates an account (v1.0.2). The sign-in page says so when it does not. Approval is gone: an account is active at once.",
+            "title": "Signups Open",
+            "type": "boolean"
           }
         },
         "required": [
-          "google_client_id",
-          "signup_policy"
+          "google_client_id"
         ],
         "title": "AuthConfig",
         "type": "object"
@@ -1451,6 +1552,36 @@
           "tokens"
         ],
         "title": "Award",
+        "type": "object"
+      },
+      "BanRequest": {
+        "additionalProperties": false,
+        "description": "Barring an account (v1.0.2). With no `until` the ban has no end; with one it lifts\nitself when that moment passes, and nothing has to run for the account to come back.",
+        "properties": {
+          "reason": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Reason",
+            "type": "string"
+          },
+          "until": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "When the ban ends; null for a ban with no end.",
+            "title": "Until"
+          }
+        },
+        "required": [
+          "reason"
+        ],
+        "title": "BanRequest",
         "type": "object"
       },
       "BidRequest": {
@@ -1674,7 +1805,7 @@
             "type": "integer"
           },
           "version": {
-            "default": "1.0.1",
+            "default": "1.0.2",
             "title": "Version",
             "type": "string"
           }
@@ -7301,12 +7432,38 @@
             "type": "string"
           },
           "version": {
-            "default": "1.0.1",
+            "default": "1.0.2",
             "title": "Version",
             "type": "string"
           }
         },
         "title": "Health",
+        "type": "object"
+      },
+      "HeldProduct": {
+        "additionalProperties": false,
+        "description": "One of the products a box, a bundle or a set of decks puts in the buyer's inventory.",
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "count"
+        ],
+        "title": "HeldProduct",
         "type": "object"
       },
       "HistoryEntry": {
@@ -8723,6 +8880,31 @@
             "title": "Avatar",
             "type": "string"
           },
+          "ban_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Why the account was banned (v1.0.2), as staff wrote it.",
+            "title": "Ban Reason"
+          },
+          "banned_until": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "When a ban ends (v1.0.2); null for a ban with no end, and when not banned.",
+            "title": "Banned Until"
+          },
           "csrf_token": {
             "description": "Send as X-CSRF-Token on every state-changing request.",
             "title": "Csrf Token",
@@ -8841,7 +9023,8 @@
             "enum": [
               "active",
               "pending",
-              "denied"
+              "denied",
+              "banned"
             ],
             "title": "Status",
             "type": "string"
@@ -11454,9 +11637,40 @@
             "description": "The picture of its sealed pack; null: the browser draws one from its set (v0.4.3)."
           },
           "booster": {
-            "description": "MTGJSON's booster name.",
-            "title": "Booster",
-            "type": "string"
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "MTGJSON's booster name; null for a product that is not one pack.",
+            "title": "Booster"
+          },
+          "card_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Cards in the product, where MTGJSON says (v1.0.2).",
+            "title": "Card Count"
+          },
+          "category": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "MTGJSON's own word for what the product is (v1.0.2).",
+            "title": "Category"
           },
           "era": {
             "enum": [
@@ -11472,28 +11686,44 @@
             "title": "Era",
             "type": "string"
           },
+          "holds": {
+            "description": "What buying it puts in your inventory (v1.0.2): so many of each product inside a box, a bundle or a set of decks. Empty for anything you open yourself.",
+            "items": {
+              "$ref": "#/components/schemas/HeldProduct"
+            },
+            "title": "Holds",
+            "type": "array"
+          },
           "id": {
             "format": "uuid",
             "title": "Id",
             "type": "string"
           },
           "kind": {
-            "enum": [
-              "booster",
-              "draft",
-              "set",
-              "collector",
-              "play",
-              "jumpstart",
-              "theme",
-              "six",
-              "starter",
-              "tournament",
-              "special",
-              "lands"
+            "anyOf": [
+              {
+                "enum": [
+                  "booster",
+                  "draft",
+                  "set",
+                  "collector",
+                  "play",
+                  "jumpstart",
+                  "theme",
+                  "six",
+                  "starter",
+                  "tournament",
+                  "special",
+                  "lands"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
             ],
-            "title": "Kind",
-            "type": "string"
+            "description": "The kind of booster, for a product that is one pack; null for a deck, a box, a bundle or a drop (v1.0.2), whose `category` and `subtype` say what it is.",
+            "title": "Kind"
           },
           "name": {
             "title": "Name",
@@ -11560,11 +11790,35 @@
             "title": "Set Name",
             "type": "string"
           },
+          "shelf": {
+            "description": "Which tab of the shop it sits on (v1.0.2): pack, deck, box, bundle or special.",
+            "enum": [
+              "pack",
+              "deck",
+              "box",
+              "bundle",
+              "special"
+            ],
+            "title": "Shelf",
+            "type": "string"
+          },
           "sold_out": {
             "default": false,
             "description": "Its set's print run cannot fill one more (v0.8.9, api/pack_supply.py): neither sold nor given.",
             "title": "Sold Out",
             "type": "boolean"
+          },
+          "subtype": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "MTGJSON's narrower word for it (v1.0.2).",
+            "title": "Subtype"
           },
           "symbol": {
             "anyOf": [
@@ -11577,6 +11831,12 @@
             ],
             "description": "The set's symbol, an SVG file on this site under /sets/; null: none.",
             "title": "Symbol"
+          },
+          "unplayable_count": {
+            "default": 0,
+            "description": "How many of a fixed product's cards the engine cannot play yet (v1.0.2). The cards are still yours; a deck of them cannot start a game until it is 0.",
+            "title": "Unplayable Count",
+            "type": "integer"
           }
         },
         "required": [
@@ -11585,6 +11845,7 @@
           "set_name",
           "name",
           "kind",
+          "shelf",
           "released",
           "booster",
           "era",
@@ -11612,9 +11873,28 @@
             "description": "The picture of its sealed pack; null: the browser draws one from its set (v0.4.3)."
           },
           "booster": {
-            "description": "MTGJSON's booster name.",
-            "title": "Booster",
-            "type": "string"
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "MTGJSON's booster name; null for a product that is not one pack.",
+            "title": "Booster"
+          },
+          "category": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "MTGJSON's own word for what the product is (v1.0.2).",
+            "title": "Category"
           },
           "era": {
             "enum": [
@@ -11636,22 +11916,30 @@
             "type": "string"
           },
           "kind": {
-            "enum": [
-              "booster",
-              "draft",
-              "set",
-              "collector",
-              "play",
-              "jumpstart",
-              "theme",
-              "six",
-              "starter",
-              "tournament",
-              "special",
-              "lands"
+            "anyOf": [
+              {
+                "enum": [
+                  "booster",
+                  "draft",
+                  "set",
+                  "collector",
+                  "play",
+                  "jumpstart",
+                  "theme",
+                  "six",
+                  "starter",
+                  "tournament",
+                  "special",
+                  "lands"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
             ],
-            "title": "Kind",
-            "type": "string"
+            "description": "The kind of booster, for a product that is one pack; null for a deck, a box, a bundle or a drop (v1.0.2), whose `category` and `subtype` say what it is.",
+            "title": "Kind"
           },
           "name": {
             "title": "Name",
@@ -11677,6 +11965,30 @@
             "title": "Set Name",
             "type": "string"
           },
+          "shelf": {
+            "description": "Which tab of the shop it sits on (v1.0.2): pack, deck, box, bundle or special.",
+            "enum": [
+              "pack",
+              "deck",
+              "box",
+              "bundle",
+              "special"
+            ],
+            "title": "Shelf",
+            "type": "string"
+          },
+          "subtype": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "MTGJSON's narrower word for it (v1.0.2).",
+            "title": "Subtype"
+          },
           "symbol": {
             "anyOf": [
               {
@@ -11696,6 +12008,7 @@
           "set_name",
           "name",
           "kind",
+          "shelf",
           "released",
           "booster",
           "era",
@@ -12081,10 +12394,25 @@
       },
       "Purchase": {
         "additionalProperties": false,
+        "description": "What one purchase did. A box, a bundle or a set of decks is opened out as it is bought\n(v1.0.2): `holds` is what landed in the inventory, each product with how many.",
         "properties": {
           "balance": {
             "title": "Balance",
             "type": "integer"
+          },
+          "holds": {
+            "description": "What the purchase put in the inventory besides the pack itself (v1.0.2), a box and its case opened out. Empty for a pack, a deck or a drop.",
+            "items": {
+              "$ref": "#/components/schemas/HeldProduct"
+            },
+            "title": "Holds",
+            "type": "array"
+          },
+          "openable": {
+            "default": true,
+            "description": "Whether `pack` is yours to open (v1.0.2). False for a box, a bundle or a set of decks, which keeps no pack of its own: what it held is in `holds`.",
+            "title": "Openable",
+            "type": "boolean"
           },
           "pack": {
             "format": "uuid",
@@ -15608,6 +15936,38 @@
         "title": "Shelf",
         "type": "object"
       },
+      "ShelfInfo": {
+        "additionalProperties": false,
+        "description": "One tab of Leng's shop (v1.0.2), and how many products are on it.",
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "id": {
+            "enum": [
+              "pack",
+              "deck",
+              "box",
+              "bundle",
+              "special"
+            ],
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "count"
+        ],
+        "title": "ShelfInfo",
+        "type": "object"
+      },
       "Shelves": {
         "additionalProperties": false,
         "properties": {
@@ -15786,7 +16146,7 @@
             "type": "array"
           },
           "products": {
-            "description": "The products on sale, newest first.",
+            "description": "The products on sale on the shelf asked for, newest first.",
             "items": {
               "$ref": "#/components/schemas/ProductInfo"
             },
@@ -15803,6 +16163,27 @@
               }
             ],
             "description": "This week's sale at Leng's counter (v0.4.3)."
+          },
+          "shelf": {
+            "default": "pack",
+            "description": "Which tab these products are on (v1.0.2).",
+            "enum": [
+              "pack",
+              "deck",
+              "box",
+              "bundle",
+              "special"
+            ],
+            "title": "Shelf",
+            "type": "string"
+          },
+          "shelves": {
+            "description": "Every tab of the shop and how many products are on sale on each (v1.0.2).",
+            "items": {
+              "$ref": "#/components/schemas/ShelfInfo"
+            },
+            "title": "Shelves",
+            "type": "array"
           }
         },
         "required": [
@@ -15923,6 +16304,67 @@
           "sideboard"
         ],
         "title": "SideboardCard",
+        "type": "object"
+      },
+      "SignupChange": {
+        "additionalProperties": false,
+        "properties": {
+          "open": {
+            "title": "Open",
+            "type": "boolean"
+          },
+          "reason": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "open",
+          "reason"
+        ],
+        "title": "SignupChange",
+        "type": "object"
+      },
+      "SignupSettings": {
+        "additionalProperties": false,
+        "description": "Whether Commander Duels is taking new players (v1.0.2).",
+        "properties": {
+          "open": {
+            "description": "A first Google sign-in creates an account while this is on.",
+            "title": "Open",
+            "type": "boolean"
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At"
+          },
+          "updated_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The handle of who last set it.",
+            "title": "Updated By"
+          }
+        },
+        "required": [
+          "open"
+        ],
+        "title": "SignupSettings",
         "type": "object"
       },
       "Sleeve": {
@@ -16819,7 +17261,6 @@
           "status": {
             "enum": [
               "active",
-              "denied",
               "disabled"
             ],
             "title": "Status",
@@ -19612,7 +20053,7 @@
   },
   "info": {
     "title": "Commander Duels",
-    "version": "1.0.1"
+    "version": "1.0.2"
   },
   "openapi": "3.1.0",
   "paths": {
@@ -23338,6 +23779,202 @@
         "summary": "Request Booster Sync"
       }
     },
+    "/api/v1/admin/signups": {
+      "get": {
+        "description": "Whether Commander Duels is taking new players (v1.0.2).",
+        "operationId": "signup_settings_api_v1_admin_signups_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignupSettings"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Signup Settings"
+      },
+      "put": {
+        "description": "Opens or closes the doors (v1.0.2, the owner's request): one switch, for when the server\ncannot carry any more. Closing turns away a first sign-in; everyone who already has an\naccount signs in as before. Audited.",
+        "operationId": "change_signups_api_v1_admin_signups_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SignupChange"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignupSettings"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Change Signups"
+      }
+    },
     "/api/v1/admin/sleeves/{sleeve_id}/remove": {
       "post": {
         "description": "A moderator takes a reported sleeve off every table: it shows to nobody but staff, and\nthe decks wearing it show the default. They keep their choice (v0.9.0), so a restore puts it\nback on them. Audited.",
@@ -23586,6 +24223,7 @@
                     "pending",
                     "denied",
                     "disabled",
+                    "banned",
                     "deleted"
                   ],
                   "type": "string"
@@ -23736,6 +24374,127 @@
           }
         },
         "summary": "List Users"
+      }
+    },
+    "/api/v1/admin/users/{user_id}/ban": {
+      "post": {
+        "description": "Bars an account (v1.0.2, the owner's request): for a time, or for good. Its sessions end\nat once, its live auctions end with their cards back and every bid returned, and its seat in\na running game concedes. What it owns \u2014 its library, its decks, its tokens \u2014 is untouched,\nso a ban that ends gives the account back as it was.\n\nSysOp and administrators only. A ban with an end lifts itself when that moment passes.",
+        "operationId": "ban_user_api_v1_admin_users__user_id__ban_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "user_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "User Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BanRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminUser"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Ban User"
       }
     },
     "/api/v1/admin/users/{user_id}/campaign": {
@@ -25268,6 +26027,127 @@
           }
         },
         "summary": "Give Tokens"
+      }
+    },
+    "/api/v1/admin/users/{user_id}/unban": {
+      "post": {
+        "description": "Lifts a ban before its end (v1.0.2). The account is active again, as it was.",
+        "operationId": "unban_user_api_v1_admin_users__user_id__unban_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "user_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "User Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AccountDeletion"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminUser"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Unban User"
       }
     },
     "/api/v1/admin/users/{user_id}/wins": {
@@ -45414,6 +46294,27 @@
       "get": {
         "description": "What Leng sells, the account's tokens and unopened packs, and where the data comes from.",
         "operationId": "shop_api_v1_shop_get",
+        "parameters": [
+          {
+            "description": "Which tab of the shop to list (v1.0.2). Leng sells thousands of products; `shelves` always counts them all, and `products` holds this one's.",
+            "in": "query",
+            "name": "shelf",
+            "required": false,
+            "schema": {
+              "default": "pack",
+              "description": "Which tab of the shop to list (v1.0.2). Leng sells thousands of products; `shelves` always counts them all, and `products` holds this one's.",
+              "enum": [
+                "pack",
+                "deck",
+                "box",
+                "bundle",
+                "special"
+              ],
+              "title": "Shelf",
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {

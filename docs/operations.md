@@ -95,7 +95,7 @@ Every workflow is `off` until it is set.
 
 | Job | Runs | Removes or does | Safe to run again |
 | --- | --- | --- | --- |
-| Account cleanup (`account_cleanup`) | Daily, the worker | Accounts never approved after 30 days; friends' messages after 365 days and table chat after 30; games' structured events 90 days after the game ended | Yes: each removes what is past its cutoff, and a second run finds nothing due |
+| Account cleanup (`account_cleanup`) | Daily, the worker | Accounts never approved after 30 days (none since v1.0.2, when the doors opened and the last of them became active); friends' messages after 365 days and table chat after 30; games' structured events 90 days after the game ended | Yes: each removes what is past its cutoff, and a second run finds nothing due |
 | Catalog sync (`catalog_sync`) | Daily at 10:00 UTC, the worker | Imports Scryfall's bulk data as a new revision; nothing is deleted | Yes: an unchanged day imports nothing |
 | Booster data (`booster_sync`) | Weekly, the worker | MTGJSON's set files for the shop's collations | Yes |
 | Auction settlement | Every 10 s, the worker | Settles auctions that ended, each in its own transaction under its row's lock | Yes: a settled auction is not settled again |

@@ -7,7 +7,15 @@ import {
   within,
 } from "@testing-library/react";
 import { createRef } from "react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
 import { Admin, SysopSignIn } from "./Admin";
 import { CardImageError, fitCardImage } from "./admin/cardImage";
 import { customCard, progress, roster } from "./alliance/fixtures";
@@ -121,6 +129,16 @@ function event(id: string, action: string): AuditEntry {
 const unavailable = "The application service is unavailable. Try again.";
 const USERS = "GET /api/v1/admin/users";
 const AUDIT = "GET /api/v1/admin/audit";
+
+beforeAll(() => {
+  // jsdom has no modal dialogs (as in App.test.tsx and ShopPage.test.tsx).
+  HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) {
+    this.setAttribute("open", "");
+  };
+  HTMLDialogElement.prototype.close ??= function (this: HTMLDialogElement) {
+    this.removeAttribute("open");
+  };
+});
 
 beforeEach(() => {
   calls = [];
@@ -245,7 +263,7 @@ describe("the accounts list", () => {
     on("POST /api/v1/admin/users/{user_id}/status", () =>
       reply(200, user("pat", "active")),
     );
-    fireEvent.click(screen.getByRole("button", { name: "Approve pat" }));
+    fireEvent.click(screen.getByRole("button", { name: "Restore pat" }));
     await waitFor(() => expect(status).toHaveTextContent("pat: Active."));
     fireEvent.click(screen.getByRole("button", { name: "Search" }));
     await waitFor(() =>
@@ -272,7 +290,9 @@ describe("email addresses", () => {
     expect(screen.getByLabelText("Search handle or name")).toBeInTheDocument();
   });
 
-  it("of a waiting account go to a moderator, who approves or denies it and no more (v0.9.4)", async () => {
+  it("are a moderator's to read, and nothing of an account is theirs to change (v1.0.2)", async () => {
+    // Approval is gone with v1.0.2, and a moderator's part in it with it: suspending an
+    // account, and everything else, is the administrators'.
     const moderator: Me = {
       ...administrator,
       kind: "player",
@@ -285,14 +305,62 @@ describe("email addresses", () => {
     render(<Admin me={moderator} heading={createRef()} />);
     const pat = await screen.findByRole("listitem", { name: "pat" });
     expect(pat).toHaveTextContent("pat@example.com");
-    expect(
-      within(pat).getByRole("button", { name: "Approve pat" }),
-    ).toBeInTheDocument();
-    expect(
-      within(pat).getByRole("button", { name: "Deny pat" }),
-    ).toBeInTheDocument();
+    expect(within(pat).queryAllByRole("button")).toHaveLength(0);
     const ann = screen.getByRole("listitem", { name: "ann" });
     expect(within(ann).queryAllByRole("button")).toHaveLength(0);
+    // The switch that closes the doors is not a moderator's either.
+    expect(screen.queryByRole("button", { name: /new signups/i })).toBeNull();
+  });
+
+  it("let an administrator suspend an account, and lift it (v1.0.2)", async () => {
+    on(USERS, () => page([user("pat", "active")]));
+    render(<Admin me={administrator} heading={createRef()} />);
+    const pat = await screen.findByRole("listitem", { name: "pat" });
+    fireEvent.click(within(pat).getByRole("button", { name: "Suspend pat…" }));
+    const dialog = await screen.findByRole("dialog", { name: "Suspend pat" });
+    fireEvent.change(
+      within(dialog).getByLabelText(
+        "Reason (kept in the audit trail, and shown to them)",
+      ),
+      { target: { value: "Abusing the chat" } },
+    );
+    on("POST /api/v1/admin/users/{user_id}/ban", () =>
+      reply(200, {
+        ...user("pat", "banned"),
+        ban_reason: "Abusing the chat",
+      }),
+    );
+    fireEvent.click(
+      within(dialog).getByRole("button", { name: "Suspend pat" }),
+    );
+    await waitFor(() =>
+      expect(screen.getByRole("status")).toHaveTextContent("pat is suspended."),
+    );
+    on("POST /api/v1/admin/users/{user_id}/unban", () =>
+      reply(200, user("pat", "active")),
+    );
+    fireEvent.click(
+      screen.getByRole("button", { name: "Lift pat's suspension" }),
+    );
+    await waitFor(() =>
+      expect(screen.getByRole("status")).toHaveTextContent(
+        "pat is active again.",
+      ),
+    );
+  });
+
+  it("asks before suspending without a reason (v1.0.2)", async () => {
+    on(USERS, () => page([user("pat", "active")]));
+    render(<Admin me={administrator} heading={createRef()} />);
+    const pat = await screen.findByRole("listitem", { name: "pat" });
+    fireEvent.click(within(pat).getByRole("button", { name: "Suspend pat…" }));
+    const dialog = await screen.findByRole("dialog", { name: "Suspend pat" });
+    fireEvent.click(
+      within(dialog).getByRole("button", { name: "Suspend pat" }),
+    );
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent(
+      "Say why, for the audit trail.",
+    );
   });
 
   it("are shown to an administrator, and their absence named", async () => {
@@ -1043,11 +1111,11 @@ describe("what waits, and the problem reports (v0.4.1)", () => {
     expect(screen.getByRole("combobox", { name: "Show" })).toHaveValue(
       "pending",
     );
-    // An approval changes the counts: they are asked for again.
+    // Restoring an account changes the counts: they are asked for again.
     on("POST /api/v1/admin/users/{user_id}/status", () =>
       reply(200, user("pat", "active")),
     );
-    fireEvent.click(screen.getByRole("button", { name: "Approve pat" }));
+    fireEvent.click(screen.getByRole("button", { name: "Restore pat" }));
     await waitFor(() => expect(refresh).toHaveBeenCalled());
   });
 

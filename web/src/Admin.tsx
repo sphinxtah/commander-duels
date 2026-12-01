@@ -20,6 +20,8 @@ import { Chats } from "./admin/Chats";
 import { pendingWords, unpricedWords, unreadWords } from "./admin/counts";
 import { CustomCards } from "./admin/CustomCards";
 import { DeleteAccount } from "./admin/DeleteAccount";
+import { Signups } from "./admin/Signups";
+import { SuspendAccount } from "./admin/SuspendAccount";
 import { Reports } from "./admin/Reports";
 import { ResetAccount, resetWords } from "./admin/ResetAccount";
 import { SetWins } from "./admin/SetWins";
@@ -42,17 +44,21 @@ type GrantableRole = "moderator" | "administrator";
 // "All accounts" leaves the deleted ones out (v0.4.1): they are listed only when asked for.
 const statuses: (Status | "")[] = [
   "",
-  "pending",
   "active",
+  "banned",
   "disabled",
+  "pending",
   "denied",
   "deleted",
 ];
 const statusNames: Record<Status | "", string> = {
   "": "All accounts",
-  pending: "Waiting for approval",
   active: "Active",
+  // Since v1.0.2 the site is open and barring an account is a ban; pending and denied are from
+  // before it, and no account is left in either.
+  banned: "Suspended",
   disabled: "Disabled",
+  pending: "Waiting for approval",
   denied: "Denied",
   deleted: "Deleted",
 };
@@ -96,6 +102,7 @@ function Users({
   const [testing, setTesting] = useState<string>();
   // The account whose deletion the dialog asks to confirm (v0.4.1), if any.
   const [deleting, setDeleting] = useState<AdminUser>();
+  const [banning, setBanning] = useState<AdminUser>();
   // The account SysOp is resetting to a new one's state (v0.4.5), if any.
   const [resetting, setResetting] = useState<AdminUser>();
   const latest = useRef(0);
@@ -169,10 +176,20 @@ function Users({
       current.map((user) => (user.id === updated.id ? updated : user)),
     );
   }
-  async function changeStatus(
-    user: AdminUser,
-    next: "active" | "denied" | "disabled",
-  ) {
+  async function unban(user: AdminUser) {
+    const { data, error } = await client.POST(
+      "/api/v1/admin/users/{user_id}/unban",
+      {
+        params: { path: { user_id: user.id } },
+        body: { reason: "Suspension lifted" },
+      },
+    );
+    if (data) {
+      replace(data);
+      setMessage(`${user.handle ?? user.display_name} is active again.`);
+    } else setMessage(describe(error));
+  }
+  async function changeStatus(user: AdminUser, next: "active" | "disabled") {
     const { data, error } = await client.POST(
       "/api/v1/admin/users/{user_id}/status",
       {
@@ -224,6 +241,7 @@ function Users({
   return (
     <section className={styles.panel} aria-labelledby="users-title">
       <h2 id="users-title">Accounts</h2>
+      {manage && <Signups />}
       {/* The way to the requests that wait (v0.4.1), unless they are shown already. */}
       {pending ? (
         <p className={admin.shortcut}>
@@ -428,25 +446,6 @@ function Users({
                             : `Testing grants for ${name}…`}
                         </button>
                       )}
-                      {approve &&
-                        !locked &&
-                        !own &&
-                        user.status === "pending" && (
-                          <>
-                            <button
-                              className={shell.primary}
-                              onClick={() => void changeStatus(user, "active")}
-                            >
-                              Approve {name}
-                            </button>
-                            <button
-                              className={styles.secondary}
-                              onClick={() => void changeStatus(user, "denied")}
-                            >
-                              Deny {name}
-                            </button>
-                          </>
-                        )}
                       {manage &&
                         !locked &&
                         !own &&
@@ -457,6 +456,13 @@ function Users({
                               onClick={() => void signOut(user)}
                             >
                               Sign {name} out everywhere
+                            </button>
+                            {/* Barring an account (v1.0.2): for a time, or for good. */}
+                            <button
+                              className={styles.danger}
+                              onClick={() => setBanning(user)}
+                            >
+                              Suspend {name}…
                             </button>
                             <button
                               className={styles.danger}
@@ -471,8 +477,20 @@ function Users({
                       {manage &&
                         !locked &&
                         !own &&
+                        user.status === "banned" && (
+                          <button
+                            className={styles.secondary}
+                            onClick={() => void unban(user)}
+                          >
+                            Lift {name}'s suspension
+                          </button>
+                        )}
+                      {manage &&
+                        !locked &&
+                        !own &&
                         (user.status === "disabled" ||
-                          user.status === "denied") && (
+                          user.status === "denied" ||
+                          user.status === "pending") && (
                           <button
                             className={styles.secondary}
                             onClick={() => void changeStatus(user, "active")}
@@ -557,6 +575,18 @@ function Users({
         <button className={styles.secondary} onClick={() => void load(cursor)}>
           Show more accounts
         </button>
+      )}
+      {banning && (
+        <SuspendAccount
+          user={banning}
+          onSuspended={(banned) => {
+            replace(banned);
+            setMessage(
+              `${banning.handle ?? banning.display_name} is suspended.`,
+            );
+          }}
+          onClose={() => setBanning(undefined)}
+        />
       )}
       {deleting && (
         <DeleteAccount

@@ -15,7 +15,10 @@ export type Purchase = components["schemas"]["Purchase"];
 export type DeckOffer = components["schemas"]["DeckOffer"];
 export type DeckPurchase = components["schemas"]["DeckPurchase"];
 export type SaleInfo = components["schemas"]["SaleInfo"];
-export type BoosterKind = Product["kind"];
+export type ShelfInfo = components["schemas"]["ShelfInfo"];
+/** Which tab of the shop a product sits on (v1.0.2). */
+export type Shelf = ShelfInfo["id"];
+export type BoosterKind = NonNullable<Product["kind"]>;
 
 export const kindLabels: Record<BoosterKind, string> = {
   booster: "Booster",
@@ -46,6 +49,21 @@ export type Filters = {
   kind: "" | BoosterKind;
   sort: Sort;
 };
+
+/** What a product is, in a word: the kind of booster for a pack, else MTGJSON's own word for
+ * it (v1.0.2), so a Commander deck reads "Commander deck" and not "Special". */
+export function productKind(
+  product: Pick<ProductRef, "kind" | "category" | "subtype">,
+): string {
+  if (product.kind) return kindLabels[product.kind];
+  const said =
+    product.subtype && product.subtype !== "default"
+      ? product.subtype
+      : product.category;
+  if (!said) return "Sealed product";
+  const words = said.replaceAll("_", " ").replaceAll("-", " ");
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
 export const noFilters: Filters = { q: "", year: "", kind: "", sort: "newest" };
 
 /** 1,234 tokens. */
@@ -69,7 +87,7 @@ export function yearsOf(products: Product[]): number[] {
 
 /** The kinds of product on sale, in the labels' order. */
 export function kindsOf(products: Product[]): BoosterKind[] {
-  const present = new Set(products.map((product) => product.kind));
+  const present = new Set(products.map((product) => product.kind ?? ""));
   return (Object.keys(kindLabels) as BoosterKind[]).filter((kind) =>
     present.has(kind),
   );

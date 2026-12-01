@@ -77,7 +77,7 @@ def is_land_pack(product: ShopProduct) -> bool:
 
 def land_price(product: ShopProduct) -> int | None:
     """A land pack's own price in tokens; None for any other product."""
-    pack = BY_BOOSTER.get(product.booster) if is_land_pack(product) else None
+    pack = BY_BOOSTER.get(product.booster or "") if is_land_pack(product) else None
     return pack.price if pack else None
 
 

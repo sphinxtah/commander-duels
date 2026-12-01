@@ -814,6 +814,46 @@ def test_a_reset_or_a_deletion_ends_the_accounts_auctions(client):
     assert bid(dan, caras, 100).status_code == 200
 
 
+def test_a_suspension_ends_the_accounts_auctions_and_returns_its_bids(client):
+    """v1.0.2: a ban pulls the account's listings, as a reset and a deletion do, with the cards
+    back and every bid returned; its own leading bid elsewhere comes back to it too. What it owns
+    is untouched, so lifting the ban gives the account back as it was."""
+    first, second, _ = bolts(client)
+    ada, cara = funded(client, "ada", 1_000), Account(client, "cara")
+    finished(client, ada.id, first, "nonfoil", 1)
+    finished(client, cara.id, second, "nonfoil", 1)
+    bob = funded(client, "bob", 1_000)
+    adas, caras = sell(ada, first)["id"], sell(cara, second)["id"]
+    bid(bob, adas, 100)
+    assert bid(ada, caras, 100).status_code == 200
+    assert balance(ada) == 900
+
+    def tokens_of(who: str) -> int:
+        with database(client) as db:
+            return int(
+                db.scalar(
+                    select(func.coalesce(func.sum(TokenEntry.amount), 0)).where(
+                        TokenEntry.user_id == who
+                    )
+                )
+                or 0
+            )
+
+    root = sysop(client)
+    banned = root.send(
+        "POST", f"/api/v1/admin/users/{ada.id}/ban", {"until": None, "reason": "Testing it"}
+    )
+    assert banned.status_code == 200, banned.text
+    # Her listing is pulled and Bob's bid comes back; her own leading bid comes back to her.
+    assert root.get(f"/api/v1/auctions/{adas}").json()["status"] == "cancelled"
+    assert balance(bob) == 1_000
+    assert tokens_of(ada.id) == 1_000
+    seen = cara.get(f"/api/v1/auctions/{caras}").json()
+    assert (seen["status"], seen["current_bid"], seen["high_bidder"]) == ("active", None, None)
+    # She is signed out everywhere, and what she owns is untouched.
+    assert ada.get("/api/v1/me").status_code == 401
+
+
 def test_the_library_after_a_pack_keeps_finishes_apart(client, monkeypatch):
     first, second = foiled(client)
     ada = funded(client, "ada", 10_000)

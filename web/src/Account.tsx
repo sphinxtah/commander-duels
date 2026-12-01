@@ -248,7 +248,8 @@ function GoogleSignIn({ onSignedIn }: { onSignedIn: (me: Me) => void }) {
 /**
  * The landing page's sign-in (v0.3.0): the Google button under the mark, with no words above it.
  * Anything the page must say (a refusal, an outage, what a sign-out left to say) comes below the
- * button, small; the heading and the "Preparing" states are for screen readers only.
+ * button, small; the heading and the "Preparing" states are for screen readers only. Since v1.0.2
+ * it also says when the site is not taking new players, so a newcomer reads it before pressing.
  */
 export function SignIn({
   auth,
@@ -298,6 +299,14 @@ export function SignIn({
             By signing in you accept the <a href="/terms">terms of use</a> and
             the <a href="/privacy">privacy policy</a>.
           </p>
+          {/* The doors are closed (v1.0.2): say so before the press, not after it. Everyone who
+              already has an account still signs in here, so the button stays. */}
+          {!auth.signups_open && (
+            <p className={styles.fine}>
+              Commander Duels is not taking new players just now. Sign in if you
+              already have an account, and try again another day if you do not.
+            </p>
+          )}
         </>
       ) : (
         <p className={styles.fine}>
@@ -707,11 +716,12 @@ function SysopPassword({ onChange }: { onChange: (me: Me) => void }) {
 }
 
 /**
- * All an account sees until it is approved (v0.3.0), under the landing page's mark: its state, its
- * email address, where to write and Sign out. A pending account asks the server again every minute
- * while shown, when the window regains focus or is shown again, and on Check again, so an approval
- * opens the app without a reload; it chooses its handle once approved. Any other account can only
- * sign out.
+ * All an account sees while it cannot use the site, under the landing page's mark: its state, its
+ * email address, where to write and Sign out. Since v1.0.2 that means a suspended account: the
+ * site is open to everyone, and nobody waits for approval. A suspension with an end lifts itself,
+ * so this page asks the server again every minute while shown, when the window regains focus or is
+ * shown again, and on Check again, and opens the site the moment the suspension is over. An
+ * account that is not active for any other reason can only sign out.
  */
 export function Waiting({
   me,
@@ -730,7 +740,9 @@ export function Waiting({
     onChange,
     onSignedOut,
   );
-  const pending = me.status === "pending";
+  // A suspension with an end lifts itself (v1.0.2), so this page is worth checking again.
+  const banned = me.status === "banned";
+  const pending = banned || me.status === "pending";
   const [note, setNote] = useState("");
   const [checking, setChecking] = useState(false);
   // Focus and visibility often change together: one question at a time.
@@ -757,8 +769,7 @@ export function Waiting({
         // The session ended elsewhere: the sign-in page, with nothing to add.
         if (!current) return signedOut("");
         onChange(current);
-        if (asked && current.status === "pending")
-          setNote("Still waiting for approval.");
+        if (asked && current.status === "banned") setNote("Still suspended.");
       } catch {
         // An unreachable service says nothing about the account: it stays as it is.
         if (asked) setNote(describe(undefined));
@@ -790,19 +801,22 @@ export function Waiting({
   return (
     <div className={styles.waiting}>
       <h1 ref={heading} tabIndex={-1}>
-        {pending
-          ? "Your request to join the Commander Duels beta is in."
-          : "Your request was not approved this time."}
+        {banned ? "Your account is suspended." : "Your account is not active."}
       </h1>
-      {pending ? (
+      {banned ? (
         <>
+          {me.ban_reason && <p className={styles.fine}>{me.ban_reason}</p>}
           <p className={styles.fine}>
-            The site's owner reviews each request by hand.
+            {me.banned_until
+              ? `The suspension lifts on ${new Date(me.banned_until).toLocaleDateString()}. This page checks every minute and opens the site the moment it does, so you can leave it open, or come back later and sign in with the same Google account.`
+              : "The suspension has no end set. Your cards, decks and tokens are untouched and wait for you."}
           </p>
           <p className={styles.fine}>
-            There is nothing else to do. This page checks every minute and opens
-            the site once you are approved, so you can leave it open, or come
-            back later and sign in with the same Google account.
+            If you think this is a mistake, write to{" "}
+            <a className={styles.mail} href={`mailto:${CONTACT}`}>
+              {CONTACT}
+            </a>
+            .
           </p>
         </>
       ) : (
@@ -811,7 +825,7 @@ export function Waiting({
           <a className={styles.mail} href={`mailto:${CONTACT}`}>
             {CONTACT}
           </a>
-          . A request that is not approved is deleted 30 days after it was made.
+          .
         </p>
       )}
       {me.email && (
@@ -819,14 +833,7 @@ export function Waiting({
           Signed in as <span>{me.email}</span>
         </p>
       )}
-      {pending && (
-        <p className={styles.fine}>
-          Questions?{" "}
-          <a className={styles.mail} href={`mailto:${CONTACT}`}>
-            {CONTACT}
-          </a>
-        </p>
-      )}
+
       <p role="status" className={styles.fine}>
         {note}
       </p>

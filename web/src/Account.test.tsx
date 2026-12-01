@@ -100,7 +100,7 @@ function account(overrides: Partial<Me> = {}): Me {
     ...overrides,
   };
 }
-const google = { google_client_id: "client", signup_policy: "open" } as const;
+const google = { google_client_id: "client", signups_open: true } as const;
 
 /** Sign out as the account's menu on the top bar has it (shell/TopBar.tsx, since v0.6.1). */
 function MenuSignOut({
@@ -509,10 +509,11 @@ describe("signing out", () => {
   });
 });
 
-describe("the wait for approval", () => {
+describe("a suspended account", () => {
   const pending = () =>
     account({
-      status: "pending",
+      status: "banned",
+      ban_reason: "Abusing the chat",
       onboarding: "handle",
       tutorial: { path: null, stage: "done", skipped: false },
       handle: null,
@@ -544,40 +545,54 @@ describe("the wait for approval", () => {
     await settle();
   }
 
-  it("shows the account's state, its email and Sign out, and nothing more", async () => {
+  it("shows why, its email and Sign out, and nothing more (v1.0.2)", async () => {
     render(<Page initial={pending()} auth={google} />);
     expect(
-      screen.getByRole("heading", {
-        name: "Your request to join the Commander Duels beta is in.",
-      }),
+      screen.getByRole("heading", { name: "Your account is suspended." }),
     ).toBeInTheDocument();
-    // Written for someone who has never heard of the site (v0.4.1): who decides, that there is
-    // nothing to do, and whom to ask, with no promise of when.
-    expect(
-      screen.getByText("The site's owner reviews each request by hand."),
-    ).toBeInTheDocument();
+    // What it was for, in the staff's own words, and that nothing it owns is gone.
+    expect(screen.getByText("Abusing the chat")).toBeInTheDocument();
     expect(
       screen.getByText(
-        "There is nothing else to do. This page checks every minute and opens the site once you are approved, so you can leave it open, or come back later and sign in with the same Google account.",
+        "The suspension has no end set. Your cards, decks and tokens are untouched and wait for you.",
       ),
     ).toBeInTheDocument();
     expect(screen.getByText("new@example.com").parentElement).toHaveTextContent(
       /^Signed in as new@example\.com$/,
     );
-    expect(screen.getByText(/^Questions\?/)).toHaveTextContent(
-      "Questions? info@thesphinx.co",
-    );
     expect(
       screen.getAllByRole("link").map((link) => link.getAttribute("href")),
     ).toEqual(["mailto:info@thesphinx.co"]);
-    expect(document.body).not.toHaveTextContent(/\b(hours?|days?|soon)\b/i);
     expect(
       screen.getAllByRole("button").map((button) => button.textContent),
     ).toEqual(["Check again", "Sign out"]);
-    // The handle comes after approval, and so does everything else.
+    // Nothing of the site is reachable from here.
     expect(screen.queryByLabelText("Handle")).toBeNull();
     await settle();
     expect(calls).toEqual([]);
+  });
+
+  it("says when the suspension ends, where it has an end (v1.0.2)", async () => {
+    const until = new Date("2027-01-15T12:00:00Z");
+    render(
+      <Page
+        initial={account({
+          status: "banned",
+          handle: null,
+          email: "new@example.com",
+          banned_until: until.toISOString(),
+          ban_reason: null,
+          permissions: [],
+          roles: [],
+        })}
+        auth={google}
+      />,
+    );
+    expect(
+      screen.getByText(
+        new RegExp(`The suspension lifts on ${until.toLocaleDateString()}`),
+      ),
+    ).toBeInTheDocument();
   });
 
   it("asks again every minute while shown, and when the window comes back", async () => {
@@ -608,7 +623,7 @@ describe("the wait for approval", () => {
     expect(count("GET /api/v1/me")).toBe(4);
   });
 
-  it("says when Check again finds it still waiting, and an approval opens the account", async () => {
+  it("says when Check again finds it still suspended, and opens the account once lifted", async () => {
     on(
       "GET /api/v1/me",
       () => reply(200, pending()),
@@ -618,14 +633,15 @@ describe("the wait for approval", () => {
     const seen = vi.fn();
     render(<Page initial={pending()} auth={google} seen={seen} />);
     fireEvent.click(screen.getByRole("button", { name: "Check again" }));
-    expect(
-      await screen.findByText("Still waiting for approval."),
-    ).toHaveAttribute("role", "status");
+    expect(await screen.findByText("Still suspended.")).toHaveAttribute(
+      "role",
+      "status",
+    );
     fireEvent.click(screen.getByRole("button", { name: "Check again" }));
     expect(
       await screen.findByRole("heading", { name: "Welcome to the table." }),
     ).toBeInTheDocument();
-    // The setup wizard opens on the approved account (v0.4.2). Its dialog is opened by an effect,
+    // The setup wizard opens on the account that is active again (v0.4.2). Its dialog is opened by an effect,
     // so the heading is waited for: a slow runner has not opened it yet (v1.0.0).
     expect(
       await screen.findByRole("heading", {
@@ -654,9 +670,7 @@ describe("the wait for approval", () => {
     ).toBeInTheDocument();
     expect(seen).not.toHaveBeenCalled();
     expect(
-      screen.getByRole("heading", {
-        name: "Your request to join the Commander Duels beta is in.",
-      }),
+      screen.getByRole("heading", { name: "Your account is suspended." }),
     ).toBeInTheDocument();
   });
 
@@ -744,17 +758,15 @@ describe("the wait for approval", () => {
     expect(count("GET /api/v1/me")).toBe(1);
   });
 
-  it("tells a denied account so, and lets it only sign out", async () => {
+  it("tells an account that is not active so, and lets it only sign out", async () => {
     on("POST /api/v1/auth/logout", () => reply(204));
     render(<Page initial={account({ status: "denied" })} auth={google} />);
     expect(
-      screen.getByRole("heading", {
-        name: "Your request was not approved this time.",
-      }),
+      screen.getByRole("heading", { name: "Your account is not active." }),
     ).toBeInTheDocument();
     const note = screen.getByText(/^If you think this is a mistake/);
     expect(note).toHaveTextContent(
-      "If you think this is a mistake, write to info@thesphinx.co. A request that is not approved is deleted 30 days after it was made.",
+      "If you think this is a mistake, write to info@thesphinx.co.",
     );
     expect(
       within(note).getByRole("link", { name: "info@thesphinx.co" }),
@@ -814,10 +826,26 @@ describe("the signed-out screen", () => {
     render(
       <Page
         initial={null}
-        auth={{ google_client_id: null, signup_policy: "open" }}
+        auth={{ google_client_id: null, signups_open: true }}
       />,
     );
     expect(screen.getByText(/not set up on this server/)).toBeInTheDocument();
+  });
+
+  it("says when the site is not taking new players, and still signs people in", () => {
+    const { unmount } = render(<Page initial={null} auth={google} />);
+    expect(
+      screen.queryByText(/not taking new players/),
+    ).not.toBeInTheDocument();
+    unmount();
+    render(
+      <Page
+        initial={null}
+        auth={{ google_client_id: "client", signups_open: false }}
+      />,
+    );
+    expect(screen.getByText(/not taking new players/)).toBeInTheDocument();
+    expect(screen.getByText("terms of use")).toBeInTheDocument();
   });
 });
 

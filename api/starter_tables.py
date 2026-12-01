@@ -195,7 +195,7 @@ def legacy_products(request: Request, db: Session) -> list[ShopProduct]:
     found = [
         product
         for product in products_of(request, db)
-        if DECK_KINDS.get(kind_of(product.booster)) == "legacy" and selling(product, today)
+        if DECK_KINDS.get(kind_of(product.booster) or "") == "legacy" and selling(product, today)
     ]
     return sorted(found, key=lambda product: (product.released or today, product.name))[::-1]
 
@@ -347,7 +347,7 @@ def buy_legacy(
     except ValueError:
         raise not_found() from None
     product = db.get(ShopProduct, product_id)
-    if product is None or DECK_KINDS.get(kind_of(product.booster)) != "legacy":
+    if product is None or DECK_KINDS.get(kind_of(product.booster) or "") != "legacy":
         raise not_found()
     if not selling(product, utcnow().date()):
         raise ApiError(409, "not_on_sale", f"{product.name} is not on sale.")
