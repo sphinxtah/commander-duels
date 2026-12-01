@@ -1809,6 +1809,246 @@ export const GUIDE: GuideChapter[] = [
           },
         ],
       },
+      {
+        id: "big-boards",
+        title: "Big boards: saying it once",
+        summary:
+          "Piles, several attackers at once, one answer for many triggers, and yields.",
+        rules: ["508.1", "603.3b", "117.3d"],
+        blocks: [
+          {
+            kind: "p",
+            text: "A Commander board can hold dozens of tokens and as many triggers. The table lets you say a thing once instead of thirty times, and never does more than you said:",
+          },
+          {
+            kind: "list",
+            items: [
+              "Like permanents stand in a pile with a count. Click the count to see every one of them; each is still its own card.",
+              "When you declare attackers or blockers, a pile has its own button: Attack with all 12. Where you may attack more than one player, choose the defender first, on their portrait or under Aim at; the pile's button then says whom it attacks. Nothing is final until you press Done.",
+              "When identical triggers or copies ask the same question one after another (which target, yes or no, which trigger goes on the stack first), the prompt has a box above its choices, such as The same target for the other 11. Tick it and answer once: the game gives that answer to the rest of that group, and only that group.",
+              "A repeated answer stops when none of the group is left, when the answer is no longer possible (you are asked again, and told why), when anything else goes on the stack, and at the end of the turn. Stop repeating, or Escape, ends it at once.",
+              "With something on top of the stack, Keep passing offers Pass, and keep passing for its source. The game then passes for you each time that same ability is on top again, until the turn ends or you have something new to do.",
+              "The second choice there, until you stop it, lasts beyond the turn. It ends when you gain something to respond with that you did not have when you chose it, and on Stop yielding or Escape.",
+              "Reduced clutter, in the table's options, draws each pile as one card, and the animation speed makes a busy table quicker.",
+            ],
+          },
+          {
+            kind: "tip",
+            text: "The game still checks everything. A pile's button declares each creature as if you had clicked it, a repeated answer is one the prompt itself offers, and anything new you could respond to always comes back to you.",
+          },
+        ],
+      },
+      {
+        id: "pace",
+        title: "Pace at the table",
+        summary:
+          "Who the table is waiting for, nudges, and asking for more time.",
+        rules: [],
+        blocks: [
+          {
+            kind: "p",
+            text: "A table with other people may name a pace when it opens: Relaxed, Steady or Brisk. The pace never plays for anyone. It only says who the table is waiting for.",
+          },
+          {
+            kind: "list",
+            items: [
+              "A player the game is waiting on has Deciding on their plate.",
+              "At a Steady table the notices name that player after 60 seconds, and after 120 seconds each other player may nudge them once. Brisk halves both times. Relaxed has none.",
+              "A nudge is a quiet line on the nudged player's screen. It passes nothing, and nobody loses anything for being slow.",
+              "I need more time, in Settings, doubles both times for you at every table. Your plate then says More time, so nobody nudges early.",
+              "A wait counts from your last action, so a long turn played steadily is never timed.",
+            ],
+          },
+        ],
+      },
+    ],
+  },
+  {
+    id: "around",
+    title: "Around the game",
+    topics: [
+      {
+        id: "beta",
+        title: "Commander Duels is in beta",
+        summary:
+          "What a beta means here, and why you may not see every feature yet.",
+        rules: [],
+        blocks: [
+          {
+            kind: "p",
+            text: "Version 1.0.0 is the first official beta of Commander Duels. Every version up to 1.9.9 is a beta; the finished game is 2.0.0. Things work, and things will still change.",
+          },
+          {
+            kind: "list",
+            items: [
+              "Some features open a few players at a time: saving a game, replays, the sandbox, lending a deck, watching and coaching, and buying a starter deck at the table. If you do not see one of them, it is not open to your account yet.",
+              "An upgrade of the site ends the games being played and the games you saved. Your account, cards, decks and tokens are kept.",
+              "Report a problem, in the Game menu and on the site's pages, sends what you saw with the game and its turn. That is the most useful thing a beta player can do.",
+            ],
+          },
+        ],
+      },
+      {
+        id: "save-and-resume",
+        title: "Saving a game and coming back",
+        summary:
+          "Save and leave, suspended tables, and games taken up after an interruption.",
+        rules: [],
+        blocks: [
+          {
+            kind: "list",
+            items: [
+              "Against the bots: Save and leave, in the Game menu, stops the game at this exact point. It waits under Saved games on Your games; Resume plays on from there.",
+              "At a private table: any player proposes Suspend the game, and every player present agrees. The game then waits at its table and is played on once everyone still in it is back and ready. It counts as one of the host's saves.",
+              "You hold five saves, each for 30 days. A single game is saved; a game of a best-of-three match is not.",
+              "A saved game is played on only by the version of the site that saved it. The save screen says so: an upgrade ends your saves.",
+              "A saved campaign duel is marked on the campaign's map, and resumed from there.",
+              "If the site restarts in the middle of a game, the game is taken up again from its last answer where that is possible, and says Recovered after a restart.",
+            ],
+          },
+        ],
+      },
+      {
+        id: "replays",
+        title: "The timeline and replays",
+        summary: "Reading a game back, with bookmarks, notes and sharing.",
+        rules: [],
+        blocks: [
+          {
+            kind: "list",
+            items: [
+              "The timeline (the band's diamond beside the log) tells the game event by event during the game and for 90 days after it, with what explains each event and its rule.",
+              "A replay plays a finished game's timeline step by step over a scoreboard: each player's life and the counts of their hand, library, battlefield and graveyard. The board itself is not drawn.",
+              "You read a replay through your own seat's eyes. It never shows a hand, a library or a card you could not see during the game.",
+              "Bookmark a moment or write a note on it; both are yours alone.",
+              "Share a replay with friends you pick from your friends list. Nobody else can open it, and you can stop sharing at any time.",
+              "Replays are on Your games: Replay beside a finished game, and Replays for the whole list and those shared with you.",
+            ],
+          },
+        ],
+      },
+      {
+        id: "watching-and-coaching",
+        title: "Watching and coaching",
+        summary: "Who may watch a table, what they see, and what a coach sees.",
+        rules: [],
+        blocks: [
+          {
+            kind: "p",
+            text: "Nobody watches a table unless its host says so. The host chooses Nobody, Invited or Anyone as the table opens; Anyone is for a public table only.",
+          },
+          {
+            kind: "list",
+            items: [
+              "A spectator sees what every player sees: the battlefield, the stack, the graveyards and the log. Never a hand, a library, a card someone looked at, or a deck list. A spectator cannot act.",
+              "Where friends are invited they watch live. Where anyone may watch, the game is shown one minute behind.",
+              "Any seated player may invite their own friends while the table allows spectators. The host can remove any spectator.",
+              "Spectators have a chat of their own, which the players do not read.",
+              "A coach is one friend you let see what you see, your hand included, to advise you. Coach, in the Game menu, asks for them. A coach cannot act, and every player at the table sees that your seat has a coach.",
+              "Coaching is for games against the bots and for private tables. Never at a public table or in a queue's game.",
+              "A coach keeps reading your finished game until you or the coach end it.",
+            ],
+          },
+        ],
+      },
+      {
+        id: "what-a-table-is-for",
+        title: "What a table is for",
+        summary:
+          "A host's description of the game they want, and what is checked.",
+        rules: [],
+        blocks: [
+          {
+            kind: "p",
+            text: "A host may say what kind of game their table is for. The table shows it in two parts that are never mixed:",
+          },
+          {
+            kind: "list",
+            items: [
+              "Described by the host (a pencil, a dashed edge): what the game is meant to be, how long, at what pace. Nothing checks this. Players agree to it by getting ready.",
+              "Checked on every deck (a tick, a solid edge): the format's rules and the table's own, which the game enforces.",
+              "If the host changes the description while you are seated, you are shown what differs and asked to read it before you are ready again.",
+              "The lobby can be filtered by what tables are for, by pace and by length.",
+              "After a table's game you may be asked how well the table fit its description. The answer is counted for the site's numbers only: no player and no host sees it, and nobody is rated.",
+            ],
+          },
+        ],
+      },
+      {
+        id: "your-decks",
+        title: "The workshop, the sandbox and lending",
+        summary:
+          "Versions and results of a deck, playing with cards you do not own, and lending a deck to a friend.",
+        rules: [],
+        blocks: [
+          {
+            kind: "list",
+            items: [
+              "Each deck has a Workshop: its saved versions side by side, with what changed between two of them and a way to restore one into the draft; its results by format and kind of game; the cards it is missing, with cards you own that could stand in; and sample opening hands.",
+              "Folders and tags file your decks. Organize decks, on the Decks page, files several at once, and the filter bar finds them.",
+              "The wishlist, a view inside Cards, keeps the cards you are looking for.",
+              "A sandbox deck may hold any card the game implements, owned or not. It is its own kind of deck, played only in a sandbox game against the bots, started from the deck's row. A sandbox game earns nothing and is not recorded. Once you own every card of a sandbox deck, Convert makes it a normal deck.",
+              "Lend, on a deck's row, offers the deck as it is saved to one friend for seven days. The friend plays it only at a private table where you sit too. While it is lent you cannot play that deck yourself; take it back at any time before a game starts.",
+            ],
+          },
+        ],
+      },
+      {
+        id: "what-games-earn",
+        title: "What each kind of game earns",
+        summary: "Tokens, wins, quests and records, by the kind of game.",
+        rules: [],
+        blocks: [
+          {
+            kind: "table",
+            head: [
+              "Kind of game",
+              "Tokens and wins",
+              "Quests and achievements",
+              "Kept in your results",
+            ],
+            rows: [
+              ["Against the bots", "Yes", "Yes", "Yes"],
+              ["A table with people", "Yes", "Yes", "Yes"],
+              [
+                "With a borrowed deck",
+                "Yes, as a table",
+                "Yes",
+                "Yes (not in the lender's deck results)",
+              ],
+              ["A campaign duel", "The campaign's own spoils", "No", "No"],
+              ["A sandbox game", "No", "No", "No"],
+            ],
+            caption:
+              "A game that ends without a result, interrupted or closed, earns nothing.",
+          },
+          {
+            kind: "list",
+            items: [
+              "Every card you are given or buy is yours for good. A borrowed deck's cards stay its owner's, and a sandbox deck's cards are nobody's.",
+              "Wins over the same player pay tokens for the first three a day.",
+              "A new account starts with 5,000 tokens.",
+            ],
+          },
+        ],
+      },
+      {
+        id: "the-shop",
+        title: "Prices in the card shop",
+        summary: "Why a pack costs what it costs, and that prices stay put.",
+        rules: [],
+        blocks: [
+          {
+            kind: "list",
+            items: [
+              "Every sealed product has one fixed price in tokens, set once from what the real sealed product sells for. An older or rarer product costs more; a current pack costs a few thousand tokens.",
+              "A price does not move with the market. Only the shop's staff change one, and each change is recorded.",
+              "The week's sale takes a fifth off the products it names.",
+              "What you already bought, your unopened packs and your tokens were not changed when the prices were.",
+            ],
+          },
+        ],
+      },
     ],
   },
 ];

@@ -78,10 +78,18 @@ describe("the public pages", () => {
     expect(text(page("terms"))).toContain(
       "Effective 22 October 2026 (2026-10-22)",
     );
+    // v1.0.0 added what its features keep and show: a game's events and replays, saved games,
+    // spectators, a coach, a lent deck, pace, and how a table fit.
     expect(text(page("privacy"))).toContain(
-      "Effective 22 October 2026 (2026-10-22)",
+      "Effective 30 November 2026 (2026-11-30)",
     );
-    expect(text(page("privacy"))).toContain("Commander Duels version 0.5.0");
+    expect(text(page("privacy"))).toContain("Commander Duels version 1.0.0");
+    expect(text(page("privacy"))).toContain(
+      "A spectator never sees a hand, a library, a card a player looked at or a deck list",
+    );
+    expect(text(page("privacy"))).toContain(
+      "and with them its timeline, its replay and your bookmarks and notes, for 90 days after the game.",
+    );
     expect(text(page("privacy"))).toContain(
       "Your games one by one (when, against whom, with which of your decks, and how they ended) are shown only to you and the operator.",
     );
