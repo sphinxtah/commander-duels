@@ -192,7 +192,7 @@ describe("resetting from the accounts list", () => {
       "admin.users.reset",
     ],
     roles: ["sysop"],
-    preferences: { large_text: false, reduced_motion: false },
+    preferences: { large_text: false, reduced_motion: false, more_time: false },
     session: {
       id: "session-1",
       kind: "sysop",

@@ -8,6 +8,7 @@ import type {
   EmoteName,
   Inspection,
   LogLine,
+  Pace,
   Presence,
   Seat,
   ServerMessage,
@@ -70,6 +71,13 @@ export interface GameState {
   presence: (Presence & { received: number }) | null;
   /** Why the server refused this tab's vote, in words. */
   voteRefusal: string | null;
+  /** At a human table (v1.0.0): who the table waits for, with when this tab received it
+   * (Date.now()), so the wait counts on. Null elsewhere, and for a spectator. */
+  pace: (Pace & { received: number }) | null;
+  /** Another player nudged this seat (v1.0.0): who, and when this tab was told. */
+  nudged: { by: Seat; at: number } | null;
+  /** Why the server refused this tab's nudge, in words. */
+  nudgeRefusal: string | null;
   /** At a human table (v0.4.4): the chat lines this connection may see, oldest first. Null until
    * the history arrives, and in a practice game, which has no chat. */
   chat: ChatLine[] | null;
@@ -137,12 +145,16 @@ const initial: GameState = {
   priority: null,
   presence: null,
   voteRefusal: null,
+  pace: null,
+  nudged: null,
+  nudgeRefusal: null,
   chat: null,
   outbox: [],
   alliances: null,
   allianceRefusal: null,
 };
 /** The server's refusals of a vote: their message says why. */
+const NUDGE_REFUSALS = new Set(["not_nudgeable", "already_nudged"]);
 const VOTE_REFUSALS = new Set([
   "not_a_player",
   "invalid_vote",
@@ -243,7 +255,7 @@ export class GameConnection {
   private sockets = 0;
   private readonly sentOn = new Map<string, number>();
   // A vote and an alliance request share two refusals; they answer the one asked for last.
-  private asked: "vote" | "alliance" | null = null;
+  private asked: "vote" | "alliance" | "nudge" | null = null;
   // The socket opening now was opened with a token fetched after the last one was refused: a
   // second refusal ends the game's connection rather than asking again.
   private renewedToken = false;
@@ -328,6 +340,19 @@ export class GameConnection {
     this.asked = "vote";
     this.update({ voteRefusal: null });
     this.send({ type: "vote", seat, remove });
+  }
+
+  /** At a table with a pace (v1.0.0): nudges a player the table has waited for long enough. A
+   * notice on that player's screen: it passes, concedes and moves nothing. */
+  nudge(seat: Seat): void {
+    this.asked = "nudge";
+    this.update({ nudgeRefusal: null });
+    this.send({ type: "nudge", seat });
+  }
+
+  /** The nudge's notice was read, or has been shown long enough. */
+  dismissNudge(): void {
+    if (this.state.nudged) this.update({ nudged: null });
   }
 
   /** At a human table (v0.4.4): a message to the whole table, or to this seat's allies alone; a
@@ -682,6 +707,14 @@ export class GameConnection {
           },
         });
         break;
+      case "pace": {
+        const { type: _type, ...pace } = message;
+        this.update({ pace: { ...pace, received: Date.now() } });
+        break;
+      }
+      case "nudged":
+        this.update({ nudged: { by: message.by, at: Date.now() } });
+        break;
       case "chat_history":
         this.update({
           chat: mergeChat(this.state.chat ?? [], message.messages),
@@ -728,6 +761,14 @@ export class GameConnection {
         )
           this.update({
             allianceRefusal: message.message ?? "That was refused.",
+          });
+        else if (
+          NUDGE_REFUSALS.has(code) ||
+          (this.asked === "nudge" &&
+            (code === "not_a_player" || code === "chat_limited"))
+        )
+          this.update({
+            nudgeRefusal: message.message ?? "That nudge was refused.",
           });
         else if (VOTE_REFUSALS.has(code))
           this.update({

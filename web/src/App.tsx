@@ -514,6 +514,7 @@ export function App() {
       const next = {
         largeText: value.preferences.large_text,
         reducedMotion: value.preferences.reduced_motion,
+        moreTime: value.preferences.more_time ?? false,
       };
       setPreferences(next);
       savePreferences(next);
@@ -582,9 +583,11 @@ export function App() {
       void client
         .PATCH("/api/v1/me", {
           body: {
+            // All of them: the account keeps exactly what is sent.
             preferences: {
               large_text: next.largeText,
               reduced_motion: next.reducedMotion,
+              more_time: next.moreTime,
             },
           },
         })

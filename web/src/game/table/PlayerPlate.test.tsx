@@ -34,6 +34,8 @@ function plate(
     canAnswer?: boolean;
     /** At a human table (v0.4.4): the alliances the plates show. */
     alliances?: TableAlliances;
+    /** At a table (v1.0.0): who the table waits for, and who has more time. */
+    pace?: GameContextValue["pace"];
   } = {},
 ) {
   const input = fixtureInput(typeof f === "string" ? tableFixture(f) : f, {
@@ -52,6 +54,7 @@ function plate(
     choose: vi.fn(),
     zoom: vi.fn(),
     preview: vi.fn(),
+    pace: options.pace,
   };
   const ui = createTableUi();
   const painter = options.painter ?? "dom";
@@ -93,6 +96,33 @@ describe("a player's plate", () => {
     unmount();
     plate("sysop", 1);
     expect(screen.getByText("Mono Red Burn")).toBeInTheDocument();
+  });
+
+  it("says who the table waits for, and who has more time (v1.0.0)", () => {
+    // No pace in a game against the bots: nothing is said.
+    const { unmount } = plate("duel", 1);
+    expect(screen.queryByText("Deciding")).toBeNull();
+    expect(screen.queryByText("More time")).toBeNull();
+    unmount();
+    const pace = { deciding: new Set([1]), moreTime: new Set([0, 1]) };
+    const opponent = plate("duel", 1, { pace });
+    expect(screen.getByText("Deciding")).toHaveAttribute(
+      "data-tone",
+      "deciding",
+    );
+    expect(screen.getByText("More time")).toBeInTheDocument();
+    opponent.unmount();
+    // Your own plate: you asked for more time, and the table is not waiting for you.
+    plate("duel", 0, { pace });
+    expect(screen.queryByText("Deciding")).toBeNull();
+    expect(screen.getByText("More time")).toBeInTheDocument();
+    cleanup();
+    // A player who is out is not waited for.
+    plate("four", 3, {
+      pace: { deciding: new Set([3]), moreTime: new Set([3]) },
+    });
+    expect(screen.queryByText("Deciding")).toBeNull();
+    expect(screen.queryByText("More time")).toBeNull();
   });
 
   it("marks a player who is out, and one who won", () => {

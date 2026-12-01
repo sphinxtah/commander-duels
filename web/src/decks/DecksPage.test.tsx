@@ -34,7 +34,7 @@ const player: Me = {
   csrf_token: "token",
   permissions: ["games.play", "decks.edit"],
   roles: ["player"],
-  preferences: { large_text: false, reduced_motion: false },
+  preferences: { large_text: false, reduced_motion: false, more_time: false },
   session: {
     id: "session-2",
     kind: "google",

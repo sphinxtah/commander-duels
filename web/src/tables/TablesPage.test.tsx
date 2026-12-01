@@ -31,7 +31,7 @@ const ada = {
   csrf_token: "token",
   permissions: ["games.play", "decks.edit", "profile.edit"],
   roles: ["player"],
-  preferences: { large_text: false, reduced_motion: false },
+  preferences: { large_text: false, reduced_motion: false, more_time: false },
 } as unknown as Me;
 
 const CODE = "Tb1e-code_123456";

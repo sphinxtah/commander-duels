@@ -356,8 +356,9 @@ def test_a_host_saves_tables_to_open_again(client):
     ada, bob = Account(client, "ada", admin=True), Account(client, "bob", admin=True)
     found = ada.get("/api/v1/me/table-presets").json()
     assert found["saved"] == [] and found["limit"] == 20
-    # Pace policies: what each pace means in numbers, defined and not enforced. None of them
-    # passes for a player: that is the response timer's, on the player's own device.
+    # Pace policies: what each pace means in numbers. Since v1.0.0 a table's game holds to the
+    # two that set times, by naming and nudging alone (tests/test_pace.py). None of them passes
+    # for a player: that is the response timer's, on the player's own device.
     assert [
         (pace["pace"], pace["notice_seconds"], pace["nudge_seconds"]) for pace in found["paces"]
     ] == [
@@ -365,7 +366,7 @@ def test_a_host_saves_tables_to_open_again(client):
         ("steady", 60, 120),
         ("brisk", 30, 60),
     ]
-    assert not any(pace["enforced"] for pace in found["paces"])
+    assert [pace["enforced"] for pace in found["paces"]] == [False, True, True]
     assert set(table_profiles.PACE_POLICIES) == set(table_profiles.PACE_NAMES)
     # A player who asked for more time gets twice as long, and "never" stays never.
     assert table_profiles.PACE_POLICIES["brisk"].thresholds(extended=True) == (60, 120)

@@ -79,7 +79,7 @@ const sysop: Me = {
     "chat.read_all",
   ],
   roles: ["sysop"],
-  preferences: { large_text: false, reduced_motion: false },
+  preferences: { large_text: false, reduced_motion: false, more_time: false },
   session: {
     id: "session-1",
     kind: "sysop",

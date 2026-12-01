@@ -57,6 +57,9 @@ export interface GameContextValue {
   chooseBatch?: (batch: BatchPayload) => void;
   zoom: (card: CardView, located?: Located) => void;
   preview: (card: CardView | null, located?: Located) => void;
+  /** At a table (v1.0.0, pace.ts): the seats with a decision open, which the table waits for,
+   * and the seats whose players asked for more time. Absent in every other game. */
+  pace?: { deciding: ReadonlySet<Seat>; moreTime: ReadonlySet<Seat> };
 }
 
 export const GameContext = createContext<GameContextValue | null>(null);

@@ -110,6 +110,7 @@ import type {
   Snapshot,
 } from "./types";
 import { loadCardBack } from "./cardBack";
+import { PaceNotices } from "./Pace";
 import styles from "./game.module.css";
 import screen from "./table/screen.module.css";
 
@@ -370,6 +371,20 @@ export function GameScreen({
     if (fullscreen.active) setFullscreenHint(false);
   }, [fullscreen.active]);
 
+  // Pace (v1.0.0, pace.ts): who the table waits for, while the game runs. Each plate says who
+  // is deciding and who has more time; the notices say how long, and offer the nudge.
+  const pace = snapshot?.result ? null : state.pace;
+  const paceSeats = useMemo(
+    () =>
+      pace
+        ? {
+            deciding: new Set(pace.waiting.map((wait) => wait.seat)),
+            moreTime: new Set(pace.more_time),
+          }
+        : undefined,
+    [pace],
+  );
+  const nudgeSeen = useCallback(() => connection?.dismissNudge(), [connection]);
   const context = useMemo<GameContextValue>(
     () => ({
       view,
@@ -389,8 +404,9 @@ export function GameScreen({
       // The magnifier follows the pointer and keyboard focus through the table's store
       // (pointer.ts), so the old side preview has nothing left to draw.
       preview: () => {},
+      pace: paceSeats,
     }),
-    [view, prompt, canAnswer, observing, answer],
+    [view, prompt, canAnswer, observing, answer, paceSeats],
   );
 
   // The table: its model and layout, the events since the model drawn before, and the painter.
@@ -959,6 +975,19 @@ export function GameScreen({
                     Recovered after a restart: the game goes on where it stood
                   </span>
                 )}
+                <PaceNotices
+                  pace={pace}
+                  me={coaching === null ? state.seat : null}
+                  playing={
+                    state.seat !== null && coaching === null && !spectating
+                  }
+                  seatName={seatName}
+                  nudged={state.nudged}
+                  nudgeRefusal={state.nudgeRefusal}
+                  onNudge={(seat) => connection?.nudge(seat)}
+                  onNudgeSeen={nudgeSeen}
+                  say={say}
+                />
                 {changed.offer && (
                   // Said to a screen reader as it appears, as the other notices are.
                   <span role="status">

@@ -8,13 +8,23 @@ describe("device preferences", () => {
       expect(readPreferences()).toEqual({
         largeText: false,
         reducedMotion: false,
+        moreTime: false,
       });
     }
   });
   it("persists user choices", () => {
-    expect(savePreferences({ largeText: true, reducedMotion: true })).toBe(
-      true,
+    const chosen = { largeText: true, reducedMotion: true, moreTime: true };
+    expect(savePreferences(chosen)).toBe(true);
+    expect(readPreferences()).toEqual(chosen);
+    // What an earlier version stored has no "I need more time" (v1.0.0): it is off.
+    localStorage.setItem(
+      "cd.preferences.v1",
+      JSON.stringify({ largeText: true, reducedMotion: false }),
     );
-    expect(readPreferences()).toEqual({ largeText: true, reducedMotion: true });
+    expect(readPreferences()).toEqual({
+      largeText: true,
+      reducedMotion: false,
+      moreTime: false,
+    });
   });
 });

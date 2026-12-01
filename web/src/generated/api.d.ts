@@ -8569,12 +8569,14 @@ export interface components {
         };
         /**
          * PacePolicy
-         * @description What a pace means in numbers. Described only in v0.9.12: nothing measures or enforces it.
+         * @description What a pace means in numbers. Described only in v0.9.12; since v1.0.0 a table's game
+         *     measures its players' decisions against it, to name who it waits for and to let the others
+         *     nudge them (api/pace.py). It never passes, concedes or moves for anyone.
          */
         PacePolicy: {
             /**
              * Enforced
-             * @description Whether the game holds players to it. Not in v0.9.12.
+             * @description Whether a table's game holds its players to it (v1.0.0): it says how long it has waited for a player, and lets the others nudge them. False where the pace sets no times.
              * @default false
              */
             enforced: boolean;
@@ -9053,6 +9055,12 @@ export interface components {
              * @default false
              */
             large_text: boolean;
+            /**
+             * More Time
+             * @description I need more time (v1.0.0): at a table with a pace, the times before the table says how long it has waited for this player, and before the others may nudge them, are doubled, and the player's plate says so (api/pace.py).
+             * @default false
+             */
+            more_time: boolean;
             /**
              * Reduced Motion
              * @default false

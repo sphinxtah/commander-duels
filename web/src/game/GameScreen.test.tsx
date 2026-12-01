@@ -2045,6 +2045,90 @@ describe("coaching (v1.0.0)", () => {
   });
 });
 
+describe("pace at a table (v1.0.0)", () => {
+  it("says who the table waits for, offers the nudge, and shows another player's nudge", () => {
+    vi.useFakeTimers();
+    try {
+      vi.setSystemTime(new Date("2026-11-30T12:00:00Z"));
+      render(<GameScreen gameId="g1" me={null} />);
+      const socket = FakeSocket.made[0];
+      act(() => {
+        socket.accept();
+        socket.deliver(welcome(0, false));
+        socket.deliver({
+          type: "lease",
+          role: "controller",
+          controlled: true,
+          reason: "granted",
+        });
+        socket.deliver({ type: "snapshot", snapshot: snapshot(5, null) });
+      });
+      const notices = screen.getByLabelText("Table notices");
+      expect(within(notices).queryByText(/Waiting for/)).toBeNull();
+      const pace = {
+        type: "pace",
+        pace: "brisk",
+        notice_seconds: 30,
+        nudge_seconds: 60,
+        extended_factor: 2,
+        more_time: [1],
+        waiting: [{ seat: 1, for_ms: 0, nudged_by: [] }],
+      };
+      act(() => socket.deliver(pace));
+      // From the start the opponent's plate says who is deciding, and that they have more time.
+      const plate = document.querySelector('[data-seat="1"]') as HTMLElement;
+      expect(within(plate).getByText("Deciding")).toBeInTheDocument();
+      expect(within(plate).getByText("More time")).toBeInTheDocument();
+      expect(within(notices).queryByText(/Waiting for/)).toBeNull();
+      // Brisk says so after 30 seconds; with more time, after 60. Nudges after 120.
+      const waitedFor = (ms: number, nudged: number[] = []) =>
+        act(() =>
+          socket.deliver({
+            ...pace,
+            waiting: [{ seat: 1, for_ms: ms, nudged_by: nudged }],
+          }),
+        );
+      waitedFor(58_000);
+      expect(within(notices).queryByText(/Waiting for/)).toBeNull();
+      // The tab counts on by itself from what it was told.
+      act(() => void vi.advanceTimersByTime(2_100));
+      expect(within(notices).getByText(/Waiting for Bot 2/)).toHaveTextContent(
+        "has more time",
+      );
+      expect(document.querySelector("[data-announcer]")).toHaveTextContent(
+        "The table is waiting for Bot 2.",
+      );
+      expect(screen.queryByRole("button", { name: "Nudge Bot 2" })).toBeNull();
+      waitedFor(120_000);
+      fireEvent.click(screen.getByRole("button", { name: "Nudge Bot 2" }));
+      expect(socket.sent).toContainEqual({ type: "nudge", seat: 1 });
+      waitedFor(121_000, [0]);
+      expect(screen.queryByRole("button", { name: "Nudge Bot 2" })).toBeNull();
+      // The table comes to wait for this player, and another nudges them.
+      act(() => {
+        socket.deliver({
+          ...pace,
+          waiting: [{ seat: 0, for_ms: 61_000, nudged_by: [1] }],
+        });
+        socket.deliver({ type: "nudged", by: 1 });
+      });
+      expect(
+        within(notices).getByText(/The table is waiting for you/),
+      ).toBeInTheDocument();
+      expect(
+        within(notices).getByText(
+          "Bot 2 nudged you: the table is waiting for you",
+        ),
+      ).toBeInTheDocument();
+      expect(within(plate).queryByText("Deciding")).toBeNull();
+      // Nothing was answered or passed for anyone: the tab sent the one nudge and no command.
+      expect(socket.commands()).toEqual([]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
+
 describe("a King's Table game (v0.8.7)", () => {
   function kings(change: Partial<Snapshot> = {}) {
     render(<GameScreen gameId="fx-kings" me={null} />);

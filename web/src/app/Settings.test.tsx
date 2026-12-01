@@ -39,7 +39,7 @@ beforeAll(() => {
 function settings(onPreference = vi.fn()) {
   render(
     <Settings
-      preferences={{ largeText: false, reducedMotion: true }}
+      preferences={{ largeText: false, reducedMotion: true, moreTime: false }}
       onPreference={onPreference}
       saveMessage=""
       bootstrap={bootstrap}
@@ -63,6 +63,14 @@ describe("the Settings page", () => {
     ).toBeChecked();
     fireEvent.click(larger);
     expect(onPreference).toHaveBeenCalledWith("largeText", true);
+    // "I need more time" (v1.0.0): the account's, and it says what it does and does not do.
+    const more = screen.getByRole("checkbox", { name: /^I need more time/ });
+    expect(more).not.toBeChecked();
+    expect(more.closest("label")).toHaveTextContent(
+      /twice as long.*Your plate says “More time” to the table\. Nothing ever passes or moves for you\./,
+    );
+    fireEvent.click(more);
+    expect(onPreference).toHaveBeenCalledWith("moreTime", true);
     expect(
       screen.getByText("Preferences are stored on this device."),
     ).toBeInTheDocument();

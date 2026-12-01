@@ -433,6 +433,31 @@ export interface Presence {
   seats: PresenceSeat[];
 }
 
+/** Pace at a table (v1.0.0, docs/tables.md): who the table waits for and for how long, the
+ * times its pace sets, and who has more time. A tab counts on from when it received it. */
+export interface PaceWait {
+  seat: Seat;
+  /** How long the table had waited for the seat when the message was sent. */
+  for_ms: number;
+  /** The seats that nudged it during this wait: once each. */
+  nudged_by: Seat[];
+}
+
+export interface Pace {
+  /** The word the table agreed to; null where it named none. */
+  pace: "relaxed" | "steady" | "brisk" | null;
+  /** Seconds before the table says how long it has waited for a player; null: never. */
+  notice_seconds: number | null;
+  /** Seconds before the other players may nudge that player; null: never. */
+  nudge_seconds: number | null;
+  /** How many times over both are for a player who asked for more time. */
+  extended_factor: number;
+  /** The seats whose players asked for more time. */
+  more_time: Seat[];
+  /** The seats with a decision open, lowest first. */
+  waiting: PaceWait[];
+}
+
 /** A line of a human table's chat (v0.4.4, docs/chat.md): a player's text or emote, or an
  * alliance's start or end. Since v1.0.0 also a spectator's text to the game's other spectators,
  * which only they receive. */
@@ -483,6 +508,10 @@ export type EmoteName =
 
 export type ServerMessage =
   | ({ type: "presence" } & Presence)
+  // Pace (v1.0.0): who the table waits for, as it changes; and another player's nudge, sent to
+  // the nudged player's own tabs.
+  | ({ type: "pace" } & Pace)
+  | { type: "nudged"; by: Seat }
   | { type: "chat_history"; messages: ChatLine[] }
   | { type: "chat"; message: ChatLine }
   | ({ type: "alliances" } & Alliances)

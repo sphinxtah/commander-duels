@@ -177,12 +177,25 @@ Tests: `profile.test.ts`, `RuleZero.test.tsx` (the form, saving and removing, th
 
 ### Pace policies
 
-A profile's pace is a word. What it means in numbers (how long a decision stays open before the table says who it waits for, and before the others may nudge) is its **pace policy**, listed with the presets (`paces`). They are defined and not enforced in v0.9.12, and are apart from the response timer, which is a player's own device passing for its own player ([large boards](engine/large-boards.md#pace-policies)).
+A profile's pace is a word. What it means in numbers (how long a decision stays open before the table says who it waits for, and before the others may nudge) is its **pace policy**, listed with the presets (`paces`). They were defined and not enforced in v0.9.12; since v1.0.0 a table's game holds to them, by naming and nudging alone ([pace at the table](#pace-at-the-table-v100)). They are apart from the response timer, which is a player's own device passing for its own player ([large boards](engine/large-boards.md#pace-policies)).
 
 ### Presets
 
 - **Six built in**, the specification's, as starting points a host changes: Learning game (relaxed, two hours, no Game Changers), Preconstructed decks (no Game Changers), Upgraded casual (at most three), High power, Competitive (brisk, one hour) and Custom. The limits on Game Changers follow the Commander format's brackets.
 - **A host's own.** `PUT /api/v1/me/table-presets` saves a profile under a name, with the table's other settings (format, seats, bots, bot skill, visibility, rules, best of) to open the same table again. A name the account already has, whatever its case, is replaced. At most 20 an account (`409 preset_limit`). They are the account's alone and are removed with it.
+
+## Pace at the table (v1.0.0)
+
+A table's game holds its players to the pace they agreed on, in the one way the owner chose on 2026-11-30 ([the plan's decisions 45 and 46](plans/1.0.0.md#the-owners-decisions-at-its-start-2026-11-14)): **it names and it nudges, and nothing else.** No pace ever passes, concedes or moves for anyone.
+
+- **Who the table waits for.** Every player with a decision open has **Deciding** on their plate, from the moment it opens: the pending-choice indicator, beside **Priority** and **Active turn**. This needs no pace: every table's game with more than one player says it, a Relaxed one and one with no profile too.
+- **For how long.** Past the pace's first time (Steady 60 seconds, Brisk 30, Relaxed never) the table's notices say "Waiting for Ada · 1:05", counting on, and once to a screen reader ("The table is waiting for Ada."); the player waited for reads "The table is waiting for you".
+- **The nudge.** Past the second time (twice the first) each other player's notice has a **Nudge Ada** button. A nudge is a notice on Ada's own screen, "Bob nudged you: the table is waiting for you", shown for twelve seconds and said to a screen reader. Each player nudges once for a wait; the table sees that it was done. A spectator and a coach nudge nobody.
+- **What a wait is.** The time since the later of the player's decision opening and the last thing they did. A player taking a long turn one answer at a time is not waited for; one who has stopped is. When they act, the wait and its nudges start again.
+- **More time.** A player who needs it turns on **I need more time** in Settings › Display & accessibility: an account setting (`preferences.more_time`), not a device's. Both times are doubled for them, at every table, and their plate says **More time** to the table, so nobody expects them sooner or tries a nudge that would be refused. Changed during a game, it holds from then on.
+- **Who is told.** The players and their coaches. Not spectators: where anyone may watch, the game is shown a minute behind, and who is deciding now is not theirs to know.
+- **After a restart** every wait starts again, since the clock is the server's own and kept in memory: that only ever gives a player more time.
+- `api/pace.py`, the hub in `api/games.py`; on the game's WebSocket the server sends `pace` and `nudged`, and a player sends `nudge` ([games](games.md#the-websocket)). `web/src/game/pace.ts`, `Pace.tsx`. Tests: `tests/test_pace.py`; `pace.test.ts`, `Pace.test.tsx`, and the plates', the connection's and the game screen's own.
 
 ## Suspending a table's game (v1.0.0)
 

@@ -165,7 +165,7 @@ const alice: Me = {
   csrf_token: "token-1",
   permissions: ["profile.edit", "games.play"],
   roles: ["player"],
-  preferences: { large_text: false, reduced_motion: false },
+  preferences: { large_text: false, reduced_motion: false, more_time: false },
   session: {
     id: "session-1",
     kind: "google",
@@ -1085,6 +1085,50 @@ describe("what this version offers", () => {
     ).toBeInTheDocument();
     expect(document.body).not.toHaveTextContent(/testing/i);
     expect(screen.queryByText(/FRAMEWORK/)).toBeNull();
+  });
+
+  it("saves “I need more time” to the account with its other preferences (v1.0.0)", async () => {
+    on("GET /api/v1/me", () => reply(200, alice));
+    on("PATCH /api/v1/me", () =>
+      reply(200, {
+        ...alice,
+        preferences: { ...alice.preferences, more_time: true },
+      }),
+    );
+    window.location.hash = "#settings";
+    render(<App />);
+    const more = await screen.findByRole("checkbox", {
+      name: /^I need more time/,
+    });
+    expect(more).not.toBeChecked();
+    fireEvent.click(more);
+    // Every preference goes with it: the account keeps exactly what is sent.
+    expect(client.PATCH).toHaveBeenCalledWith("/api/v1/me", {
+      body: {
+        preferences: {
+          large_text: false,
+          reduced_motion: false,
+          more_time: true,
+        },
+      },
+    });
+    expect(
+      await screen.findByText(
+        "Preferences saved to your account and this device.",
+      ),
+    ).toBeInTheDocument();
+    expect(more).toBeChecked();
+    // And another preference changed afterwards does not take it back.
+    fireEvent.click(screen.getByRole("checkbox", { name: /^Larger text/ }));
+    expect(client.PATCH).toHaveBeenLastCalledWith("/api/v1/me", {
+      body: {
+        preferences: {
+          large_text: true,
+          reduced_motion: false,
+          more_time: true,
+        },
+      },
+    });
   });
 
   it("the Play page opens Commander, Legacy and Two-Headed Giant (early until v0.6.1)", async () => {

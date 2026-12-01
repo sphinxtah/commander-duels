@@ -655,6 +655,54 @@ describe("away players at a human table (v0.4.0)", () => {
   });
 });
 
+describe("pace at a table (v1.0.0)", () => {
+  it("keeps who the table waits for, sends a nudge, and says why one was refused", () => {
+    const socket = playing();
+    expect(state.pace).toBeNull();
+    vi.setSystemTime(new Date("2026-11-30T12:00:00Z"));
+    const pace = {
+      pace: "steady" as const,
+      notice_seconds: 60,
+      nudge_seconds: 120,
+      extended_factor: 2,
+      more_time: [2],
+      waiting: [{ seat: 1, for_ms: 125_000, nudged_by: [] }],
+    };
+    socket.deliver({ type: "pace", ...pace });
+    // With when it came, so the wait counts on in the tab.
+    expect(state.pace).toEqual({
+      ...pace,
+      received: Date.parse("2026-11-30T12:00:00Z"),
+    });
+
+    connection.nudge(1);
+    expect(socket.sent.at(-1)).toEqual({ type: "nudge", seat: 1 });
+    // A nudge is no command: nothing of the game is sent, and nothing waits for an answer.
+    expect(socket.commands()).toEqual([]);
+    expect(state.pending).toBeNull();
+    socket.deliver({
+      type: "error",
+      code: "already_nudged",
+      message: "You have nudged that player already.",
+      seat: 1,
+    });
+    expect(state.nudgeRefusal).toBe("You have nudged that player already.");
+    expect(state.voteRefusal).toBeNull();
+    // Nudging again clears it.
+    connection.nudge(1);
+    expect(state.nudgeRefusal).toBeNull();
+
+    // Another player's nudge of this seat is kept until it has been shown.
+    socket.deliver({ type: "nudged", by: 2 });
+    expect(state.nudged).toEqual({
+      by: 2,
+      at: Date.parse("2026-11-30T12:00:00Z"),
+    });
+    connection.dismissNudge();
+    expect(state.nudged).toBeNull();
+  });
+});
+
 describe("the table's chat and alliances (v0.4.4)", () => {
   const line = (id: string, fields: Record<string, unknown> = {}) => ({
     id,

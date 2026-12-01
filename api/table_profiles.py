@@ -35,7 +35,8 @@ the table's other settings, to open the same table again.
 **Pace policies** (the specification's section 14). A profile's pace is a word the players agreed
 to; a pace policy says what the word means in numbers: how long a decision may stay open before
 the table says who it waits for, and before the others may nudge that player, with twice as long
-for a player who asked for more time. They are defined here and enforced nowhere yet. They are
+for a player who asked for more time. They were defined here and enforced nowhere in v0.9.12;
+since v1.0.0 a table's game holds to them by naming and nudging alone (api/pace.py). They are
 apart from the response timer, which is a player's own device passing for its own player when it
 has nothing to answer (docs/game-screen.md): a pace policy never passes, concedes or moves for
 anyone.
@@ -113,7 +114,9 @@ class TableProfile(Contract):
 
 
 class PacePolicy(Contract):
-    """What a pace means in numbers. Described only in v0.9.12: nothing measures or enforces it."""
+    """What a pace means in numbers. Described only in v0.9.12; since v1.0.0 a table's game
+    measures its players' decisions against it, to name who it waits for and to let the others
+    nudge them (api/pace.py). It never passes, concedes or moves for anyone."""
 
     pace: Pace
     name: str
@@ -130,7 +133,10 @@ class PacePolicy(Contract):
         "times over."
     )
     enforced: bool = Field(
-        default=False, description="Whether the game holds players to it. Not in v0.9.12."
+        default=False,
+        description="Whether a table's game holds its players to it (v1.0.0): it says how long "
+        "it has waited for a player, and lets the others nudge them. False where the pace sets "
+        "no times.",
     )
 
     def thresholds(self, extended: bool = False) -> tuple[int | None, int | None]:
@@ -156,6 +162,7 @@ PACE_POLICIES: dict[str, PacePolicy] = {
         notice_seconds=60,
         nudge_seconds=120,
         extended_factor=2,
+        enforced=True,
     ),
     "brisk": PacePolicy(
         pace="brisk",
@@ -163,6 +170,7 @@ PACE_POLICIES: dict[str, PacePolicy] = {
         notice_seconds=30,
         nudge_seconds=60,
         extended_factor=2,
+        enforced=True,
     ),
 }
 

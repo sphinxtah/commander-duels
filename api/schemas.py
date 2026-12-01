@@ -158,6 +158,12 @@ AccountStatus = Literal["active", "pending", "denied", "disabled", "deleted"]
 class Preferences(Contract):
     large_text: bool = False
     reduced_motion: bool = False
+    more_time: bool = Field(
+        default=False,
+        description="I need more time (v1.0.0): at a table with a pace, the times before the "
+        "table says how long it has waited for this player, and before the others may nudge "
+        "them, are doubled, and the player's plate says so (api/pace.py).",
+    )
 
 
 class SessionInfo(Contract):

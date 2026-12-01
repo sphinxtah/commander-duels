@@ -68,6 +68,22 @@ export function Settings({
             }
           />
         </label>
+        <label>
+          <span>
+            <strong>I need more time</strong>
+            <small>
+              At a table with a pace, you get twice as long before the table
+              says how long it has waited for you, and before the others may
+              nudge you. Your plate says “More time” to the table. Nothing ever
+              passes or moves for you.
+            </small>
+          </span>
+          <input
+            type="checkbox"
+            checked={preferences.moreTime}
+            onChange={(event) => onPreference("moreTime", event.target.checked)}
+          />
+        </label>
         <AnimationSpeedField />
         <EffectsField />
         <ReducedClutterField />

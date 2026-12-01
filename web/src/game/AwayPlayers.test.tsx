@@ -22,6 +22,9 @@ function state(seats: PresenceSeat[], fields: Partial<GameState> = {}) {
     seat: 0,
     presence: { away_after: 120, seats, received: Date.now() },
     voteRefusal: null,
+    pace: null,
+    nudged: null,
+    nudgeRefusal: null,
     ...fields,
   } as GameState;
 }

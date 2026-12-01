@@ -174,7 +174,7 @@ test("the landing page fits a phone and 1080p, with Larger text and Reduce motio
       await page.evaluate(() =>
         localStorage.setItem(
           "cd.preferences.v1",
-          JSON.stringify({ largeText: true, reducedMotion: true }),
+          JSON.stringify({ largeText: true, reducedMotion: true, moreTime: false }),
         ),
       );
       await page.reload();

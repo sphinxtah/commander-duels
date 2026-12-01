@@ -25,7 +25,7 @@ const sysop = {
   csrf_token: "token",
   permissions: ["games.play", "decks.edit", "cards.any"],
   roles: ["sysop"],
-  preferences: { large_text: false, reduced_motion: false },
+  preferences: { large_text: false, reduced_motion: false, more_time: false },
 } as unknown as Me;
 
 const options = {

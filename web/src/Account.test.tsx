@@ -89,7 +89,7 @@ function account(overrides: Partial<Me> = {}): Me {
     csrf_token: "token-1",
     permissions: ["profile.edit", "games.play"],
     roles: ["player"],
-    preferences: { large_text: false, reduced_motion: false },
+    preferences: { large_text: false, reduced_motion: false, more_time: false },
     session: {
       id: "session-1",
       kind: "google",

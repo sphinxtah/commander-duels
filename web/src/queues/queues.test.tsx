@@ -43,7 +43,7 @@ const ada = {
   csrf_token: "token",
   permissions: ["games.play", "decks.edit", "profile.edit"],
   roles: ["player"],
-  preferences: { large_text: false, reduced_motion: false },
+  preferences: { large_text: false, reduced_motion: false, more_time: false },
 } as unknown as Me;
 
 const GAME = "00000000-0000-4000-8000-00000000000a";

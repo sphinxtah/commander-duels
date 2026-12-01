@@ -28,7 +28,7 @@ export async function standIn(page: Page, changes: Partial<Me> = {}) {
     csrf_token: "stand-in-token",
     permissions: ["profile.edit"],
     roles: ["player"],
-    preferences: { large_text: false, reduced_motion: false },
+    preferences: { large_text: false, reduced_motion: false, more_time: false },
     session: {
       id: "00000000-0000-4000-8000-0000000000e3",
       kind: "google",

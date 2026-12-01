@@ -55,6 +55,19 @@ export const PACE_WORDS: Record<Pace, string> = {
   steady: "Steady",
   brisk: "Brisk: short turns",
 };
+/** What a pace does at the table since v1.0.0 (docs/tables.md, "Pace at the table"): the times
+ * are the API's pace policies' (api/table_profiles.py, pinned by its tests). It names and it
+ * nudges; nothing ever passes or moves for a player. */
+export const PACE_MEANS: Record<Pace, string> = {
+  relaxed: "The table shows who is deciding, and times nobody.",
+  steady:
+    "After a minute the table says how long it has waited for a player; after two, the others may nudge them.",
+  brisk:
+    "After 30 seconds the table says how long it has waited for a player; after a minute, the others may nudge them.",
+};
+/** What every pace has in common, said under the choice. */
+export const PACE_NOTE =
+  "Nothing ever passes or moves for a player. One who turned on “I need more time” in Settings gets twice as long.";
 export const DURATIONS: Duration[] = [30, 60, 90, 120, 180];
 /** The longest note a host writes. */
 export const NOTE_LIMIT = 280;

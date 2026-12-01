@@ -30,7 +30,7 @@ const ada = {
   csrf_token: "token",
   permissions: ["games.play", "decks.edit", "profile.edit"],
   roles: ["player"],
-  preferences: { large_text: false, reduced_motion: false },
+  preferences: { large_text: false, reduced_motion: false, more_time: false },
 } as unknown as Me;
 
 const CODE = "Tb1e-code_123456";
@@ -291,7 +291,21 @@ describe("opening a table that says what it is for", () => {
       ),
     ).toBeInTheDocument();
     expect(described.getByLabelText("Kind of game")).toHaveValue("upgraded");
-    expect(described.getByLabelText("Pace")).toHaveValue("steady");
+    const pace = described.getByLabelText("Pace");
+    expect(pace).toHaveValue("steady");
+    // What the pace does at the table (v1.0.0) is its description: it names and it nudges.
+    expect(pace).toHaveAccessibleDescription(
+      "After a minute the table says how long it has waited for a player; after two, the others may nudge them. Nothing ever passes or moves for a player. One who turned on “I need more time” in Settings gets twice as long.",
+    );
+    fireEvent.change(pace, { target: { value: "brisk" } });
+    expect(pace).toHaveAccessibleDescription(
+      /^After 30 seconds .* after a minute/,
+    );
+    fireEvent.change(pace, { target: { value: "" } });
+    expect(pace).toHaveAccessibleDescription(
+      /^The table shows who is deciding, and times nobody\./,
+    );
+    fireEvent.change(pace, { target: { value: "steady" } });
     expect(described.getByLabelText("Expected length")).toHaveValue("90");
     const enforced = within(
       form.getByRole("group", {
@@ -605,7 +619,9 @@ describe("a table's page", () => {
       "Nothing checks this. Players agree to it by getting ready.",
     );
     expect(described).toHaveTextContent("Kind of gameUpgraded casual");
-    expect(described).toHaveTextContent("PaceSteady");
+    expect(described).toHaveTextContent(
+      "PaceSteady After a minute the table says how long it has waited for a player; after two, the others may nudge them.",
+    );
     expect(described).toHaveTextContent("Expected lengthabout 90 minutes");
     expect(described).toHaveTextContent("“Bring something fun.”");
     const enforced = panel

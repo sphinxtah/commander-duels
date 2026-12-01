@@ -710,6 +710,14 @@
 .cardProfile [data-part="enforced"] strong {
   color: #a9cdb5;
 }
+/* What a table's pace does at the table (v1.0.0), under its name. */
+.paceMeans {
+  display: block;
+  margin-top: 2px;
+  color: #8fa09a;
+  font-size: 0.78rem;
+  line-height: 1.45;
+}
 .partNote {
   flex-basis: 100%;
   margin: 0 0 8px;

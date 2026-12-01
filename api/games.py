@@ -61,7 +61,7 @@ from sqlalchemy.exc import InterfaceError, OperationalError, SQLAlchemyError
 from sqlalchemy.orm import Session
 from starlette.concurrency import run_in_threadpool
 
-from api import access, kings_table, metrics, modes, rollout, watching
+from api import access, kings_table, metrics, modes, pace, rollout, watching
 from api import events as events_module
 from api.auth import INPUT_ERRORS
 from api.config import Settings
@@ -556,6 +556,13 @@ class LiveSeat:
     # theirs, not a loss.
     conceding: bool = False
     removing: bool = False
+    # Pace (v1.0.0, api/pace.py). Since when the table has waited for the seat's answer
+    # (time.monotonic): the later of its decision opening and the last thing it did; None while
+    # it has nothing to answer. Whether its player asked for more time. And the seats that
+    # nudged it during this wait: once each.
+    asked_since: float | None = None
+    more_time: bool = False
+    nudged_by: set[int] = field(default_factory=set)
 
 
 @dataclass(eq=False)
@@ -602,6 +609,9 @@ class LiveGame:
     # The spectators' view (v1.0.0, api/spectators.py): the engine's public view, read with the
     # game's spectator token, at a table that lets spectators in. None where nobody watches.
     public: LiveSeat | None = None
+    # The pace its table agreed to (v1.0.0, api/pace.py): a word of the table's profile, read
+    # once the game is followed. None where the table named none.
+    pace: str | None = None
 
     def __post_init__(self) -> None:
         if self.teams:
@@ -995,6 +1005,8 @@ class GameHub:
                 self.spawn(self.away_check(game, seat, now))
         if game.public is not None:
             game.followers.append(self.spawn(self.follow_public(game, game.public)))
+        if self.paced(game):
+            self.spawn(self.read_pace(game))
 
     async def follow(self, game: LiveGame, seat: LiveSeat) -> None:
         """Long-polls one seat's view and publishes every new revision to the connections that see
@@ -1060,6 +1072,7 @@ class GameHub:
                 log_from = snapshot["log_from"] + len(snapshot["log"])
                 seat.snapshot = snapshot
                 self.publish(game, seat, {"type": "snapshot", "snapshot": snapshot})
+                self.asked(game, seat, snapshot.get("status") == "your_prompt" and not finished)
                 if seat is game.watched:
                     self.inspect_soon(game)
                 out = snapshot.get("status") == "eliminated"
@@ -1360,6 +1373,8 @@ class GameHub:
             self.presence_changed(game)
         elif game.kind == "table":
             connection.send(self.presence(game))
+        if self.paced(game) and not connection.spectator:
+            connection.send(self.pace_state(game))
         if game.suspension:
             # A proposal to suspend the game (v1.0.0) is told to the tab that just came.
             connection.send(self.suspension_state(game))
@@ -1687,6 +1702,116 @@ class GameHub:
         reply(status, body)
         if status == 200 and conceding:
             self.seat_left(game, seat, "conceded")
+        elif status == 200:
+            self.acted(game, seat)
+
+    # Pace (v1.0.0, api/pace.py): who the table waits for, for how long, and the nudge.
+
+    @staticmethod
+    def paced(game: LiveGame) -> bool:
+        """Whether the game says who it waits for: a table's, with more than one player."""
+        return game.kind == "table" and len(game.seats) > 1
+
+    async def read_pace(self, game: LiveGame) -> None:
+        """What the game's table agreed to, and who asked for more time, once it is followed:
+        after a start, a rematch, a match's next game or a restart alike."""
+        try:
+            word, extended = await run_in_threadpool(pace.of_game, self.database, game.id)
+        except SQLAlchemyError:
+            log.exception("Reading the pace of game %s failed; it has none", game.id)
+            return
+        game.pace = word
+        for seat in game.seats.values():
+            seat.more_time = seat.seat in extended
+        self.pace_changed(game)
+
+    def pace_state(self, game: LiveGame) -> dict[str, Any]:
+        """Who the table waits for and for how long, with the times its pace sets (null where
+        it sets none) and who has more time. A client counts on from when it received this."""
+        policy = pace.policy_of(game.pace)
+        now = time.monotonic()
+        return {
+            "type": "pace",
+            "pace": game.pace,
+            "notice_seconds": policy.notice_seconds if policy else None,
+            "nudge_seconds": policy.nudge_seconds if policy else None,
+            "extended_factor": policy.extended_factor if policy else 1,
+            "more_time": sorted(seat.seat for seat in game.seats.values() if seat.more_time),
+            "waiting": [
+                {
+                    "seat": seat.seat,
+                    "for_ms": max(0, int((now - seat.asked_since) * 1000)),
+                    "nudged_by": sorted(seat.nudged_by),
+                }
+                for seat in sorted(game.seats.values(), key=lambda found: found.seat)
+                if seat.asked_since is not None
+            ],
+        }
+
+    def pace_changed(self, game: LiveGame) -> None:
+        """Told to the players and their coaches. Not to spectators: where anyone may watch they
+        see the game a minute behind, and who is deciding now is not theirs to know."""
+        if not self.paced(game) or game.finished:
+            return
+        message = self.pace_state(game)
+        for connection in list(game.connections.values()):
+            if not connection.spectator:
+                connection.send(message)
+
+    def asked(self, game: LiveGame, seat: LiveSeat, asking: bool) -> None:
+        """A seat's view came: the table waits for it from now, or no longer."""
+        if not self.paced(game):
+            return
+        asking = asking and seat.left is None
+        if asking == (seat.asked_since is not None):
+            return
+        seat.asked_since = time.monotonic() if asking else None
+        seat.nudged_by.clear()
+        self.pace_changed(game)
+
+    def acted(self, game: LiveGame, seat: LiveSeat) -> None:
+        """The seat did something: if the table still waits for it, it waits from now."""
+        if self.paced(game) and seat.asked_since is not None:
+            seat.asked_since = time.monotonic()
+            seat.nudged_by.clear()
+            self.pace_changed(game)
+
+    def more_time_changed(self, user_id: UUID, value: bool) -> None:
+        """A player changed "I need more time" in their settings: it holds from now in the games
+        they are playing, and their tables are told."""
+        for game in list(self.games.values()):
+            seat = game.seat_of(user_id)
+            if seat is not None and seat.more_time != value and self.paced(game):
+                seat.more_time = value
+                self.pace_changed(game)
+
+    def nudge(self, game: LiveGame, connection: Connection, target: int) -> tuple[str, str] | None:
+        """One player nudges another the table has waited for long enough: a notice on that
+        player's screen, once from each player for each wait. It passes, concedes and moves
+        nothing. Returns why it was refused, or None."""
+        mine = game.seats.get(connection.seat) if connection.seat is not None else None
+        if not self.paced(game) or mine is None or mine.left is not None:
+            return "not_a_player", "Only a player in the game nudges."
+        seat = game.seats.get(target)
+        if seat is None or seat is mine:
+            return "not_nudgeable", "Nudge another player in the game."
+        policy = pace.policy_of(game.pace)
+        after = policy.thresholds(seat.more_time)[1] if policy else None
+        if after is None:
+            return "not_nudgeable", "This table's pace has no nudges."
+        if seat.asked_since is None:
+            return "not_nudgeable", "The table is not waiting for that player."
+        if time.monotonic() - seat.asked_since < after:
+            return "not_nudgeable", "The table has not waited long enough for that player yet."
+        if mine.seat in seat.nudged_by:
+            return "already_nudged", "You have nudged that player already."
+        seat.nudged_by.add(mine.seat)
+        for other in list(game.connections.values()):
+            # The player's own tabs alone: a coach watches, and is not the one waited for.
+            if other.seat == seat.seat and not other.guest:
+                other.send({"type": "nudged", "by": mine.seat})
+        self.pace_changed(game)
+        return None
 
 
 def hub_of(request: Request | WebSocket) -> GameHub:
@@ -3728,7 +3853,7 @@ async def receive_loop(
                 }
             )
             continue
-        if kind in ("command", "vote", "chat", "emote", "alliance"):
+        if kind in ("command", "vote", "chat", "emote", "alliance", "nudge"):
             # Every command, vote and chat message checks that the session still stands, and
             # counts as activity. One stopped here goes nowhere; after a session refresh the
             # client resends a command.
@@ -3743,6 +3868,29 @@ async def receive_loop(
                 return
             if kind == "command":
                 await hub.command(game, connection, message.get("command"))
+                continue
+            if kind == "nudge":
+                # A nudge reaches another player's screen, so it is limited as a vote is.
+                from api import table_chat  # Imported here: see GameHub.seat_left.
+
+                target = message.get("seat")
+                if not isinstance(target, int) or isinstance(target, bool):
+                    connection.send({"type": "error", "code": "invalid_message"})
+                elif wait := table_chat.acting_too_fast(websocket, connection):
+                    connection.send(
+                        {
+                            "type": "error",
+                            "code": "chat_limited",
+                            "message": "You are nudging very fast. Wait a moment.",
+                            "seat": target,
+                            "retry_after": wait,
+                        }
+                    )
+                elif (refused := hub.nudge(game, connection, target)) is not None:
+                    code, text = refused
+                    connection.send(
+                        {"type": "error", "code": code, "message": text, "seat": target}
+                    )
                 continue
             if kind != "vote":
                 from api import table_chat  # Imported here: see GameHub.seat_left.

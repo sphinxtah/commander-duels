@@ -9,6 +9,8 @@ import {
   INTENT_WORDS,
   NOTE_LIMIT,
   PACES,
+  PACE_MEANS,
+  PACE_NOTE,
   PACE_WORDS,
   describedWords,
   durationWords,
@@ -58,7 +60,16 @@ export function ProfilePanel({ profile }: { profile: ProfileView }) {
             </div>
             <div>
               <dt>Pace</dt>
-              <dd>{profile.pace_name ?? "Not said"}</dd>
+              <dd>
+                {profile.pace_name ?? "Not said"}
+                {/* What it does at the table (v1.0.0): it names and it nudges. */}
+                {profile.pace && (
+                  <small className={styles.paceMeans}>
+                    {" "}
+                    {PACE_MEANS[profile.pace as Pace]}
+                  </small>
+                )}
+              </dd>
             </div>
             <div>
               <dt>Expected length</dt>
@@ -205,9 +216,11 @@ export function ProfileFields({
             {INTENT_WORDS[profile.intent]}
           </small>
         </div>
-        <label className={game.field}>
-          <span>Pace</span>
+        <div className={game.field}>
+          <label htmlFor={`${id}-pace`}>Pace</label>
           <select
+            id={`${id}-pace`}
+            aria-describedby={`${id}-pace-words`}
             value={profile.pace ?? ""}
             onChange={(event) =>
               set({ pace: (event.target.value || null) as Pace | null })
@@ -220,7 +233,12 @@ export function ProfileFields({
               </option>
             ))}
           </select>
-        </label>
+          {/* What the pace does at the table (v1.0.0): it names and it nudges. */}
+          <small id={`${id}-pace-words`}>
+            {profile.pace ? PACE_MEANS[profile.pace] : PACE_MEANS.relaxed}{" "}
+            {PACE_NOTE}
+          </small>
+        </div>
         <label className={game.field}>
           <span>Expected length</span>
           <select

@@ -632,6 +632,18 @@ export function PlayerPlate({
             Priority
           </span>
         )}
+        {/* Pace (v1.0.0): the table waits for this player's decision; and a player who asked
+            for more time, so nobody expects them sooner. */}
+        {game.pace?.deciding.has(player.seat) && !player.lost && (
+          <span className={styles.pill} data-tone="deciding">
+            Deciding
+          </span>
+        )}
+        {game.pace?.moreTime.has(player.seat) && !node.chip && !player.lost && (
+          <span className={styles.pill} data-tone="time">
+            More time
+          </span>
+        )}
         {player.lost && (
           <span className={styles.pill} data-tone="lost">
             Out

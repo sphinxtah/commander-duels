@@ -381,9 +381,13 @@ def update_profile(body: ProfileUpdate, request: Request, principal: SignedIn, d
         if value is not None and value != getattr(user, field):
             setattr(user, field, value)
             changed.append(field)
+    more_time: bool | None = None
     if body.preferences is not None:
+        before = bool((user.preferences or {}).get("more_time"))
         user.preferences = body.preferences.model_dump()
         changed.append("preferences")
+        if body.preferences.more_time != before:
+            more_time = body.preferences.more_time
     if changed:
         user.updated_at = utcnow()
         audit(
@@ -409,6 +413,13 @@ def update_profile(body: ProfileUpdate, request: Request, principal: SignedIn, d
             if "handle" not in changed:
                 raise
             raise ApiError(409, "handle_taken", "That handle is already taken.") from None
+    if more_time is not None:
+        # "I need more time" holds from now in the games the account is playing, and their
+        # tables are told (api/pace.py). The hub is the application's: this module is imported
+        # by the games', so it is not named here.
+        hub = getattr(request.app.state, "games", None)
+        if hub is not None:
+            hub.more_time_changed(user.id, more_time)
     return me_of(db, principal)
 
 

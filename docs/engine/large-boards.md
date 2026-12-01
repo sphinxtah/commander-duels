@@ -80,7 +80,8 @@ A table's pace is a word its players agreed to (the [Rule Zero profile](../table
 | Brisk | 30 s | 60 s |
 
 - **More time for a player who asks.** Each threshold is doubled (`extended_factor`).
-- **Defined, not enforced.** Nothing measures a decision against them in v0.9.12 (`enforced` is false).
+- **Defined, not enforced, in v0.9.12.** Nothing measured a decision against them then (`enforced` was false).
+- **Held to since v1.0.0, by naming and nudging alone** ([pace at the table](../tables.md#pace-at-the-table-v100); the owner's decisions 45 and 46). A table's game says who it waits for, says for how long past the first time, and lets each other player nudge once past the second. "I need more time" is an account setting, and the player's plate says so. `enforced` is true for Steady and Brisk.
 - **Apart from the response timer.** The response timer is a player's own device passing for its own player when it has nothing to answer, by that player's setting ([the game screen](../game-screen.md#the-response-timer-v030)). A pace policy belongs to the table, and never passes, concedes or moves for anyone.
 
 ## Performance fixtures and baselines
@@ -112,4 +113,4 @@ Every part is reached without a pointer:
 
 ## Not yet
 
-For v1.0.0 (section 27): choosing the defender before a batch on the table itself, batch buttons on a pile where it stands, repeated targets, pace policies shown and enforced with the accommodation as an account setting, and yields that outlast the turn where that is safe.
+For v1.0.0 (section 27): choosing the defender before a batch on the table itself, batch buttons on a pile where it stands, repeated targets, and yields that outlast the turn where that is safe. Pace policies are shown and held to, with the accommodation as an account setting, since v1.0.0 (above).

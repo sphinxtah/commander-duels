@@ -193,7 +193,7 @@ export async function openTable(
           "decks.edit",
           ...(fixture.sysop ? (["games.view_concealed"] as const) : []),
         ],
-        preferences: { large_text: false, reduced_motion: false },
+        preferences: { large_text: false, reduced_motion: false, more_time: false },
         session: {
           id: "fake-session",
           kind: "sysop",

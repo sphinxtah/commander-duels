@@ -223,6 +223,15 @@
 .pill[data-tone="lost"] {
   color: #e0485a;
 }
+/* Pace (v1.0.0): the player the table waits for, in gold on a ring; one with more time in a
+   quiet blue. Told by their words, never by colour alone. */
+.pill[data-tone="deciding"] {
+  color: #ffd58a;
+  box-shadow: inset 0 0 0 1px #e6c68c88;
+}
+.pill[data-tone="time"] {
+  color: #9fd0f0;
+}
 /* Alliances at a human table (v0.4.4): allies in teal, an offer waiting in violet. */
 .pill[data-tone="ally"] {
   color: #74c7b5;

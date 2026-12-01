@@ -191,7 +191,7 @@ for (const size of sizes) {
     await page.setViewportSize(size);
     await standIn(page, {
       permissions: ["profile.edit", "decks.edit"],
-      preferences: { large_text: false, reduced_motion: true },
+      preferences: { large_text: false, reduced_motion: true, more_time: false },
     });
     const calls = await shop(page);
     await page.goto("/#shop");
@@ -261,7 +261,7 @@ for (const size of sizes) {
     await page.setViewportSize(size);
     await standIn(page, {
       permissions: ["profile.edit", "decks.edit"],
-      preferences: { large_text: false, reduced_motion: true },
+      preferences: { large_text: false, reduced_motion: true, more_time: false },
     });
     const calls = await shop(page);
     await page.goto("/#shop");
