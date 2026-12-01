@@ -43,24 +43,38 @@ def runs_in(folder: str) -> dict[str, SetRun]:
     }
 
 
+def cards_of(run: SetRun, booster: str | None, pack_size: int | None, held: int | None) -> int:
+    """The cards one of a product takes out of its set's run: the run's own figure for its
+    booster, else the size MTGJSON gives it, else 15.
+
+    Since v1.0.2 a product can have no booster recipe. What it gives of its own is then what it
+    takes: a fixed deck its list (`card_count`), and a box or a case nothing, since each pack
+    inside it is a pack of its own and is counted as one (api/shop.py `granted_by`)."""
+    if booster is None:
+        return held or 0
+    return run.per_product.get(booster) or pack_size or 15
+
+
 def size_of(run: SetRun, product: ShopProduct) -> int:
-    """The cards one of the product takes out of its set's run: its real size, else the size
-    MTGJSON gives it, else 15."""
-    return run.per_product.get(product.booster) or product.pack_size or 15
+    """The cards one of the product takes out of its set's run."""
+    return cards_of(run, product.booster, product.pack_size, product.card_count)
 
 
 def used(db: Session, run: SetRun) -> int:
     """The cards of the set's run that every account but SysOp has taken, as packs."""
     rows = db.execute(
-        select(ShopProduct.booster, ShopProduct.pack_size, func.count(Pack.id))
+        select(
+            ShopProduct.booster,
+            ShopProduct.pack_size,
+            ShopProduct.card_count,
+            func.count(Pack.id),
+        )
         .join(Pack, Pack.product_id == ShopProduct.id)
         .join(User, User.id == Pack.user_id)
         .where(ShopProduct.set_code == run.set_code, User.kind != "sysop")
-        .group_by(ShopProduct.booster, ShopProduct.pack_size)
+        .group_by(ShopProduct.booster, ShopProduct.pack_size, ShopProduct.card_count)
     )
-    return sum(
-        (run.per_product.get(booster) or size or 15) * count for booster, size, count in rows
-    )
+    return sum(cards_of(run, booster, size, held) * count for booster, size, held, count in rows)
 
 
 def sold_out(db: Session, folder: str, products: list[ShopProduct]) -> set[str]:

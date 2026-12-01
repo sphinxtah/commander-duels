@@ -138,3 +138,16 @@ def test_sysops_copies_leave_the_run_and_grants_stop_at_it(client, runs):  # noq
     with database(client) as db:
         assert print_runs.dealt(db, {printing.id}) == {printing.id: 3}
         assert db.scalars(select(LibraryGrant).where(LibraryGrant.user_id == ada.id)).all()
+
+
+def test_what_a_deck_and_a_box_take_out_of_a_run() -> None:
+    """v1.0.2: a product with no booster recipe takes out of the run what it gives of its own —
+    a fixed deck its list, a box nothing, since each pack inside it is counted as one."""
+    run = pack_supply.SetRun("ZNR", 30_000, {"draft": 15})
+    # A booster: the run's own figure, then MTGJSON's, then 15.
+    assert pack_supply.cards_of(run, "draft", 8, None) == 15
+    assert pack_supply.cards_of(run, "starter", 60, None) == 60
+    assert pack_supply.cards_of(run, "starter", None, None) == 15
+    # A deck: its list. A box or a case: nothing of its own.
+    assert pack_supply.cards_of(run, None, None, 100) == 100
+    assert pack_supply.cards_of(run, None, None, None) == 0

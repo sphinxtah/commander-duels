@@ -471,7 +471,9 @@ test("a suspended account sees only its suspension, and its end opens the app wh
 test("an account that is not active says so, and signs out to the landing page", async ({
   page,
 }) => {
-  await standIn(page, { status: "disabled", permissions: [], roles: [] });
+  // "denied" is from before v1.0.2 and no account is left in it, but it is the status a signed-in
+  // account can still report that is not active: a disabled one has no session to read it with.
+  await standIn(page, { status: "denied", permissions: [], roles: [] });
   await page.route("**/api/v1/auth/logout", (route) =>
     route.fulfill({ status: 204 }),
   );
