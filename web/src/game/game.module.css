@@ -552,6 +552,32 @@ button.life[data-selected] {
   display: grid;
   gap: 5px;
 }
+/* Whom several attackers are aimed at (v1.0.0): one of the players, or "Ask me". The choice is
+   told by its mark and its border, never by colour alone. */
+.aim {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 6px;
+  font-size: 0.8rem;
+  color: #a9b0a6;
+}
+.aim button {
+  min-height: 32px;
+  padding: 4px 10px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: #ffffff06;
+  font-size: 0.85rem;
+}
+.aim button[aria-checked="true"] {
+  border-color: var(--teal);
+  box-shadow: inset 0 0 0 1px var(--teal);
+}
+.aim button[aria-checked="true"]::before {
+  content: "● ";
+}
 .options button {
   width: 100%;
   text-align: left;

@@ -41,6 +41,16 @@ At a `declare_attackers` or `declare_blockers` prompt a seat may name several of
 - **In the journal** each step is an ordinary answer (marked `"automatic": "batch"`), so a game taken up again plays them as it plays any other. The batch itself is not kept: a recovery in the middle of one leaves the seat its prompt, with what was declared.
 - **In the web** the prompt panel offers one button for each name the declaration offers two or more of, the declared apart from the undeclared: "Attack with all 12 Goblin", "Stop attacking with all 8 Goblin", "Block with all 5 Saproling". They are ordinary buttons in the panel, in the tab order with every other choice.
 
+### On the table (v1.0.0)
+
+The owner's decision 47 (2026-11-30): the defender first, then the whole pile.
+
+- **A pile's own button.** At a declaration, a pile of like creatures that the prompt offers to declare, every one of them, has one button where it stands: "Attack with all 12", or "Block with all 5". It lies over the pile's top edge, never wider than the pile and clear of the pile's count, which still opens every member; on a pile drawn as one card (reduced clutter) it says "All 12". Its name for a screen reader says the whole of it ("Attack Bob with all 12 Goblin Token"). It sends the same batch the panel's button does, for that pile's members.
+- **The defender first.** Where the seat may attack two or more players, and has several like creatures to declare, the defender is chosen before the attackers: by pressing a player's portrait on their plate (pressed again, nobody is chosen), or in the prompt panel's "Aim at" group, a radio group with each of those players and "Ask me". The chosen player's plate says **Defender**. Every batch of attackers, a pile's and the panel's, then says whom it attacks ("Attack Bob with all 12") and carries the answer (`then: {"seat": n}`), so the game does not ask. With nobody chosen the game asks once, as before. Only the players the seat may attack now are offered: never a teammate, and at King's Table only those in reach. A planeswalker or a battle is attacked creature by creature, and the game asks.
+- **Nothing is confirmed.** A pile's button declares; **Done** stays the player's own, and the choice of defender is forgotten when the declaration ends.
+- **Both painters, pointer and keyboard.** The pile's button and the plate's pill are drawn by the DOM whichever painter draws the table, as the Alliance button is. Each is an ordinary button; the chooser is an ordinary radio group.
+- `web/src/game/batch.ts` (`defendersOf`, `pileBatch`), `table/DomLayer.tsx`, `table/PlayerPlate.tsx`, `PromptPanel.tsx`. Tests: `batch.test.ts`, `DomLayer.test.tsx`, `PlayerPlate.test.tsx`, `PromptPanel.test.tsx`, `GameScreen.test.tsx`; a journey in `e2e/table.spec.ts`, in the scene and on the plain table.
+
 ## Yields
 
 A priority prompt with an object on top of the stack offers **yield**: "Pass, and keep passing for Impact Tremors". It passes now, and the engine passes again for the seat each time priority comes with an object of the same source, the same words and the same controller on top.
@@ -113,4 +123,4 @@ Every part is reached without a pointer:
 
 ## Not yet
 
-For v1.0.0 (section 27): choosing the defender before a batch on the table itself, batch buttons on a pile where it stands, repeated targets, and yields that outlast the turn where that is safe. Pace policies are shown and held to, with the accommodation as an account setting, since v1.0.0 (above).
+Built in v1.0.0 (section 27): the defender chosen before a batch on the table itself, a pile's own batch button where it stands ([on the table](#on-the-table-v100)), and pace policies shown and held to, with the accommodation as an account setting ([pace policies](#pace-policies)). Still to come: repeated targets and triggers answered once for a whole group, and yields that outlast the turn where that is safe; both need the engine.

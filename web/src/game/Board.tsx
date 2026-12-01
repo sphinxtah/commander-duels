@@ -15,6 +15,7 @@ import {
 } from "react";
 import { CardFace, cardLabel, permanentState } from "./Card";
 import { objectName, optionText, playerName, type Located } from "./model";
+import type { Defender } from "./batch";
 import type {
   BatchPayload,
   CardView,
@@ -57,6 +58,14 @@ export interface GameContextValue {
   chooseBatch?: (batch: BatchPayload) => void;
   zoom: (card: CardView, located?: Located) => void;
   preview: (card: CardView | null, located?: Located) => void;
+  /** Declaring attackers where several players may be attacked (v1.0.0, batch.ts): the seats a
+   * batch may be aimed at, the one chosen, by name, and the choosing. Absent where there is no
+   * choice: every other prompt, a duel, a tab that cannot answer. */
+  defender?: {
+    seats: Defender[];
+    chosen: Defender | null;
+    choose: (seat: Seat | null) => void;
+  };
   /** At a table (v1.0.0, pace.ts): the seats with a decision open, which the table waits for,
    * and the seats whose players asked for more time. Absent in every other game. */
   pace?: { deciding: ReadonlySet<Seat>; moreTime: ReadonlySet<Seat> };

@@ -264,6 +264,37 @@
 .pill[data-tone="control"] {
   color: #c8a8ff;
 }
+/* A pile's own batch button at a declaration (v1.0.0), over the pile's top edge: DOM in both
+   painters, as the Alliance button is. */
+.pileBatch {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  padding: 0 10px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  border: 1px solid #e6c68c;
+  border-radius: 5px;
+  background: #0a1110f2;
+  color: #ffe4ad;
+  font-size: 1rem;
+  font-weight: 600;
+  pointer-events: auto;
+  cursor: pointer;
+  box-shadow: 0 2px 8px #000a;
+}
+.pileBatch:hover,
+.pileBatch:focus-visible {
+  background: #1c2c29;
+  outline: 2px solid #f4dca6;
+  outline-offset: 2px;
+}
+/* The player several attackers are aimed at: their portrait's ring. */
+.hit[data-defender] {
+  box-shadow: inset 0 0 0 3px #ffd58a;
+  border-radius: 6px;
+}
 /* Another player's Alliance button, under their pills: DOM in both painters. */
 .alliance {
   position: absolute;

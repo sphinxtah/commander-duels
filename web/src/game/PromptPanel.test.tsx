@@ -143,6 +143,7 @@ function Panel({
   onAnswer = vi.fn(),
   choose = vi.fn(),
   chooseBatch,
+  defender,
 }: {
   game: GameState;
   timer?: TimerView | null;
@@ -150,6 +151,7 @@ function Panel({
   onAnswer?: (payload: object) => void;
   choose?: (option: PromptOption) => void;
   chooseBatch?: GameContextValue["chooseBatch"];
+  defender?: GameContextValue["defender"];
 }) {
   const prompt = game.snapshot?.prompt ?? null;
   const context: GameContextValue = {
@@ -162,6 +164,7 @@ function Panel({
     observing: false,
     choose,
     chooseBatch,
+    defender,
     zoom: vi.fn(),
     preview: vi.fn(),
   };
@@ -284,6 +287,78 @@ describe("large boards (v0.9.12)", () => {
     expect(
       screen.getAllByRole("button", { name: /Goblin$/, pressed: false }),
     ).toHaveLength(2);
+  });
+
+  it("chooses the defender first where several players may be attacked (v1.0.0)", () => {
+    const chooseBatch = vi.fn();
+    const aim = vi.fn();
+    const defender = (chosen: number | null) => ({
+      seats: [1, 2].map((seat) => ({ seat, name: `Seat ${seat}` })),
+      chosen: chosen === null ? null : { seat: chosen, name: `Seat ${chosen}` },
+      choose: aim,
+    });
+    const view = render(
+      <Panel
+        game={state(snapshot(5, attack))}
+        chooseBatch={chooseBatch}
+        defender={defender(null)}
+      />,
+    );
+    // A radio group the keyboard reaches: each player the seat may attack, and "Ask me".
+    const group = screen.getByRole("radiogroup", {
+      name: "Aim several attackers at",
+    });
+    const radios = within(group).getAllByRole("radio");
+    expect(radios.map((radio) => radio.textContent)).toEqual([
+      "Seat 1",
+      "Seat 2",
+      "Ask me",
+    ]);
+    expect(radios.map((radio) => radio.getAttribute("aria-checked"))).toEqual([
+      "false",
+      "false",
+      "true",
+    ]);
+    // With nobody chosen the batch carries no answer: the game asks once.
+    fireEvent.click(
+      screen.getByRole("button", { name: "Attack with all 2 Goblin" }),
+    );
+    expect(chooseBatch).toHaveBeenLastCalledWith({ objects: ["o1", "o2"] });
+    fireEvent.click(radios[1]);
+    expect(aim).toHaveBeenCalledWith(2);
+    view.rerender(
+      <Panel
+        game={state(snapshot(5, attack))}
+        chooseBatch={chooseBatch}
+        defender={defender(2)}
+      />,
+    );
+    expect(
+      within(group).getByRole("radio", { name: "Seat 2" }),
+    ).toHaveAttribute("aria-checked", "true");
+    // Aimed: the button says whom, and the batch carries the answer.
+    fireEvent.click(
+      screen.getByRole("button", { name: "Attack Seat 2 with all 2 Goblin" }),
+    );
+    expect(chooseBatch).toHaveBeenLastCalledWith({
+      objects: ["o1", "o2"],
+      then: { seat: 2 },
+    });
+    // Withdrawing is aimed at nobody.
+    fireEvent.click(
+      screen.getByRole("button", { name: "Stop attacking with all 2 Goblin" }),
+    );
+    expect(chooseBatch).toHaveBeenLastCalledWith({
+      objects: ["o3", "o4"],
+      declare: false,
+    });
+    fireEvent.click(within(group).getByRole("radio", { name: "Ask me" }));
+    expect(aim).toHaveBeenLastCalledWith(null);
+    // In a duel there is nothing to choose.
+    view.rerender(
+      <Panel game={state(snapshot(5, attack))} chooseBatch={chooseBatch} />,
+    );
+    expect(screen.queryByRole("radiogroup")).toBeNull();
   });
 
   it("offers none where the screen sends no batch, or while an answer is on its way", () => {

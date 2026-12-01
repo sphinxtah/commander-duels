@@ -1239,3 +1239,90 @@ test.describe("a library a card shows the top of (v0.9.14)", () => {
     expect(await table.problems()).toEqual([]);
   });
 });
+
+test.describe("several attackers at once, on the table (v1.0.0)", () => {
+  // The three-player fixture declares attackers with goblins in a pile. As the engine sends
+  // them, every creature the prompt offers is named.
+  function declaring(): TableFixture {
+    const fixture = tableFixture("three");
+    const names = new Map(
+      fixture.snapshot.view!.battlefield.map((permanent) => [
+        permanent.id,
+        permanent.card.name,
+      ]),
+    );
+    for (const option of fixture.snapshot.prompt!.options)
+      if (option.object_id) option.label = names.get(option.object_id) ?? null;
+    return fixture;
+  }
+
+  for (const painter of ["auto", "dom"] as const)
+    test(`a pile has its own button, aimed at the defender chosen first, by pointer and by keyboard (${painter === "dom" ? "the plain table" : "the scene"})`, async ({
+      page,
+    }, testInfo) => {
+      await page.setViewportSize({ width: 1920, height: 1080 });
+      const table = await openTable(page, {
+        fixture: declaring(),
+        settings: { painter },
+      });
+      await sizeChecks(
+        page,
+        { width: 1920, height: 1080, dpr: 1 },
+        painter === "dom" ? "dom" : undefined,
+      );
+      const goblins = table.fixture.snapshot
+        .prompt!.options.filter(
+          (option) =>
+            option.action === "toggle_attacker" &&
+            !option.selected &&
+            option.label === "Goblin Token",
+        )
+        .map((option) => option.object_id);
+      expect(goblins.length).toBeGreaterThan(1);
+      // The pile's own button, where the pile stands: drawn by the DOM in both painters.
+      const pile = page.locator("[data-pile-batch] button");
+      await expect(pile).toHaveCount(1);
+      await expect(pile).toHaveAccessibleName(
+        `Attack with all ${goblins.length} Goblin Token`,
+      );
+      await expect(pile).toBeVisible();
+      await expect(pile).toHaveText(`Attack with all ${goblins.length}`);
+      // Two players may be attacked: one is chosen first, on their plate.
+      await page
+        .getByRole("button", { name: /Aim several attackers at Bot 3$/ })
+        .click();
+      await expect(
+        page.locator('[data-seat="2"]').getByText("Defender"),
+      ).toBeVisible();
+      await expect(pile).toHaveAccessibleName(
+        `Attack Bot 3 with all ${goblins.length} Goblin Token`,
+      );
+      // The prompt column says the same, and its chooser is a radio group for the keyboard.
+      const chooser = page.getByRole("radiogroup", {
+        name: "Aim several attackers at",
+      });
+      await expect(chooser.getByRole("radio", { name: "Bot 3" })).toBeChecked();
+      await chooser.getByRole("radio", { name: "Bot 2" }).focus();
+      await page.keyboard.press("Enter");
+      await expect(
+        page.locator('[data-seat="1"]').getByText("Defender"),
+      ).toBeVisible();
+      await expect(pile).toHaveText(`Attack Bot 2 with all ${goblins.length}`);
+      await page.screenshot({
+        path: testInfo.outputPath(`pile-batch-${painter}.jpg`),
+        quality: 85,
+      });
+      // By the keyboard: the pile's button is an ordinary one.
+      await pile.focus();
+      await page.keyboard.press("Enter");
+      await expect.poll(() => table.commands.length).toBe(1);
+      expect(table.commands[0]).toMatchObject({
+        type: "submit_choice",
+        prompt_id: table.fixture.snapshot.prompt!.id,
+        payload: { batch: { objects: goblins, then: { seat: 1 } } },
+      });
+      // Nothing was confirmed for the player: Done is still theirs to press.
+      await expect(page.locator('[data-action="done"]').first()).toBeVisible();
+      expect(await table.problems()).toEqual([]);
+    });
+});

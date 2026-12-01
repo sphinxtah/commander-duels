@@ -36,6 +36,8 @@ function plate(
     alliances?: TableAlliances;
     /** At a table (v1.0.0): who the table waits for, and who has more time. */
     pace?: GameContextValue["pace"];
+    /** Declaring attackers where several players may be attacked (v1.0.0). */
+    defender?: GameContextValue["defender"];
   } = {},
 ) {
   const input = fixtureInput(typeof f === "string" ? tableFixture(f) : f, {
@@ -55,6 +57,7 @@ function plate(
     zoom: vi.fn(),
     preview: vi.fn(),
     pace: options.pace,
+    defender: options.defender,
   };
   const ui = createTableUi();
   const painter = options.painter ?? "dom";
@@ -96,6 +99,44 @@ describe("a player's plate", () => {
     unmount();
     plate("sysop", 1);
     expect(screen.getByText("Mono Red Burn")).toBeInTheDocument();
+  });
+
+  it("chooses the defender of several attackers from a player's portrait (v1.0.0)", () => {
+    const choose = vi.fn();
+    const defender = (chosen: Seat | null) => ({
+      seats: [1, 2].map((seat) => ({ seat, name: `Bot ${seat + 1}` })),
+      chosen: chosen === null ? null : { seat: chosen, name: "Bot 2" },
+      choose,
+    });
+    // An opponent the seat may attack: the portrait is a button that is pressed or not.
+    const first = plate("three", 1, { defender: defender(null) });
+    const portrait = screen.getByRole("button", {
+      name: /Aim several attackers at Bot 2$/,
+    });
+    expect(portrait).toHaveAttribute("aria-pressed", "false");
+    expect(screen.queryByText("Defender")).toBeNull();
+    fireEvent.click(portrait);
+    expect(choose).toHaveBeenCalledWith(1);
+    first.unmount();
+    // Chosen: the plate says so in words, and pressing again chooses nobody.
+    const chosen = plate("three", 1, { defender: defender(1) });
+    expect(screen.getByText("Defender")).toBeInTheDocument();
+    const pressed = screen.getByRole("button", {
+      name: /Aim several attackers at Bot 2$/,
+    });
+    expect(pressed).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(pressed);
+    expect(choose).toHaveBeenLastCalledWith(null);
+    chosen.unmount();
+    // Your own plate, and a player the seat may not attack, choose nothing.
+    plate("three", 0, { defender: defender(1) });
+    expect(screen.queryByRole("button", { name: /Aim several/ })).toBeNull();
+    expect(screen.queryByText("Defender")).toBeNull();
+    cleanup();
+    plate("three", 2, {
+      defender: { ...defender(null), seats: [{ seat: 1, name: "Bot 2" }] },
+    });
+    expect(screen.queryByRole("button", { name: /Aim several/ })).toBeNull();
   });
 
   it("says who the table waits for, and who has more time (v1.0.0)", () => {

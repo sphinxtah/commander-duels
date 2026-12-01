@@ -198,6 +198,39 @@ function PlayerTarget({
   const key = `player:${player.seat}`;
   const options = game.canAnswer ? player.offered : [];
   const menu = useOptionMenu(key, options.length);
+  // Declaring attackers where several players may be attacked (v1.0.0): the portrait chooses
+  // the player every batch of attackers is aimed at, and chooses nobody when pressed again.
+  const aim =
+    player.offered.length === 0 &&
+    game.defender?.seats.some((each) => each.seat === player.seat)
+      ? game.defender
+      : null;
+  if (aim) {
+    const chosen = aim.chosen?.seat === player.seat;
+    return (
+      <div className={styles.slot} style={boxStyle(node.target)}>
+        <button
+          type="button"
+          className={styles.hit}
+          data-player={player.seat}
+          data-hover={key}
+          data-actionable
+          data-defender={chosen || undefined}
+          aria-pressed={chosen}
+          aria-label={`${player.targetLabel}. Aim several attackers at ${player.player.name}`}
+          onClick={() => aim.choose(chosen ? null : player.seat)}
+          onFocus={(event) =>
+            noteFocus(ui, key, event.currentTarget, {
+              hand: false,
+              shows: null,
+              anchorX: null,
+            })
+          }
+          onBlur={() => noteBlur(ui, key, null)}
+        />
+      </div>
+    );
+  }
   if (player.offered.length === 0)
     return (
       <span
@@ -630,6 +663,12 @@ export function PlayerPlate({
         {player.priority && (
           <span className={styles.pill} data-tone="priority">
             Priority
+          </span>
+        )}
+        {/* The player several attackers are aimed at (v1.0.0), chosen before they are. */}
+        {game.defender?.chosen?.seat === player.seat && (
+          <span className={styles.pill} data-tone="attack">
+            Defender
           </span>
         )}
         {/* Pace (v1.0.0): the table waits for this player's decision; and a player who asked

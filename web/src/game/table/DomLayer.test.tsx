@@ -39,6 +39,10 @@ function setup(
   painter: Painter = "dom",
   options: {
     expandedSeat?: number | null;
+    /** What the screen adds to the game's context: batches, the defender (v1.0.0). */
+    game?: Partial<GameContextValue>;
+    /** Reduced clutter (v0.9.12): a pile drawn as one card and its count. */
+    pileCap?: number;
     /** The stage at scale 1, and a drag controller answering through the game's choose. */
     live?: boolean;
     /** What the screen draws beside the layer: the prompt column, a drawer. */
@@ -50,12 +54,14 @@ function setup(
   const layout = layoutTable(model, {
     expandedSeat: options.expandedSeat ?? null,
     textScale: 1,
+    ...(options.pileCap ? { pileCap: options.pileCap } : {}),
   });
   const game: GameContextValue = {
     ...input.context,
     choose: vi.fn(),
     zoom: vi.fn(),
     preview: vi.fn(),
+    ...options.game,
   };
   const ui = createTableUi();
   const fit = options.live ? stageFit(1920, 1080, 1) : null;
@@ -301,6 +307,156 @@ describe("the table's DOM layer", () => {
       (unit) => unit.kind === "tokens" && unit.cards.length === 7,
     )!;
     expect(onBrowse).toHaveBeenCalledWith({ kind: "pile", unit: pile.key });
+  });
+
+  // v1.0.0 (the owner's decision 47): a pile's own batch button, where it stands.
+  function declaring(kind: "declare_attackers" | "declare_blockers") {
+    const f = tableFixture("tokens");
+    const action =
+      kind === "declare_attackers" ? "toggle_attacker" : "toggle_blocker";
+    // Every untapped Soldier and Goblin of yours may be declared; the tapped pair may not.
+    const offered = f.snapshot.view!.battlefield.filter(
+      (permanent) =>
+        permanent.controller_seat === 0 &&
+        !permanent.tapped &&
+        /Soldier|Goblin/.test(permanent.card.name ?? ""),
+    );
+    f.snapshot.prompt = {
+      id: "p-declare",
+      kind,
+      message: "Declare",
+      detail: null,
+      options: [
+        ...offered.map((permanent, index) =>
+          option(String(index + 1), {
+            action,
+            label: permanent.card.name,
+            object_id: permanent.id,
+          }),
+        ),
+        option("done", { action: "done", label: "Done" }),
+      ],
+      amounts: null,
+      piles: null,
+      xmage_query: null,
+    };
+    const soldiers = offered
+      .filter((permanent) => permanent.card.name === "Soldier Token")
+      .map((permanent) => permanent.id);
+    return { f, soldiers };
+  }
+
+  it("gives a pile its own batch button at a declaration, where the pile stands", () => {
+    const { f, soldiers } = declaring("declare_attackers");
+    const chooseBatch = vi.fn();
+    const { layout, model, game } = setup(f, "dom", { game: { chooseBatch } });
+    // The pile of seven Soldiers has one; the two unlike Goblins, each alone, have none.
+    const buttons = screen.getAllByRole("button", { name: /^Attack with all/ });
+    expect(buttons).toHaveLength(1);
+    const [all] = buttons;
+    expect(all).toHaveAccessibleName("Attack with all 7 Soldier Token");
+    expect(all).toHaveTextContent("Attack with all 7");
+    // An ordinary button, in the tab order, over the top edge of its pile, never wider than
+    // the pile, and clear of the pile's count, which still opens every member.
+    expect(all.tabIndex).toBe(0);
+    const pile = model.anchored!.units.find(
+      (unit) => unit.kind === "tokens" && unit.cards.length === 7,
+    )!;
+    const members = pile.cards
+      .map((key) => layout.nodes.get(key))
+      .filter((node) => node?.kind === "card");
+    const top = Math.min(...members.map((node) => node!.footprint.y));
+    const left = Math.min(...members.map((node) => node!.footprint.x));
+    const right = Math.max(
+      ...members.map((node) => node!.footprint.x + node!.footprint.w),
+    );
+    const slot = all.parentElement!;
+    const at = {
+      x: parseFloat(slot.style.left),
+      y: parseFloat(slot.style.top),
+      w: parseFloat(slot.style.width),
+      h: parseFloat(slot.style.height),
+    };
+    expect(at.y).toBeLessThan(top);
+    expect(at.y + at.h).toBeGreaterThan(top);
+    expect(at.x).toBeGreaterThanOrEqual(left);
+    expect(at.x + at.w).toBeLessThanOrEqual(right);
+    const count = layout.nodes.get(`more:${pile.key}`);
+    if (count?.kind === "more")
+      expect(
+        at.x + at.w <= count.hit.x ||
+          count.hit.x + count.hit.w <= at.x ||
+          at.y + at.h <= count.hit.y ||
+          count.hit.y + count.hit.h <= at.y,
+      ).toBe(true);
+    fireEvent.click(all);
+    expect(chooseBatch).toHaveBeenCalledWith({ objects: soldiers });
+    // Nothing is confirmed, and every member keeps its own button under the pile's.
+    expect(game.choose).not.toHaveBeenCalled();
+    expect(
+      screen.getByRole("button", { name: "Show all 7 Soldier Token" }),
+    ).toBeInTheDocument();
+  });
+
+  it("aims a pile at the defender chosen first, and blocks with a pile as it attacks", () => {
+    const { f, soldiers } = declaring("declare_attackers");
+    const chooseBatch = vi.fn();
+    const aimed = setup(f, "webgl", {
+      game: {
+        chooseBatch,
+        defender: {
+          seats: [1, 2].map((seat) => ({ seat, name: `Bot ${seat + 1}` })),
+          chosen: { seat: 1, name: "Bot 2" },
+          choose: vi.fn(),
+        },
+      },
+    });
+    // The button is the DOM's in both painters, with its words on it.
+    const all = screen.getByRole("button", {
+      name: "Attack Bot 2 with all 7 Soldier Token",
+    });
+    expect(all).toHaveTextContent("Attack Bot 2 with all 7");
+    fireEvent.click(all);
+    expect(chooseBatch).toHaveBeenCalledWith({
+      objects: soldiers,
+      then: { seat: 1 },
+    });
+    aimed.unmount();
+    const blocking = declaring("declare_blockers");
+    setup(blocking.f, "dom", { game: { chooseBatch } });
+    fireEvent.click(
+      screen.getByRole("button", { name: "Block with all 7 Soldier Token" }),
+    );
+    expect(chooseBatch).toHaveBeenLastCalledWith({
+      objects: blocking.soldiers,
+    });
+  });
+
+  it("says “All 7” on a pile drawn as one card, and still names all of it (reduced clutter)", () => {
+    const { f, soldiers } = declaring("declare_attackers");
+    const chooseBatch = vi.fn();
+    setup(f, "dom", { game: { chooseBatch }, pileCap: 1 });
+    const all = screen.getByRole("button", {
+      name: "Attack with all 7 Soldier Token",
+    });
+    expect(all).toHaveTextContent(/^All 7$/);
+    expect(all).toHaveAttribute("title", "Attack with all 7 Soldier Token");
+    fireEvent.click(all);
+    expect(chooseBatch).toHaveBeenCalledWith({ objects: soldiers });
+  });
+
+  it("has no pile buttons at another prompt, without batches, or while the tab cannot answer", () => {
+    const priority = setup(tableFixture("tokens"), "dom", {
+      game: { chooseBatch: vi.fn() },
+    });
+    expect(document.querySelector("[data-pile-batch]")).toBeNull();
+    priority.unmount();
+    const { f } = declaring("declare_attackers");
+    const plain = setup(f);
+    expect(document.querySelector("[data-pile-batch]")).toBeNull();
+    plain.unmount();
+    setup(f, "dom", { game: { chooseBatch: vi.fn(), canAnswer: false } });
+    expect(document.querySelector("[data-pile-batch]")).toBeNull();
   });
 
   it("paints each library with its owner's card sleeve without WebGL (v0.9.0)", () => {

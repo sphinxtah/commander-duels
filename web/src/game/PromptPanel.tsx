@@ -754,11 +754,36 @@ function BatchDeclare({
 }) {
   const game = useGameContext();
   const send = game.chooseBatch;
-  const groups = send ? batchGroups(prompt) : [];
+  const aim = game.defender;
+  const groups = send ? batchGroups(prompt, aim?.chosen ?? null) : [];
   if (!send || groups.length === 0) return null;
   return (
     <div className={styles.optionGroup} data-batch>
       <h3>Several at once</h3>
+      {/* Where several players may be attacked (v1.0.0): the defender first, here or on their
+          plate; every batch of attackers is then aimed at them. */}
+      {aim && (
+        <div
+          className={styles.aim}
+          role="radiogroup"
+          aria-label="Aim several attackers at"
+        >
+          <span aria-hidden="true">Aim at</span>
+          {[...aim.seats, null].map((each) => (
+            <button
+              key={each?.seat ?? "ask"}
+              type="button"
+              role="radio"
+              disabled={disabled}
+              aria-checked={(aim.chosen?.seat ?? null) === (each?.seat ?? null)}
+              data-defender={each?.seat ?? "ask"}
+              onClick={() => aim.choose(each?.seat ?? null)}
+            >
+              {each === null ? "Ask me" : each.name}
+            </button>
+          ))}
+        </div>
+      )}
       <ul className={styles.options}>
         {groups.map((group) => (
           <li key={group.key}>

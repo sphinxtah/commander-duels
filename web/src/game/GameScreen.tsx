@@ -110,6 +110,7 @@ import type {
   Snapshot,
 } from "./types";
 import { loadCardBack } from "./cardBack";
+import { batchGroups, defendersOf } from "./batch";
 import { PaceNotices } from "./Pace";
 import styles from "./game.module.css";
 import screen from "./table/screen.module.css";
@@ -385,6 +386,30 @@ export function GameScreen({
     [pace],
   );
   const nudgeSeen = useCallback(() => connection?.dismissNudge(), [connection]);
+  // Whom a batch of attackers is aimed at (v1.0.0, batch.ts; the owner's decision 47): chosen
+  // first, on a player's plate or in the prompt panel, where several players may be attacked.
+  // It lasts the declaration, and is forgotten with it.
+  const [aimedAt, setAimedAt] = useState<number | null>(null);
+  const declaring = prompt?.kind === "declare_attackers";
+  useEffect(() => {
+    if (!declaring) setAimedAt(null);
+  }, [declaring]);
+  const defender = useMemo(() => {
+    // Only while there is something to aim: several like creatures the prompt offers to declare.
+    const aimable =
+      canAnswer &&
+      batchGroups(prompt).some((group) => group.batch.declare !== false);
+    const seats = (aimable ? defendersOf(view, prompt) : []).map((seat) => ({
+      seat,
+      name: playerName(view, seat, observing),
+    }));
+    if (seats.length === 0) return undefined;
+    return {
+      seats,
+      chosen: seats.find((each) => each.seat === aimedAt) ?? null,
+      choose: setAimedAt,
+    };
+  }, [view, prompt, canAnswer, aimedAt, observing]);
   const context = useMemo<GameContextValue>(
     () => ({
       view,
@@ -404,9 +429,10 @@ export function GameScreen({
       // The magnifier follows the pointer and keyboard focus through the table's store
       // (pointer.ts), so the old side preview has nothing left to draw.
       preview: () => {},
+      defender,
       pace: paceSeats,
     }),
-    [view, prompt, canAnswer, observing, answer, paceSeats],
+    [view, prompt, canAnswer, observing, answer, defender, paceSeats],
   );
 
   // The table: its model and layout, the events since the model drawn before, and the painter.

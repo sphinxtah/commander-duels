@@ -2129,6 +2129,119 @@ describe("pace at a table (v1.0.0)", () => {
   });
 });
 
+describe("several attackers at once, on the table (v1.0.0)", () => {
+  it("aims a pile at the defender chosen first, and forgets the choice with the declaration", () => {
+    render(<GameScreen gameId="fx-three" me={null} />);
+    const socket = FakeSocket.made[0];
+    const fixture = tableFixture("three").snapshot;
+    // As the engine sends them: every creature the prompt offers is named.
+    const names = new Map(
+      fixture.view!.battlefield.map((permanent) => [
+        permanent.id,
+        permanent.card.name,
+      ]),
+    );
+    const shown = {
+      ...fixture,
+      prompt: {
+        ...fixture.prompt!,
+        options: fixture.prompt!.options.map((option) =>
+          option.object_id
+            ? { ...option, label: names.get(option.object_id) ?? null }
+            : option,
+        ),
+      },
+    };
+    const lease = {
+      type: "lease",
+      role: "controller",
+      controlled: true,
+      reason: "granted",
+    };
+    act(() => {
+      socket.accept();
+      socket.deliver(welcome(0, false));
+      socket.deliver(lease);
+      socket.deliver({ type: "snapshot", snapshot: shown });
+    });
+    // The goblins the prompt offers to declare, piled on the table: the pile has its own button.
+    const goblins = shown
+      .prompt!.options.filter(
+        (option) =>
+          option.action === "toggle_attacker" &&
+          !option.selected &&
+          option.label === "Goblin Token",
+      )
+      .map((option) => option.object_id);
+    expect(goblins.length).toBeGreaterThan(1);
+    const pile = () =>
+      document.querySelector<HTMLElement>("[data-pile-batch] button")!;
+    expect(pile()).toHaveAccessibleName(
+      `Attack with all ${goblins.length} Goblin Token`,
+    );
+    // Two players may be attacked: one is chosen first, on their plate.
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: /Aim several attackers at Bot 3$/,
+      }),
+    );
+    const plate = document.querySelector('[data-seat="2"]') as HTMLElement;
+    expect(within(plate).getByText("Defender")).toBeInTheDocument();
+    expect(pile()).toHaveAccessibleName(
+      `Attack Bot 3 with all ${goblins.length} Goblin Token`,
+    );
+    // The panel's own batch says the same, and its chooser shows the choice.
+    expect(screen.getByRole("radio", { name: "Bot 3" })).toHaveAttribute(
+      "aria-checked",
+      "true",
+    );
+    fireEvent.click(pile());
+    expect(socket.commands().at(-1)).toMatchObject({
+      type: "submit_choice",
+      payload: { batch: { objects: goblins, then: { seat: 2 } } },
+    });
+    // Done was not pressed for the player.
+    expect(
+      socket
+        .commands()
+        .filter((command) => "option_id" in (command.payload as object)),
+    ).toEqual([]);
+
+    // The declaration over, the choice is forgotten: the next combat starts with nobody chosen.
+    act(() => {
+      socket.deliver({
+        type: "command_result",
+        action_id: socket.commands().at(-1)!.action_id,
+        status: 200,
+        body: { status: "accepted", revision: shown.revision + 1 },
+      });
+      socket.deliver({
+        type: "snapshot",
+        snapshot: {
+          ...shown,
+          revision: shown.revision + 1,
+          prompt: priority("P"),
+        },
+      });
+    });
+    expect(document.querySelector("[data-pile-batch]")).toBeNull();
+    expect(within(plate).queryByText("Defender")).toBeNull();
+    act(() =>
+      socket.deliver({
+        type: "snapshot",
+        snapshot: { ...shown, revision: shown.revision + 2 },
+      }),
+    );
+    expect(pile()).toHaveAccessibleName(
+      `Attack with all ${goblins.length} Goblin Token`,
+    );
+    expect(screen.getByRole("radio", { name: "Ask me" })).toHaveAttribute(
+      "aria-checked",
+      "true",
+    );
+  });
+});
+
 describe("a King's Table game (v0.8.7)", () => {
   function kings(change: Partial<Snapshot> = {}) {
     render(<GameScreen gameId="fx-kings" me={null} />);
