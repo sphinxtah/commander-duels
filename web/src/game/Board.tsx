@@ -56,6 +56,10 @@ export interface GameContextValue {
   /** Declares, or withdraws, several attackers or blockers with one command (v0.9.12); absent
    * where the screen sends none (a watching tab's fixtures). */
   chooseBatch?: (batch: BatchPayload) => void;
+  /** One answer for the rest of a group (v1.0.0, repeat.ts; the owner's decisions 50 and 51):
+   * present while the open prompt says the same question waits again and the player may answer
+   * it. `on` is the box ticked: an answer `choose` then sends is given for the rest too. */
+  repeat?: { on: boolean; set(on: boolean): void };
   zoom: (card: CardView, located?: Located) => void;
   preview: (card: CardView | null, located?: Located) => void;
   /** Declaring attackers where several players may be attacked (v1.0.0, batch.ts): the seats a

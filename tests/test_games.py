@@ -1575,6 +1575,47 @@ def test_a_batch_of_attackers_goes_to_the_engine_whole() -> None:
         )
 
 
+def test_an_answer_for_the_rest_of_a_group_goes_to_the_engine_as_it_came() -> None:
+    """One answer for the rest of the like questions (v1.0.0): the API bounds the repeat's shape
+    and sends it on; the engine checks it against the open prompt and what waits."""
+    base = {
+        "v": 1,
+        "game_id": str(uuid.uuid4()),
+        "action_id": str(uuid.uuid4()),
+        "expected_revision": 3,
+        "prompt_id": str(uuid.uuid4()),
+        "type": "submit_choice",
+    }
+    sent = games.GameCommand.model_validate(base | {"payload": {"repeat": {"option_id": "3"}}})
+    assert sent.engine_body()["payload"] == {"repeat": {"option_id": "3"}}
+    for repeat in [
+        {},
+        {"option_id": ""},
+        {"option_id": "1" * 17},
+        {"option_id": 3},
+        {"option_id": "3", "for": "all"},
+        "3",
+    ]:
+        with pytest.raises(ValidationError):
+            games.GameCommand.model_validate(base | {"payload": {"repeat": repeat}})
+    # Never beside another answer, never without a prompt, and never with a concession.
+    for payload in [
+        {"repeat": {"option_id": "3"}, "option_id": "3"},
+        {"repeat": {"option_id": "3"}, "batch": {"objects": ["a1"]}},
+    ]:
+        with pytest.raises(ValidationError):
+            games.GameCommand.model_validate(base | {"payload": payload})
+    with pytest.raises(ValidationError):
+        games.GameCommand.model_validate(
+            {key: value for key, value in base.items() if key != "prompt_id"}
+            | {"payload": {"repeat": {"option_id": "3"}}}
+        )
+    with pytest.raises(ValidationError):
+        games.GameCommand.model_validate(
+            base | {"type": "concede", "payload": {"repeat": {"option_id": "3"}}}
+        )
+
+
 def test_a_new_tab_gets_the_whole_log_while_the_game_moves_on(
     client: TestClient, app: FastAPI, engine: FakeEngine
 ) -> None:

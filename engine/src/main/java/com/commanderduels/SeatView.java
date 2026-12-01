@@ -39,12 +39,17 @@ public record SeatView(
      * @param opponentTurn     the steps it stops at in other players' turns
      * @param passAfterCasting it passes as soon as it has cast a spell or activated an ability,
      *                         instead of holding priority
-     * @param yields           since v0.9.12: the sources it yields to this turn, by name (see
+     * @param yields           since v0.9.12: the sources it yields to now, by name (see
      *                         {@link Automation}); cancel_passes ends them
+     * @param lastingYields    since v1.0.0: those of {@code yields} that outlast the turn, until the
+     *                         seat stops them or gains a response it did not have
+     * @param repeats          since v1.0.0: the answers it has given for the rest of a group, as it
+     *                         reads them ("Bob for Impact Tremors"); cancel_passes ends them
      */
     public record PriorityControls(String passing, List<String> yourTurn, List<String> opponentTurn,
                                    boolean stopOnNewStackObjects, boolean stopOnAttackers, boolean stopOnBlockers,
-                                   boolean passAfterCasting, boolean fullControl, List<String> yields) {}
+                                   boolean passAfterCasting, boolean fullControl, List<String> yields,
+                                   List<String> lastingYields, List<String> repeats) {}
 
     /**
      * @param team          the player's team in a team game (Two-Headed Giant, since v0.5.0): 0 for

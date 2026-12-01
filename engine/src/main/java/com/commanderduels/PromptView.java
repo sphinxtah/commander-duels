@@ -25,15 +25,42 @@ import java.util.List;
  * @param team       since v0.6.1: in a team game (Two-Headed Giant), the asked player's part in a
  *                   decision their team makes together (805.5 to 805.7, 805.10b, 805.10d); null in
  *                   other games
+ * @param repeat     since v1.0.0: set when the same question waits again (see {@link Automation}):
+ *                   the seat may give its answer for the rest of them too; null otherwise
  */
 public record PromptView(String id, String kind, String message, String detail, List<Option> options,
                          Amounts amounts, List<List<String>> piles, String xmageQuery, Integer forSeat,
-                         Team team) {
+                         Team team, Repeat repeat) {
 
-    /** The same prompt as the decision of another seat, or (with null) as the seat's own. */
-    PromptView madeFor(Integer seat) {
-        return new PromptView(id, kind, message, detail, options, amounts, piles, xmageQuery, seat, team);
+    /** A prompt no answer of which can be repeated: every prompt as it is first built. */
+    public PromptView(String id, String kind, String message, String detail, List<Option> options,
+                      Amounts amounts, List<List<String>> piles, String xmageQuery, Integer forSeat, Team team) {
+        this(id, kind, message, detail, options, amounts, piles, xmageQuery, forSeat, team, null);
     }
+
+    /**
+     * The same prompt as the decision of another seat, or (with null) as the seat's own. An answer
+     * to a prompt handed on is not repeated.
+     */
+    PromptView madeFor(Integer seat) {
+        return new PromptView(id, kind, message, detail, options, amounts, piles, xmageQuery, seat, team, null);
+    }
+
+    /** The same prompt, saying that its answer may be given for the rest of the like questions. */
+    PromptView repeatable(Repeat offered) {
+        return new PromptView(id, kind, message, detail, options, amounts, piles, xmageQuery, forSeat, team,
+            offered);
+    }
+
+    /**
+     * The same question waits again (v1.0.0): identical triggers or copies ask it one after another,
+     * and the seat may answer once for all of them.
+     *
+     * @param more how many more of them wait, where the engine can count them (the stack's like
+     *             objects and the like triggers yet to be put there); null where it cannot. For
+     *             order_triggers it is null: the options of one label are the group
+     */
+    public record Repeat(Integer more) {}
 
     /**
      * The asked player's place in their team's decision. Every prompt of a player with a teammate

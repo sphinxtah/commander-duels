@@ -35,6 +35,8 @@ import mage.game.Game;
 import mage.game.events.PlayerQueryEvent;
 import mage.game.events.TableEvent;
 import mage.game.match.Match;
+import mage.game.stack.Spell;
+import mage.game.stack.StackObject;
 import mage.player.human.HumanPlayer;
 import mage.players.Player;
 import mage.players.net.UserData;
@@ -654,7 +656,7 @@ final class HumanGame {
             }
         }
         views = new SeatViews(created, seatIds, refs);
-        views.yielding = seat -> automation.yielding(seat, created.getTurnNum());
+        views.standing = seat -> automation.standing(seat, created.getTurnNum());
         log.attach(created, seatIds);
         created.addTableEventListener(event -> {
             if (event.getEventType() == TableEvent.EventType.UPDATE) {
@@ -700,7 +702,7 @@ final class HumanGame {
         RandomUtil.setRandom(restored.random());
         Game current = restored.game();
         views = new SeatViews(current, seatIds, refs);
-        views.yielding = seat -> automation.yielding(seat, current.getTurnNum());
+        views.standing = seat -> automation.standing(seat, current.getTurnNum());
         log.attach(current, seatIds);
         current.addTableEventListener(event -> {
             if (event.getEventType() == TableEvent.EventType.UPDATE) {
@@ -854,12 +856,16 @@ final class HumanGame {
         }
         // The object XMage waits on: a human seat's player, or the bot whose stand-in asks.
         Player human = askingSeat != null ? current(askingSeat) : game.getPlayer(asking);
-        Prompts.Prompt next = Prompts.build(event, game, human, views, UUID.randomUUID().toString(), attacker,
+        Prompts.Prompt built = Prompts.build(event, game, human, views, UUID.randomUUID().toString(), attacker,
             forSeat);
-        // The seat's batch or yield may answer it (v0.9.12): then the seat is shown no prompt.
-        Automation.Step step = automate && next.supported()
-            ? automation.opened(seat.index, seatIds.indexOf(asking), next, game.getTurnNum(), Automation.offer(game, ""))
+        // The seat's batch, repeat or yield may answer it (v0.9.12, v1.0.0): then the seat is shown
+        // no prompt.
+        Automation.Step step = automate && built.supported()
+            ? automation.opened(seat.index, seatIds.indexOf(asking), built, game.getTurnNum(), waiting(asking, human))
             : Automation.Step.ASK;
+        // Asked, with more of the same question waiting: the prompt says its answer may be repeated.
+        Prompts.Prompt next = step.repeat() == null ? built
+            : new Prompts.Prompt(built.view().repeatable(step.repeat()), built.answers(), built.names());
         Prompts.Answer automatic = step.optionId() == null ? null : next.answers().get(step.optionId());
         if (step.note() != null) {
             seat.messages.addLast(step.note());
@@ -912,7 +918,7 @@ final class HumanGame {
                     record.addProperty("kind", next.view().kind());
                     record.addProperty("options", next.view().options().size());
                     record.addProperty("code", next.code(step.optionId()));
-                    record.addProperty("automatic", step.yielded() ? "yield" : "batch");
+                    record.addProperty("automatic", step.automatic());
                     if (next.view().kind().equals("declare_attackers") && seat.lastAttacker != null) {
                         record.addProperty("attacker", seat.lastAttacker);
                     }
@@ -1511,6 +1517,16 @@ final class HumanGame {
                     return reject(seat, 422, "invalid_batch", refused.getMessage());
                 }
                 answer = prompt.answers().get(chosen);
+            } else if (command.repeat() != null) {
+                // One answer for the rest of the like questions too (v1.0.0): checked against the
+                // prompt, then this command's answer; the engine gives it again as the like
+                // questions open (Automation).
+                try {
+                    chosen = automation.repeat(seat.index, prompt, command.repeat(), game.getTurnNum());
+                } catch (Automation.Refused refused) {
+                    return reject(seat, 422, "invalid_repeat", refused.getMessage());
+                }
+                answer = prompt.answers().get(chosen);
             } else {
                 answer = prompt.answers().get(command.optionId());
                 if (answer == null) {
@@ -1519,11 +1535,11 @@ final class HumanGame {
             }
             if (command.batch() == null) {
                 // The seat's own answer: to the question a batch left it, or the end of the batch.
-                automation.answered(seat.index, prompt.view(), command.optionId());
+                automation.answered(seat.index, prompt.view(), chosen);
             }
             if (answer instanceof Prompts.YieldAnswer yield) {
                 // Only a priority prompt offers one, and only in a game that is running.
-                automation.yield(seat.index, prompt, yield.offer(), game.getTurnNum());
+                automation.yield(seat.index, prompt, yield.offer(), game.getTurnNum(), yield.lasting());
             }
             String answered = chosen;
             if (prompt.view().kind().equals("declare_attackers")) {
@@ -1579,6 +1595,18 @@ final class HumanGame {
     }
 
     /**
+     * Game thread: what waits as a prompt opens for a player (v1.0.0, see {@link Automation}): the
+     * stack, its top named as the asked player reads it, and that player's triggered abilities yet
+     * to be put on it.
+     */
+    private Automation.Table waiting(UUID asking, Player asked) {
+        StackObject top = game.getStack().getFirstOrNull();
+        String name = top == null ? "" : views.stackName(top, asked.getId());
+        return Automation.table(game, asking,
+            name != null ? name : top instanceof Spell ? "this spell" : "this ability");
+    }
+
+    /**
      * The object XMage waits on for the answer of the player in a seat: a human seat's current player,
      * or a bot, which hands it to the stand-in its controller made for it.
      */
@@ -1614,7 +1642,8 @@ final class HumanGame {
         }
         // Before the game has started there is no turn, and nothing yielded to.
         Game running = game;
-        List<String> yields = running == null ? List.of() : automation.yielding(seatIndex, running.getTurnNum());
+        Automation.Standing yields = running == null ? Automation.Standing.NONE
+            : automation.standing(seatIndex, running.getTurnNum());
         synchronized (this) {
             Reply reply = accepted(seat, command);
             reply.body().put("priority", Priority.controls(human, yields));

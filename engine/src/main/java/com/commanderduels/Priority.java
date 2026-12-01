@@ -192,7 +192,7 @@ final class Priority {
     }
 
     /** The seat's controls as its view shows them. */
-    static SeatView.PriorityControls controls(Player player, List<String> yields) {
+    static SeatView.PriorityControls controls(Player player, Automation.Standing standing) {
         String passing = null;
         if (player instanceof PlayerImpl impl) {
             if (impl.getPassedUntilStackResolved()) {
@@ -227,6 +227,6 @@ final class Priority {
         return new SeatView.PriorityControls(passing, List.copyOf(yours), List.copyOf(theirs),
             stops.isStopOnStackNewObjects(), stops.isStopOnDeclareAttackers(),
             stops.isStopOnDeclareBlockersWithAnyPermanents(), data.isPassPriorityCast(), full,
-            List.copyOf(yields));
+            standing.yields(), standing.lasting(), standing.repeats());
     }
 }

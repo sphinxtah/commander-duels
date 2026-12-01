@@ -258,6 +258,147 @@ class LargeBoardsTest {
     }
 
     @Test
+    void oneAnswerIsRepeatedForTheRestOfAGroup() throws Exception {
+        // Seat 0 has Impact Tremors and Warstorm Surge and casts Dragon Fodder in turn 3: two
+        // Goblins, so two triggers of each. XMage asks which of the four goes on the stack first
+        // (it orders like triggers itself only when all are alike), and each Surge trigger asks
+        // its target. The seat answers each question once, for the rest of the group too
+        // (v1.0.0): the engine puts the second Tremors trigger first, and aims the second Surge
+        // trigger at the same player.
+        var scenario = new TwoHeadedGiantAuditTest.Scenario(duel(9126L))
+            .battlefield(0, "Impact Tremors", "Warstorm Surge", "Mountain", "Mountain")
+            .hand(0, "Dragon Fodder");
+        Tables.Policy pass = TwoHeadedGiantAuditTest.passing(false);
+        List<String> asked = new CopyOnWriteArrayList<>();
+        List<PromptView.Repeat> offers = new CopyOnWriteArrayList<>();
+        Set<List<String>> repeating = ConcurrentHashMap.newKeySet();
+        List<String> refusals = new CopyOnWriteArrayList<>();
+        HumanGame game = Tables.start(scenario.gameRequest, scenario);
+        Tables.Played played = Tables.play(game, (seat, prompt, view) -> {
+            if (seat == 0 && view.priority() != null) {
+                repeating.add(view.priority().repeats());
+            }
+            if (view.turn() != 3 || seat != 0) {
+                return pass.choose(seat, prompt, view);
+            }
+            if (prompt.kind().equals("pay_mana")) {
+                return prompt.options().stream().filter(option -> option.action().equals("tap_source")
+                    || option.action().equals("use_pool")).findFirst().orElse(prompt.options().get(0)).id();
+            }
+            if (prompt.kind().equals("order_triggers")) {
+                asked.add(prompt.kind());
+                offers.add(prompt.repeat());
+                PromptView.Option tremors = prompt.options().stream()
+                    .filter(option -> option.label() != null && option.label().contains("each opponent"))
+                    .findFirst().orElseThrow();
+                return Tables.REPEAT + tremors.id();
+            }
+            if (prompt.kind().equals("choose_target")) {
+                asked.add(prompt.kind());
+                offers.add(prompt.repeat());
+                PromptView.Option opponent = prompt.options().stream()
+                    .filter(option -> Integer.valueOf(1).equals(option.seat()) && option.objectId() == null)
+                    .findFirst().orElseThrow();
+                return Tables.REPEAT + opponent.id();
+            }
+            if (!prompt.kind().equals("priority")) {
+                return pass.choose(seat, prompt, view);
+            }
+            List<PromptView.Option> fodder = offered(prompt, "cast", "Dragon Fodder");
+            if (view.stack().isEmpty() && !fodder.isEmpty() && "precombat_main".equals(view.step())) {
+                try {
+                    // A priority prompt has nothing to repeat: refused, and the game is as it was.
+                    HumanGame.Snapshot now = game.snapshot(seat, -1, 0, 0);
+                    HumanGame.Reply refused = game.submit(seat,
+                        Tables.repeat(game, now.revision(), prompt.id(), first(prompt, "pass")));
+                    Tables.assertRejected(422, "invalid_repeat", refused);
+                    refusals.add(String.valueOf(refused.body().get("message")));
+                    assertEquals(now.revision(), game.snapshot(seat, -1, 0, 0).revision());
+                } catch (JsonRequest.Invalid | InterruptedException e) {
+                    throw new IllegalStateException(e);
+                }
+                return fodder.get(0).id();
+            }
+            return first(prompt, "pass");
+        }, 4, new Tables.Coverage());
+        scenario.settle();
+        assertTrue(scenario.failures.isEmpty(), "leaks or wrong views: " + scenario.failures);
+
+        assertEquals(List.of("order_triggers", "choose_target"), asked,
+            "the seat was asked each question once: the engine answered the like ones");
+        assertEquals(List.of(new PromptView.Repeat(null), new PromptView.Repeat(1)), offers,
+            "each prompt said its answer could be repeated, and the target's that one more waited");
+        assertEquals(1, refusals.size());
+        assertEquals(20 - 2 - 2, lifeOf(played.last().view(), 1), "both Tremors and both Surge triggers hit seat 1");
+        assertTrue(repeating.stream().anyMatch(names -> names.stream()
+            .anyMatch(name -> name.endsWith(" for Warstorm Surge"))), "the view says what is repeated: " + repeating);
+        assertEquals(List.of(), played.last().view().priority().repeats(), "a repeat ends with its group");
+    }
+
+    @Test
+    void aLastingYieldPassesInLaterTurnsToo() throws Exception {
+        // Seat 0 has Impact Tremors and casts Dragon Fodder in turn 3 and Krenko's Command in turn
+        // 5: two Goblins and two triggers each time. It yields to Impact Tremors until it stops it
+        // (v1.0.0) at the first trigger, and is not asked at the other three; a yield of one turn
+        // would have ended with turn 3.
+        // The seed is one with which seat 0 plays first: turns 3 and 5 are its own.
+        var request = new HumanGameRequest(9124L, GameFormat.LEGACY,
+            List.of(Tables.human(LegacyDuel.DECKS.get(0)), Tables.human(LegacyDuel.DECKS.get(1))), 1, 6, 900, 0, 0);
+        var scenario = new TwoHeadedGiantAuditTest.Scenario(request)
+            .battlefield(0, "Impact Tremors", "Mountain", "Mountain")
+            .hand(0, "Dragon Fodder", "Krenko's Command");
+        Tables.Policy pass = TwoHeadedGiantAuditTest.passing(false);
+        List<String> offers = new CopyOnWriteArrayList<>();
+        AtomicInteger askedOwner = new AtomicInteger();
+        Set<Integer> cast = ConcurrentHashMap.newKeySet();
+        Set<List<String>> lasting = ConcurrentHashMap.newKeySet();
+        HumanGame game = Tables.start(scenario.gameRequest, scenario);
+        Tables.Played played = Tables.play(game, (seat, prompt, view) -> {
+            if (seat == 0 && view.priority() != null && view.turn() >= 4) {
+                lasting.add(view.priority().lastingYields());
+            }
+            if (seat == 0 && prompt.kind().equals("choose_target") && "cleanup".equals(view.step())) {
+                // Nine cards in hand: the two spells are not the ones discarded. A card already
+                // chosen is left chosen (pressing it again takes it back).
+                return prompt.options().stream().filter(option -> option.action().equals("choose")
+                    && !option.selected() && !"Dragon Fodder".equals(option.label())
+                    && !"Krenko's Command".equals(option.label())).findFirst().orElseThrow().id();
+            }
+            if (seat != 0 || (view.turn() != 3 && view.turn() != 5)) {
+                return pass.choose(seat, prompt, view);
+            }
+            if (prompt.kind().equals("pay_mana")) {
+                return prompt.options().stream().filter(option -> option.action().equals("tap_source")
+                    || option.action().equals("use_pool")).findFirst().orElse(prompt.options().get(0)).id();
+            }
+            if (!prompt.kind().equals("priority")) {
+                return pass.choose(seat, prompt, view);
+            }
+            if (!view.stack().isEmpty() && "Impact Tremors".equals(view.stack().get(0).name())) {
+                askedOwner.incrementAndGet();
+                PromptView.Option yield = ScriptedPlayer.byAction(prompt.options(), "yield_always").get(0);
+                offers.add(yield.label());
+                return yield.id();
+            }
+            List<PromptView.Option> goblins = offered(prompt, "cast",
+                view.turn() == 3 ? "Dragon Fodder" : "Krenko's Command");
+            if (view.stack().isEmpty() && !goblins.isEmpty() && "precombat_main".equals(view.step())
+                    && cast.add(view.turn())) {
+                return goblins.get(0).id();
+            }
+            return first(prompt, "pass");
+        }, 4, new Tables.Coverage());
+        scenario.settle();
+        assertTrue(scenario.failures.isEmpty(), "leaks or wrong views: " + scenario.failures);
+
+        assertEquals(Set.of(3, 5), cast, "two Goblins were made in each of the two turns");
+        assertEquals(List.of("Pass, and keep passing for Impact Tremors until you stop it"), offers);
+        assertEquals(1, askedOwner.get(), "the yielding seat was asked at the first of four triggers only");
+        assertEquals(20 - 4, lifeOf(played.last().view(), 1), "all four triggers resolved");
+        assertTrue(lasting.contains(List.of("Impact Tremors")), "the view says which yield outlasts the turn");
+    }
+
+    @Test
     void aBoardOfHundredsOfTokensIsBuiltAndSentWithinBudget() throws Exception {
         // The performance fixture for a large token board: 300 Goblin tokens a seat in a duel.
         measure("duel, 2 seats", duel(9125L), 300);

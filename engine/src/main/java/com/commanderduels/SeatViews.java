@@ -49,8 +49,11 @@ final class SeatViews {
     /** Commander names and colour identities, kept for commanders that left the game with their owner. */
     private final Map<UUID, String> commanderNames = new HashMap<>();
     private final Map<UUID, String> identities = new HashMap<>();
-    /** What a seat yields to (v0.9.12): the game's {@link Automation}, or nothing where there is none. */
-    java.util.function.IntFunction<List<String>> yielding = seat -> List.of();
+    /**
+     * A seat's standing instructions (v0.9.12 yields, v1.0.0 repeats): the game's {@link Automation},
+     * or none where there is none.
+     */
+    java.util.function.IntFunction<Automation.Standing> standing = seat -> Automation.Standing.NONE;
 
     SeatViews(Game game, List<UUID> seatIds, ObjectRefs refs) {
         this.game = game;
@@ -146,7 +149,7 @@ final class SeatViews {
             revealed,
             lookedAt,
             List.copyOf(messages),
-            you == null ? null : Priority.controls(you, yielding.apply(seatIds.indexOf(viewer))));
+            you == null ? null : Priority.controls(you, standing.apply(seatIds.indexOf(viewer))));
     }
 
     private SeatView.PlayerState player(Player player, UUID viewer) {

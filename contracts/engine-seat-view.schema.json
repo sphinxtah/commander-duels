@@ -215,6 +215,24 @@
               }
             }
           ]
+        },
+        "repeat": {
+          "description": "Since v1.0.0: set when the same question waits again, so that the seat may give its answer for the rest of them too (submit_choice's payload.repeat): identical triggers or copies asking which target or yes or no, one after another, or (order_triggers) two or more triggers of the same words to order. Null (or absent) otherwise.",
+          "oneOf": [
+            {"type": "null"},
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["more"],
+              "properties": {
+                "more": {
+                  "description": "How many more of them wait, where the engine can count them: the like objects under the top of the stack and the like triggers yet to be put there. Null where it cannot (the like question was just answered), and for order_triggers, whose group is the options of one label.",
+                  "type": ["integer", "null"],
+                  "minimum": 1
+                }
+              }
+            }
+          ]
         }
       }
     },
@@ -225,7 +243,7 @@
       "properties": {
         "id": {"type": "string", "pattern": "^[0-9]{1,16}$"},
         "action": {
-          "enum": ["pass", "pass_until_stack_resolved", "pass_until_next_main", "pass_until_end_of_turn", "pass_until_next_turn", "pass_until_end_step_before_my_turn", "pass_until_my_turn", "yield", "cast", "play_land", "activate", "activate_mana", "mulligan", "keep", "yes", "no", "choose", "done", "tap_source", "use_pool", "special_payment", "cancel", "toggle_attacker", "all_attack", "toggle_blocker", "suggested", "use_ability", "deploy", "choose_mode", "put_first", "choose_pile"]
+          "enum": ["pass", "pass_until_stack_resolved", "pass_until_next_main", "pass_until_end_of_turn", "pass_until_next_turn", "pass_until_end_step_before_my_turn", "pass_until_my_turn", "yield", "yield_always", "cast", "play_land", "activate", "activate_mana", "mulligan", "keep", "yes", "no", "choose", "done", "tap_source", "use_pool", "special_payment", "cancel", "toggle_attacker", "all_attack", "toggle_blocker", "suggested", "use_ability", "deploy", "choose_mode", "put_first", "choose_pile"]
         },
         "label": {"$ref": "#/$defs/nullableString"},
         "object_id": {"oneOf": [{"type": "null"}, {"$ref": "#/$defs/objectId"}]},
@@ -301,7 +319,17 @@
         "pass_after_casting": {"type": "boolean"},
         "full_control": {"type": "boolean"},
         "yields": {
-          "description": "Since v0.9.12: the sources the seat yields to this turn, by the names it reads on the stack. The engine passes for the seat while one of them is on top of the stack and what the seat can do has not changed; the end of the turn ends them, and so does cancel_passes.",
+          "description": "Since v0.9.12: the sources the seat yields to now, by the names it reads on the stack. The engine passes for the seat while one of them is on top of the stack and what the seat can do has not changed; the end of the turn ends them, except those in lasting_yields, and so does cancel_passes.",
+          "type": "array",
+          "items": {"type": "string"}
+        },
+        "lasting_yields": {
+          "description": "Since v1.0.0: those of yields that outlast the turn (the priority prompt's yield_always). One ends when the seat gains a response it did not have when it yielded (mana abilities alone are not one; having less to do never ends it), and on cancel_passes.",
+          "type": "array",
+          "items": {"type": "string"}
+        },
+        "repeats": {
+          "description": "Since v1.0.0: the answers the seat has given for the rest of a group (payload.repeat), as it reads them: 'Bob for Impact Tremors'. The engine gives each again while the same question is asked for an object of the same source and words; one ends when none of its group waits, when its answer is not offered, when the seat has priority with anything else on top of the stack or does anything there but pass, at the end of the turn, and on cancel_passes.",
           "type": "array",
           "items": {"type": "string"}
         }

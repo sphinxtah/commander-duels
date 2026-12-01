@@ -13,12 +13,15 @@ import java.util.Set;
  * open prompt with one option id, an assign_amounts prompt with a list of amounts, or a choose_name
  * prompt with a typed name; {@code concede} needs no prompt.
  *
+ * @param repeat      since v1.0.0: the option answered for the rest of the like questions too
+ *                    ({@code payload.repeat.option_id}, see {@link Automation}); null otherwise
+ *
  * @param fingerprint identifies the command's content, so a repeated action id with a different
  *                    body is refused instead of being treated as a retry
  */
 public record SeatCommand(String actionId, long expectedRevision, String promptId, String type, String optionId,
                           List<Integer> amounts, String text, Priority.Settings priority, Automation.Batch batch,
-                          String fingerprint) {
+                          String repeat, String fingerprint) {
     static final int MAX_AMOUNTS = 32;
     static final int MAX_AMOUNT = 10_000;
     /** The longest card name is under 150 characters. */
@@ -68,6 +71,7 @@ public record SeatCommand(String actionId, long expectedRevision, String promptI
         String text = null;
         Priority.Settings priority = null;
         Automation.Batch batch = null;
+        String repeat = null;
         if (type.equals(SET_PRIORITY)) {
             if (json.has("prompt_id")) {
                 throw new JsonRequest.Invalid("set_priority takes no prompt_id");
@@ -78,9 +82,10 @@ public record SeatCommand(String actionId, long expectedRevision, String promptI
                 throw new JsonRequest.Invalid("submit_choice needs prompt_id");
             }
             promptId = JsonRequest.uuid(json, "prompt_id");
-            JsonRequest.onlyFields(payload, Set.of("option_id", "amounts", "text", "batch"), "payload.");
+            JsonRequest.onlyFields(payload, Set.of("option_id", "amounts", "text", "batch", "repeat"), "payload.");
             if (payload.size() != 1) {
-                throw new JsonRequest.Invalid("payload needs exactly one of option_id, amounts, text and batch");
+                throw new JsonRequest.Invalid(
+                    "payload needs exactly one of option_id, amounts, text, batch and repeat");
             }
             if (payload.has("option_id")) {
                 optionId = JsonRequest.string(payload, "option_id", 16);
@@ -89,6 +94,15 @@ public record SeatCommand(String actionId, long expectedRevision, String promptI
             } else if (payload.has("batch")) {
                 // Several attackers or blockers declared at once (v0.9.12, see Automation).
                 batch = Automation.parse(payload);
+            } else if (payload.has("repeat")) {
+                // One answer for the rest of the like questions too (v1.0.0, see Automation).
+                JsonElement element = payload.get("repeat");
+                if (!element.isJsonObject()) {
+                    throw new JsonRequest.Invalid("payload.repeat must be an object");
+                }
+                JsonObject again = element.getAsJsonObject();
+                JsonRequest.onlyFields(again, Set.of("option_id"), "payload.repeat.");
+                repeat = JsonRequest.string(again, "option_id", 16);
             } else {
                 text = JsonRequest.string(payload, "text", MAX_TEXT);
             }
@@ -100,9 +114,10 @@ public record SeatCommand(String actionId, long expectedRevision, String promptI
         }
         String fingerprint = type + "|" + promptId + "|" + optionId + "|" + amounts + "|"
             + (text == null ? "" : text.length() + ":" + text) + "|" + revision + "|"
-            + (priority == null ? "" : priority.fingerprint()) + "|" + (batch == null ? "" : batch.fingerprint());
+            + (priority == null ? "" : priority.fingerprint()) + "|" + (batch == null ? "" : batch.fingerprint())
+            + (repeat == null ? "" : "|repeat:" + repeat);
         return new SeatCommand(actionId, revision, promptId, type, optionId, amounts, text, priority, batch,
-            fingerprint);
+            repeat, fingerprint);
     }
 
     private static List<Integer> amounts(JsonElement element) throws JsonRequest.Invalid {

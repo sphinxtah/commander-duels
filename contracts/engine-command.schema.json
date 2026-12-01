@@ -31,16 +31,23 @@
   ],
   "$defs": {
     "choice": {
-      "description": "Exactly one option id from the open prompt, one amount per entry of an assign_amounts prompt, a typed name for a choose_name prompt, or since v0.9.12 a batch of attackers or blockers for a declare_attackers or declare_blockers prompt.",
+      "description": "Exactly one option id from the open prompt, one amount per entry of an assign_amounts prompt, a typed name for a choose_name prompt, since v0.9.12 a batch of attackers or blockers for a declare_attackers or declare_blockers prompt, or since v1.0.0 one option given for the rest of the like questions too (repeat).",
       "type": "object",
       "additionalProperties": false,
       "properties": {
         "option_id": {"type": "string", "minLength": 1, "maxLength": 16},
         "amounts": {"type": "array", "minItems": 1, "maxItems": 32, "items": {"type": "integer", "minimum": 0, "maximum": 10000}},
         "text": {"type": "string", "minLength": 1, "maxLength": 200},
-        "batch": {"$ref": "#/$defs/batch"}
+        "batch": {"$ref": "#/$defs/batch"},
+        "repeat": {
+          "description": "Since v1.0.0: one option of the open prompt, given for the rest of the like questions too: a target or a yes or no asked for an object on the stack (choose_target, yes_no), or a trigger put first (order_triggers). The engine answers this prompt with it, and gives the same answer as the same question opens again for an object of the same source, words and controller (for an order: puts a trigger of the same words first), until none of the group waits, the answer is not offered, the seat has priority with anything else on top of the stack or does anything there but pass, the turn ends, or the seat cancels its passes. An option that cannot be repeated is refused (invalid_repeat) and answers nothing.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["option_id"],
+          "properties": {"option_id": {"type": "string", "minLength": 1, "maxLength": 16}}
+        }
       },
-      "oneOf": [{"required": ["option_id"]}, {"required": ["amounts"]}, {"required": ["text"]}, {"required": ["batch"]}]
+      "oneOf": [{"required": ["option_id"]}, {"required": ["amounts"]}, {"required": ["text"]}, {"required": ["batch"]}, {"required": ["repeat"]}]
     },
     "batch": {
       "description": "Since v0.9.12: several of the creatures a declaration's prompt offers, declared (or withdrawn) with one command. The engine checks the whole batch against the open prompt first: every object must be one the prompt offers to declare (withdrawing: one already declared). A batch that fails is refused whole (invalid_batch) and declares nothing. Each is then declared as one given alone is. The batch never confirms the declaration: done stays the seat's own.",

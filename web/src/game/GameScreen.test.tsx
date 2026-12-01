@@ -2129,6 +2129,102 @@ describe("pace at a table (v1.0.0)", () => {
   });
 });
 
+describe("one answer for the rest of a group (v1.0.0)", () => {
+  it("gives a ticked answer for the rest too, and a new question starts unticked", () => {
+    render(<GameScreen gameId="fx-three" me={null} />);
+    const socket = FakeSocket.made[0];
+    const fixture = tableFixture("three").snapshot;
+    // Three like triggers ask their target one after another: the first asks, two more wait.
+    const target = (id: string, more: number): Snapshot["prompt"] => ({
+      id,
+      kind: "choose_target",
+      message: "Select any target",
+      detail: null,
+      options: [
+        {
+          id: "1",
+          action: "choose",
+          label: "Bot 2",
+          object_id: null,
+          seat: 1,
+          selected: false,
+        },
+        {
+          id: "2",
+          action: "choose",
+          label: "Bot 3",
+          object_id: null,
+          seat: 2,
+          selected: false,
+        },
+      ],
+      amounts: null,
+      piles: null,
+      xmage_query: null,
+      repeat: { more },
+    });
+    const shown = { ...fixture, prompt: target("T1", 2) };
+    act(() => {
+      socket.accept();
+      socket.deliver(welcome(0, false));
+      socket.deliver({
+        type: "lease",
+        role: "controller",
+        controlled: true,
+        reason: "granted",
+      });
+      socket.deliver({ type: "snapshot", snapshot: shown });
+    });
+    const panel = () =>
+      within(document.querySelector<HTMLElement>("[data-prompt]")!);
+    const box = () =>
+      panel().getByRole("checkbox", { name: /^The same target for the other/ });
+    expect(box()).toHaveAccessibleName("The same target for the other 2");
+    expect(box()).not.toBeChecked();
+    fireEvent.click(box());
+    expect(box()).toBeChecked();
+    // The answer pressed next is given for the rest of them too.
+    fireEvent.click(panel().getByRole("button", { name: /Bot 3/ }));
+    expect(socket.commands().at(-1)).toMatchObject({
+      type: "submit_choice",
+      prompt_id: "T1",
+      payload: { repeat: { option_id: "2" } },
+    });
+    expect(
+      socket
+        .commands()
+        .filter((command) => "option_id" in (command.payload as object)),
+    ).toEqual([]);
+
+    // The engine answers the like questions. When one comes to the player again (the repeat
+    // ended: its target left), its box is unticked, and an answer is that question's alone.
+    act(() => {
+      socket.deliver({
+        type: "command_result",
+        action_id: socket.commands().at(-1)!.action_id,
+        status: 200,
+        body: { status: "accepted", revision: shown.revision + 1 },
+      });
+      socket.deliver({
+        type: "snapshot",
+        snapshot: {
+          ...shown,
+          revision: shown.revision + 3,
+          prompt: target("T3", 1),
+        },
+      });
+    });
+    expect(box()).toHaveAccessibleName("The same target for the other one");
+    expect(box()).not.toBeChecked();
+    fireEvent.click(panel().getByRole("button", { name: /Bot 2/ }));
+    expect(socket.commands().at(-1)).toMatchObject({
+      type: "submit_choice",
+      prompt_id: "T3",
+      payload: { option_id: "1" },
+    });
+  });
+});
+
 describe("several attackers at once, on the table (v1.0.0)", () => {
   it("aims a pile at the defender chosen first, and forgets the choice with the declaration", () => {
     render(<GameScreen gameId="fx-three" me={null} />);

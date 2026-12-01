@@ -38,6 +38,8 @@ final class Tables {
     static final String TEXT = "text:";
     /** A policy's answer that is a batch declaration (v0.9.12), "batch:" and the batch's JSON. */
     static final String BATCH = "batch:";
+    /** A policy's answer given for the rest of the like questions too (v1.0.0), "repeat:" and an option id. */
+    static final String REPEAT = "repeat:";
 
     /**
      * Chooses a seat's answer: an option id, {@link #AMOUNTS} and a number, {@link #TEXT} and a name,
@@ -106,6 +108,14 @@ final class Tables {
             + "\",\"type\":\"submit_choice\",\"payload\":{\"batch\":" + batch + "}}", game.id());
     }
 
+    static SeatCommand repeat(HumanGame game, long revision, String promptId, String optionId)
+            throws JsonRequest.Invalid {
+        return SeatCommand.parse("{\"v\":1,\"game_id\":\"" + game.id() + "\",\"action_id\":\"" + UUID.randomUUID()
+            + "\",\"expected_revision\":" + revision + ",\"prompt_id\":\"" + promptId
+            + "\",\"type\":\"submit_choice\",\"payload\":{\"repeat\":{\"option_id\":\"" + optionId + "\"}}}",
+            game.id());
+    }
+
     static SeatCommand concede(HumanGame game, long revision) throws JsonRequest.Invalid {
         return SeatCommand.parse("{\"v\":1,\"game_id\":\"" + game.id() + "\",\"action_id\":\"" + UUID.randomUUID()
             + "\",\"expected_revision\":" + revision + ",\"type\":\"concede\",\"payload\":{}}", game.id());
@@ -162,6 +172,10 @@ final class Tables {
                 reply = game.submit(seat, batch(game, snapshot.revision(), prompt.id(),
                     option.substring(BATCH.length())));
                 coverage.kinds.merge(prompt.kind() + " (batch)", 1, Integer::sum);
+            } else if (option.startsWith(REPEAT)) {
+                reply = game.submit(seat, repeat(game, snapshot.revision(), prompt.id(),
+                    option.substring(REPEAT.length())));
+                coverage.kinds.merge(prompt.kind() + " (repeat)", 1, Integer::sum);
             } else {
                 reply = game.submit(seat, answer(game, UUID.randomUUID().toString(), snapshot.revision(), prompt.id(),
                     option));

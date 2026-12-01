@@ -554,6 +554,28 @@ button.life[data-selected] {
 }
 /* Whom several attackers are aimed at (v1.0.0): one of the players, or "Ask me". The choice is
    told by its mark and its border, never by colour alone. */
+/* One answer for the rest of a group (v1.0.0, repeat.ts): the box above the choices of a prompt
+   whose question waits again, set off by a gold edge so that it is seen before the answer is
+   pressed. */
+.repeat {
+  margin: 0 0 8px;
+  padding: 6px 10px;
+  border-left: 3px solid var(--gold, #c9a227);
+  background: #ffffff08;
+  border-radius: 0 5px 5px 0;
+}
+.repeat .switch {
+  font-weight: 600;
+  min-height: 32px;
+}
+.repeatMeans {
+  margin: 2px 0 0;
+  font-size: 0.8rem;
+  color: var(--muted, #a9b0a6);
+}
+.screen .repeatMeans {
+  font-size: 1rem;
+}
 .aim {
   display: flex;
   flex-wrap: wrap;

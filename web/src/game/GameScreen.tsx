@@ -111,6 +111,7 @@ import type {
 } from "./types";
 import { loadCardBack } from "./cardBack";
 import { batchGroups, defendersOf } from "./batch";
+import { repeatable } from "./repeat";
 import { PaceNotices } from "./Pace";
 import styles from "./game.module.css";
 import screen from "./table/screen.module.css";
@@ -410,6 +411,18 @@ export function GameScreen({
       choose: setAimedAt,
     };
   }, [view, prompt, canAnswer, aimedAt, observing]);
+  // One answer for the rest of a group (v1.0.0, repeat.ts; the owner's decisions 50 and 51):
+  // the box is ticked for one prompt, and a new prompt starts unticked. The engine answers the
+  // like questions that follow, so the box is seen again only when a repeat has ended.
+  const [repeatFor, setRepeatFor] = useState<string | null>(null);
+  const repeat = useMemo(() => {
+    if (!prompt?.repeat || !canAnswer) return undefined;
+    const id = prompt.id;
+    return {
+      on: repeatFor === id,
+      set: (on: boolean) => setRepeatFor(on ? id : null),
+    };
+  }, [prompt, canAnswer, repeatFor]);
   const context = useMemo<GameContextValue>(
     () => ({
       view,
@@ -420,7 +433,13 @@ export function GameScreen({
       canAnswer,
       observing,
       choose: (option: PromptOption) => {
-        answer({ option_id: option.id });
+        // Wherever the answer is pressed, in the column or on the table: with the box ticked it
+        // is given for the rest of the like questions too.
+        answer(
+          repeat?.on && prompt && repeatable(prompt, option)
+            ? { repeat: { option_id: option.id } }
+            : { option_id: option.id },
+        );
       },
       chooseBatch: (batch) => {
         answer({ batch });
@@ -431,8 +450,9 @@ export function GameScreen({
       preview: () => {},
       defender,
       pace: paceSeats,
+      repeat,
     }),
-    [view, prompt, canAnswer, observing, answer, defender, paceSeats],
+    [view, prompt, canAnswer, observing, answer, defender, paceSeats, repeat],
   );
 
   // The table: its model and layout, the events since the model drawn before, and the painter.
@@ -1300,6 +1320,7 @@ export function GameScreen({
                     <PassingNotice
                       passing={controls?.passing ?? null}
                       yields={controls?.yields}
+                      repeats={controls?.repeats}
                       disabled={
                         state.role !== "controller" ||
                         state.pending !== null ||

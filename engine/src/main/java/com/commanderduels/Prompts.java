@@ -233,8 +233,8 @@ final class Prompts {
             case StringAnswer text -> "s:" + text.value();
             case IntegerAnswer number -> "i:" + number.value();
             case ManaAnswer mana -> "m:" + mana.poolOwner() + ":" + mana.type().name();
-            case YieldAnswer yield -> "y:" + yield.offer().controller() + ":" + yield.offer().source() + ":"
-                + Integer.toHexString(yield.offer().rule().hashCode());
+            case YieldAnswer yield -> (yield.lasting() ? "yl:" : "y:") + yield.offer().controller() + ":"
+                + yield.offer().source() + ":" + Integer.toHexString(yield.offer().rule().hashCode());
         };
     }
 
@@ -309,8 +309,10 @@ final class Prompts {
     /**
      * A yield (v0.9.12, see {@link Automation}): a pass now, which XMage takes as any pass; the
      * game keeps the yield and passes for the seat while it holds.
+     *
+     * @param lasting since v1.0.0: until the seat stops it, not for this turn only
      */
-    record YieldAnswer(Automation.Offer offer) implements Answer {
+    record YieldAnswer(Automation.Offer offer, boolean lasting) implements Answer {
         @Override
         public void apply(Player player) {
             player.setResponseBoolean(true);
@@ -663,7 +665,12 @@ final class Prompts {
                 name != null ? name : top instanceof Spell ? "this spell" : "this ability");
             // A choice of the prompt, not of the object: a client answers an object's only choice
             // when the object is clicked, and a click on the stack must not pass.
-            add("yield", "Pass, and keep passing for " + offer.label(), null, null, false, new YieldAnswer(offer));
+            add("yield", "Pass, and keep passing for " + offer.label(), null, null, false,
+                new YieldAnswer(offer, false));
+            // The same, until the seat stops it (v1.0.0, the owner's decision 52): it outlasts the
+            // turn, and ends when the seat gains a response it did not have.
+            add("yield_always", "Pass, and keep passing for " + offer.label() + " until you stop it", null, null,
+                false, new YieldAnswer(offer, true));
         }
         Map<UUID, List<ActivatedAbility>> byObject = new LinkedHashMap<>();
         // Every seat's player, human or bot, is one of XMage's PlayerImpl.

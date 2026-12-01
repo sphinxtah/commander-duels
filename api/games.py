@@ -324,6 +324,17 @@ class BatchPayload(BaseModel):
         return self
 
 
+class RepeatPayload(BaseModel):
+    """One option of the open prompt, given for the rest of the like questions too (v1.0.0,
+    docs/engine/large-boards.md): a target or a yes or no asked for an object on the stack, or a
+    trigger put first. The engine checks it against the prompt, answers the prompt with it, and
+    gives the same answer as the same question opens again for the same source; it refuses an
+    option that cannot be repeated (invalid_repeat)."""
+
+    model_config = ConfigDict(extra="forbid")
+    option_id: str = Field(min_length=1, max_length=16)
+
+
 class ChoicePayload(BaseModel):
     model_config = ConfigDict(extra="forbid")
     option_id: str | None = Field(default=None, min_length=1, max_length=16)
@@ -334,6 +345,8 @@ class ChoicePayload(BaseModel):
     text: str | None = Field(default=None, min_length=1, max_length=200)
     # Since v0.9.12: several attackers or blockers at once, at a declaration's prompt.
     batch: BatchPayload | None = None
+    # Since v1.0.0: one answer for the rest of a group of like questions.
+    repeat: RepeatPayload | None = None
 
 
 PriorityStep = Literal[
@@ -383,10 +396,12 @@ class GameCommand(BaseModel):
             + (self.payload.amounts is not None)
             + (self.payload.text is not None)
             + (self.payload.batch is not None)
+            + (self.payload.repeat is not None)
         )
         if self.type == "submit_choice" and (self.prompt_id is None or chosen != 1):
             raise ValueError(
-                "submit_choice needs prompt_id and one of option_id, amounts, text and batch"
+                "submit_choice needs prompt_id and one of option_id, amounts, text, batch and "
+                "repeat"
             )
         if self.type == "concede" and chosen:
             raise ValueError("concede takes an empty payload")

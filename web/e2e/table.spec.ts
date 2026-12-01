@@ -1326,3 +1326,81 @@ test.describe("several attackers at once, on the table (v1.0.0)", () => {
       expect(await table.problems()).toEqual([]);
     });
 });
+
+test.describe("one answer for the rest of a group (v1.0.0)", () => {
+  // Three like triggers ask their target one after another: the first asks, and two more wait
+  // (the engine says so: prompt.repeat).
+  function asking(): TableFixture {
+    const fixture = tableFixture("three");
+    fixture.snapshot.prompt = {
+      id: "0b7d2f6e-5a0c-4f0e-9d53-7c1f0c2a9e11",
+      kind: "choose_target",
+      message: "Select any target",
+      detail: null,
+      options: [
+        {
+          id: "1",
+          action: "choose",
+          label: "Bot 2",
+          object_id: null,
+          seat: 1,
+          selected: false,
+        },
+        {
+          id: "2",
+          action: "choose",
+          label: "Bot 3",
+          object_id: null,
+          seat: 2,
+          selected: false,
+        },
+      ],
+      amounts: null,
+      piles: null,
+      xmage_query: null,
+      repeat: { more: 2 },
+    };
+    return fixture;
+  }
+
+  for (const painter of ["auto", "dom"] as const)
+    test(`the box above a prompt's choices, ticked by keyboard, sends the answer for the rest too (${painter === "dom" ? "the plain table" : "the scene"})`, async ({
+      page,
+    }, testInfo) => {
+      await page.setViewportSize({ width: 1920, height: 1080 });
+      const table = await openTable(page, {
+        fixture: asking(),
+        settings: { painter },
+      });
+      const column = page.locator("[data-prompt]");
+      const box = column.getByRole("checkbox", {
+        name: "The same target for the other 2",
+      });
+      await expect(box).toBeVisible();
+      await expect(box).not.toBeChecked();
+      // What it does and when it ends is read with it.
+      await expect(box).toHaveAccessibleDescription(
+        /gives your answer again each time it asks this same question/,
+      );
+      await box.focus();
+      await page.keyboard.press("Space");
+      await expect(box).toBeChecked();
+      // The box and its words fit the prompt column.
+      const fits = await column
+        .locator("[data-repeat]")
+        .evaluate((node) => node.scrollWidth <= node.clientWidth + 1);
+      expect(fits).toBe(true);
+      await page.screenshot({
+        path: testInfo.outputPath(`repeat-${painter}.jpg`),
+        quality: 85,
+      });
+      await column.getByRole("button", { name: /Bot 3/ }).first().click();
+      await expect.poll(() => table.commands.length).toBe(1);
+      expect(table.commands[0]).toMatchObject({
+        type: "submit_choice",
+        prompt_id: table.fixture.snapshot.prompt!.id,
+        payload: { repeat: { option_id: "2" } },
+      });
+      expect(await table.problems()).toEqual([]);
+    });
+});

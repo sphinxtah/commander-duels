@@ -39,6 +39,9 @@ export type OptionAction =
   // of the stack and what the seat can do has not changed. A choice of the prompt, never of an
   // object: a click on the stack must not pass.
   | "yield"
+  // The same yield, until the player stops it (v1.0.0): it outlasts the turn, and ends when the
+  // seat gains a response it did not have when it yielded.
+  | "yield_always"
   | "cast"
   | "play_land"
   | "activate"
@@ -102,6 +105,11 @@ export interface Prompt {
    * that every teammate has passed since the team last acted, so passing now passes for the team.
    * Null or missing in other games. */
   team?: { teammate_passed: boolean | null } | null;
+  /** Since v1.0.0: set when the same question waits again (identical triggers or copies asking
+   * one after another, or several triggers of the same words to order), so that the answer may be
+   * given for the rest of them too (`payload.repeat`). `more` is how many more wait, where the
+   * engine can count them. Null or missing otherwise. */
+  repeat?: { more: number | null } | null;
 }
 
 /** A card face. A hidden card (face down, for instance) carries its id and nothing else. */
@@ -272,8 +280,14 @@ export interface PriorityControls {
   stop_on_blockers: boolean;
   pass_after_casting: boolean;
   full_control: boolean;
-  /** Since v0.9.12: the sources the seat yields to this turn, by name; cancel_passes ends them. */
+  /** Since v0.9.12: the sources the seat yields to now, by name; cancel_passes ends them. */
   yields?: string[];
+  /** Since v1.0.0: those of `yields` that outlast the turn, until the seat stops them or gains a
+   * response it did not have. */
+  lasting_yields?: string[];
+  /** Since v1.0.0: the answers given for the rest of a group, as the seat reads them ("Bob for
+   * Impact Tremors"); cancel_passes ends them. */
+  repeats?: string[];
 }
 
 /** Several attackers or blockers declared, or withdrawn, with one command (v0.9.12): the
@@ -400,6 +414,8 @@ export interface CommandEnvelope {
     | { amounts: number[] }
     | { text: string }
     | { batch: BatchPayload }
+    // One option, given for the rest of the like questions too (v1.0.0, repeat.ts).
+    | { repeat: { option_id: string } }
     | PrioritySettings
     | Record<string, never>;
 }

@@ -8,6 +8,7 @@ import {
 } from "react";
 import { client } from "../api";
 import { batchGroups } from "./batch";
+import { REPEAT_MEANS, repeatLabel } from "./repeat";
 import { CardButton, CardRow, useGameContext } from "./Board";
 import type { GameState } from "./connection";
 import {
@@ -55,8 +56,10 @@ const groups: { title: string; actions: PromptOption["action"][] }[] = [
       "pass_until_next_turn",
       "pass_until_end_step_before_my_turn",
       "pass_until_my_turn",
-      // A yield to the source on top of the stack (v0.9.12).
+      // A yield to the source on top of the stack (v0.9.12), and the one that outlasts the turn
+      // (v1.0.0, the owner's decision 52).
       "yield",
+      "yield_always",
     ],
   },
 ];
@@ -449,6 +452,25 @@ export function PromptPanel({
         )}
         {prompt.detail && (
           <p className={styles.promptDetail}>{prompt.detail}</p>
+        )}
+        {game.repeat && (
+          // One answer for the rest of a group (v1.0.0, repeat.ts): ticked, the answer pressed
+          // next, here or on the table, is given to the like questions that follow.
+          <div className={styles.repeat} data-repeat>
+            <label className={styles.switch}>
+              <input
+                type="checkbox"
+                checked={game.repeat.on}
+                disabled={disabled}
+                aria-describedby="repeat-means"
+                onChange={(event) => game.repeat?.set(event.target.checked)}
+              />
+              <span>{repeatLabel(prompt)}</span>
+            </label>
+            <p id="repeat-means" className={styles.repeatMeans}>
+              {REPEAT_MEANS}
+            </p>
+          </div>
         )}
         {piles && (
           <div className={styles.piles}>

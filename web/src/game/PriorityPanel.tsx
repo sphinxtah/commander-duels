@@ -28,6 +28,17 @@ const passingUntil: Record<NonNullable<PriorityControls["passing"]>, string> = {
   until_my_turn: "until your next turn",
 };
 
+/** The names of a list less one of each name in another: two sources may share a name. */
+function withoutEach(names: string[], taken: string[]): string[] {
+  const left = [...taken];
+  return names.filter((name) => {
+    const at = left.indexOf(name);
+    if (at < 0) return true;
+    left.splice(at, 1);
+    return false;
+  });
+}
+
 /** A pass in progress in words: "Passing until the end of the turn." */
 export function passingText(
   passing: NonNullable<PriorityControls["passing"]>,
@@ -52,10 +63,14 @@ export function PriorityPanel({
     state.role !== "controller" ||
     state.pending !== null ||
     Boolean(state.snapshot?.result);
-  // A pass mode, or since v0.9.12 a yield: either is the engine passing for the seat.
+  // A pass mode, since v0.9.12 a yield, or since v1.0.0 an answer given for the rest of a group:
+  // each is the engine answering for the seat, and Escape stops them all.
   const inPass =
-    Boolean(controls?.passing || controls?.yields?.length) &&
-    state.seat !== null;
+    Boolean(
+      controls?.passing ||
+      controls?.yields?.length ||
+      controls?.repeats?.length,
+    ) && state.seat !== null;
   // Escape stops a pass from anywhere on the screen (UI07's emergency cancel), unless it is
   // closing a menu, which stops it there, or a dialog.
   useEffect(() => {
@@ -70,6 +85,10 @@ export function PriorityPanel({
     return () => window.removeEventListener("keydown", stop);
   }, [inPass, disabled, onSet]);
   if (!controls || state.seat === null) return null;
+  // The yields that outlast the turn (v1.0.0) are said apart from the turn's own.
+  const lasting = controls.lasting_yields ?? [];
+  const turnYields = withoutEach(controls.yields ?? [], lasting);
+  const repeats = controls.repeats ?? [];
   const toggle = (list: Step[], step: Step) =>
     list.includes(step)
       ? list.filter((item) => item !== step)
@@ -91,10 +110,12 @@ export function PriorityPanel({
           </button>
         </p>
       )}
-      {(controls.yields?.length ?? 0) > 0 && (
+      {(turnYields.length > 0 || lasting.length > 0) && (
         <p className={styles.passing} role="status" data-yields>
-          Passing for {controls.yields!.join(", ")} until the turn ends, or
-          until you can do something new.{" "}
+          {turnYields.length > 0 &&
+            `Passing for ${turnYields.join(", ")} until the turn ends, or until you can do something new. `}
+          {lasting.length > 0 &&
+            `Passing for ${lasting.join(", ")} until you stop it, or until you can do something you could not when you chose it. `}
           <button
             type="button"
             className={styles.primaryButton}
@@ -102,6 +123,22 @@ export function PriorityPanel({
             onClick={() => onSet({ cancel_passes: true })}
           >
             Stop yielding
+          </button>
+        </p>
+      )}
+      {repeats.length > 0 && (
+        <p className={styles.passing} role="status" data-repeats>
+          Repeating your answer: {repeats.join("; ")}. Each ends with its group
+          of triggers, when the answer is no longer possible, or when anything
+          else goes on the stack.{" "}
+          <button
+            type="button"
+            className={styles.primaryButton}
+            disabled={disabled}
+            aria-keyshortcuts="Escape"
+            onClick={() => onSet({ cancel_passes: true })}
+          >
+            Stop repeating
           </button>
         </p>
       )}

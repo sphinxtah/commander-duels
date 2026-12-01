@@ -131,6 +131,51 @@ describe("the priority panel", () => {
     expect(onSet).toHaveBeenCalledWith({ cancel_passes: true });
   });
 
+  it("says which yields outlast the turn (v1.0.0)", () => {
+    render(
+      <PriorityPanel
+        state={state({
+          ...defaults,
+          yields: ["Impact Tremors", "Soul Warden"],
+          lasting_yields: ["Soul Warden"],
+        })}
+        onSet={vi.fn()}
+      />,
+    );
+    const said = screen.getByRole("status");
+    expect(said).toHaveTextContent(
+      "Passing for Impact Tremors until the turn ends, or until you can do something new.",
+    );
+    expect(said).toHaveTextContent(
+      "Passing for Soul Warden until you stop it, or until you can do something you could not when you chose it.",
+    );
+    expect(
+      within(said).getByRole("button", { name: "Stop yielding" }),
+    ).toBeEnabled();
+  });
+
+  it("says what is repeated for the rest of a group, and stops it (v1.0.0)", () => {
+    const onSet = vi.fn();
+    render(
+      <PriorityPanel
+        state={state({
+          ...defaults,
+          repeats: ["Bob for Warstorm Surge", "Yes for Soul Warden"],
+        })}
+        onSet={onSet}
+      />,
+    );
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Repeating your answer: Bob for Warstorm Surge; Yes for Soul Warden.",
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Stop repeating" }));
+    expect(onSet).toHaveBeenCalledWith({ cancel_passes: true });
+    // Escape stops a repeat as it stops a pass and a yield.
+    onSet.mockClear();
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(onSet).toHaveBeenCalledWith({ cancel_passes: true });
+  });
+
   it("shows a pass in progress and stops it", () => {
     const onSet = vi.fn();
     render(

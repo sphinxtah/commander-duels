@@ -1,12 +1,13 @@
 # Large boards (v0.9.12)
 
-A Commander game can hold hundreds of permanents: thirty tokens to attack with, thirty triggers of one enchantment. This is the foundation for playing such a board without thirty answers a step: the specification's section 14. The finished player-facing workflow (section 27) is v1.0.0's; what is here is in the game now, and each part is exercised by a test.
+A Commander game can hold hundreds of permanents: thirty tokens to attack with, thirty triggers of one enchantment. This is the foundation for playing such a board without thirty answers a step: the specification's section 14. The finished player-facing workflow (section 27) is v1.0.0's, and is here too: batches on the table, pace held to, repeats, and yields that outlast the turn. Everything here is in the game, and each part is exercised by a test.
 
 | Part | Where | Tested by |
 | --- | --- | --- |
 | [What a pile may hide](#what-a-pile-may-hide) | `web/src/game/table/groups.ts` | `groups.test.ts` |
 | [Batch declarations](#batch-declarations) | `engine/…/Automation.java`, `api/games.py`, `web/src/game/batch.ts` | `AutomationTest`, `LargeBoardsTest`, `tests/test_games.py`, `batch.test.ts`, `PromptPanel.test.tsx` |
 | [Yields](#yields) | `engine/…/Automation.java`, `Prompts.java` | `AutomationTest`, `LargeBoardsTest`, `PromptPanel.test.tsx`, `PriorityPanel.test.tsx` |
+| [Repeats](#repeats-v100) (v1.0.0) | `engine/…/Automation.java`, `SeatCommand.java`, `api/games.py`, `web/src/game/repeat.ts` | `AutomationTest`, `LargeBoardsTest`, `tests/test_games.py`, `repeat.test.ts`, `PromptPanel.test.tsx`, `GameScreen.test.tsx` |
 | [Animation speed and reduced clutter](#animation-speed-and-reduced-clutter) | `web/src/game/table/types.ts`, `layout.ts` | `layout.test.ts`, `tableSettings.test.ts` |
 | [Pace policies](#pace-policies) | `api/table_profiles.py` | `tests/test_table_profiles.py` |
 | [Performance fixtures and baselines](#performance-fixtures-and-baselines) | `LargeBoardsTest`, `largeBoard.test.ts` | themselves |
@@ -72,6 +73,43 @@ And it never does more than it says:
 
 XMage's own pass modes ("pass until the stack resolves" and the rest, UI07) are unchanged. They pass for everything until a point in the turn; a yield passes for one source only, and stops as soon as the seat has something new to do.
 
+### Until the player stops it (v1.0.0)
+
+The owner's decision 52 (2026-11-30): a second yield beside the first, for any source. The priority prompt offers **"Pass, and keep passing for Impact Tremors until you stop it"** (the option's action is `yield_always`). It is the same yield, with two differences:
+
+- **It outlasts the turn.** Nothing about a turn ending ends it.
+- **It ends when the seat gains a response it did not have when it yielded**: a spell it can now cast, an ability it can now use, a card it did not hold. Having *less* to do never ends it (lands tapped, a spell no longer castable), since a turn later what a seat can do always differs. Mana abilities are left out of the comparison: mana alone is not a response, and what it would pay for is a choice of its own. The prompt is then the seat's, with a line saying why.
+
+"Stop yielding" and Escape end it as they end any yield (`cancel_passes`). The seat's view lists it in `priority.yields` and again in `priority.lasting_yields`; in the journal each pass is an ordinary answer (`"automatic": "yield"`), and choosing it is kept apart from the turn's yield (code `yl:`).
+
+## Repeats (v1.0.0)
+
+The owner's decisions 50 and 51 (2026-11-30). Identical triggers and copies ask the same question one after another: twenty tokens each asking which target, twelve "you may" triggers each asking yes or no, ten of one trigger and ten of another asking nineteen times which goes on the stack first. (XMage orders like triggers itself, without asking, only when *all* that wait are alike.) A seat may give its answer **for the rest of them too**:
+
+```json
+{"type": "submit_choice", "prompt_id": "…", "payload": {"repeat": {"option_id": "3"}}}
+```
+
+- **Which answers.** A target of a `choose_target` prompt (a player or an object, not yet chosen; never Done or Cancel), the yes or the no of a `yes_no` prompt, and a trigger put first at an `order_triggers` prompt. A target and a yes or no only where the question is asked for an object on the stack. Anything else is refused (`422 invalid_repeat`) and answers nothing.
+- **What it answers.** The command answers the open prompt as the option alone would. After it the engine answers each prompt that is **the same question**: the same kind and the same words, asked for an object of the same source, the same words and the same controller on top of the stack (as a yield names its object), with **the same answer** (the same player or object, the same yes or no). An order is repeated by its words: at each later `order_triggers` prompt a trigger of the same words goes first.
+- **Only that question.** Anything else the game asks is the seat's, and does not end the repeat: a group's order and its targets are asked in turn, and each may have its own repeat (at most 32 a seat).
+- **Once an object.** A repeat answers once for each object of the stack. A question the same object asks again (an effect that offers to repeat itself) is the seat's, so a repeated yes cannot run for ever.
+- **When the prompt says so.** A prompt whose answer is worth repeating says it (`prompt.repeat`): `more` is how many more of the like wait, counted from the stack under the top and the asked player's triggers yet to be put there, or null where the engine cannot count them (the like question was just answered: copies made one at a time) and for an order, whose group is the options of one label. The engine takes a repeat whether or not the prompt offered one.
+- **It ends**, being for the group at hand:
+  - when none of the group waits any more: nothing of that source and words is on the stack or yet to be put there; for an order, when no trigger of those words is left to order, or the seat has priority (everything is on the stack);
+  - when its answer is not offered: the target left, or is already chosen. The seat is asked, and told why ("No longer repeating "Bob for Warstorm Surge": that answer is not offered here.");
+  - when the seat has priority with **anything else on top of the stack**, which is a response made since, or does anything there but pass (mana abilities aside);
+  - at the end of the turn, and when the seat cancels its passes (`set_priority` with `cancel_passes`, "Stop repeating", Escape).
+- **Never** for a player whose turn the seat controls, and never part of a choice of several (a prompt with something already chosen).
+- The seat's view says what is repeated, as the seat reads it (`priority.repeats`: "Bob for Warstorm Surge", "Whenever … first").
+- In the journal the command is an ordinary answer, and each answer the engine gives is one too (`"automatic": "repeat"`). Repeats are not kept across a recovery.
+
+**What the owner was told, and where the build differs.** The question put to him said a repeat ends "when the game asks you anything else". It does not: the order of a group and the targets of its triggers are asked alternately, so a repeat that ended at any other question would never outlive the second trigger. What stands in its place is the rule above: it answers *only* its own question, and ends at the seat's priority with anything else on top of the stack. The specification's test, that a newly available response interrupts automation, is that rule.
+
+**In the web** (`web/src/game/repeat.ts`): a prompt that says its answer may be repeated has one box above its choices, "The same target for the other 11" ("The same answer for…", "Put every trigger with the same words first"), with what it does and when it ends read beside it. Ticked, the answer pressed next, in the prompt column or on the table, is sent as a repeat. A new prompt starts unticked. The priority panel and the notice at the top of the prompt column say what is repeated, with **Stop repeating**; Escape stops repeats with passes and yields.
+
+`Automation.java` (`repeat`, `repeatStep`, `offered`, `Table`), `SeatCommand.repeat`, `PromptView.repeat`. Tests: `AutomationTest` (the rules, on prompts made by hand), `LargeBoardsTest` (`oneAnswerIsRepeatedForTheRestOfAGroup`, `aLastingYieldPassesInLaterTurnsToo`: real games); `repeat.test.ts`, `PromptPanel.test.tsx`, `PriorityPanel.test.tsx`, `GameScreen.test.tsx`.
+
 ## Animation speed and reduced clutter
 
 Both are the table's device settings (`cd.table.v1`, Settings › Display & accessibility and the Game menu):
@@ -118,9 +156,16 @@ Every part is reached without a pointer:
 
 - Each member of a pile keeps its own button, and a pile's count is a button that opens all of them.
 - The batch buttons and the yield are ordinary buttons in the prompt panel, which lists every choice of the open prompt ([the game screen](../game-screen.md#keyboard-ui04)).
-- "Stop yielding" is a button in the priority panel, and Escape cancels passes and yields alike.
+- "Stop yielding" and "Stop repeating" are buttons in the priority panel, and Escape cancels passes, yields and repeats alike.
+- The repeat is an ordinary checkbox above the prompt's choices, described by what it does; ticked, it holds for a choice made on the table too.
 - Reduced clutter and animation speed are ordinary form controls.
 
 ## Not yet
 
-Built in v1.0.0 (section 27): the defender chosen before a batch on the table itself, a pile's own batch button where it stands ([on the table](#on-the-table-v100)), and pace policies shown and held to, with the accommodation as an account setting ([pace policies](#pace-policies)). Still to come: repeated targets and triggers answered once for a whole group, and yields that outlast the turn where that is safe; both need the engine.
+Everything section 27 asks is built in v1.0.0: the defender chosen before a batch on the table itself, a pile's own batch button where it stands ([on the table](#on-the-table-v100)), pace policies shown and held to, with the accommodation as an account setting ([pace policies](#pace-policies)), repeated targets, answers and trigger orders given once for a group ([repeats](#repeats-v100)), and yields that outlast the turn ([until the player stops it](#until-the-player-stops-it-v100)).
+
+Still open:
+
+- A repeat does not cover a choice of several targets (two target creatures), a mode, an amount or a payment: each of those is asked every time.
+- A team's triggers (Two-Headed Giant) are counted for the asked player only, so `more` may say fewer than wait; the repeat itself answers them all the same.
+- Neither a yield nor a repeat is kept across a recovery or a save: the seat is asked again from where the journal's answers stop.

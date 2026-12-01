@@ -144,6 +144,7 @@ function Panel({
   choose = vi.fn(),
   chooseBatch,
   defender,
+  repeat,
 }: {
   game: GameState;
   timer?: TimerView | null;
@@ -152,6 +153,7 @@ function Panel({
   choose?: (option: PromptOption) => void;
   chooseBatch?: GameContextValue["chooseBatch"];
   defender?: GameContextValue["defender"];
+  repeat?: GameContextValue["repeat"];
 }) {
   const prompt = game.snapshot?.prompt ?? null;
   const context: GameContextValue = {
@@ -165,6 +167,7 @@ function Panel({
     choose,
     chooseBatch,
     defender,
+    repeat,
     zoom: vi.fn(),
     preview: vi.fn(),
   };
@@ -399,6 +402,100 @@ describe("large boards (v0.9.12)", () => {
       }),
     );
     expect(choose).toHaveBeenCalledWith(prompt.options[2]);
+  });
+
+  it("lists the yield that outlasts the turn beside it (v1.0.0)", () => {
+    const prompt: Prompt = {
+      ...priority("y"),
+      options: [
+        option("1", "pass"),
+        {
+          ...option("2", "yield"),
+          label: "Pass, and keep passing for Impact Tremors",
+        },
+        {
+          ...option("3", "yield_always"),
+          label: "Pass, and keep passing for Impact Tremors until you stop it",
+        },
+      ],
+    };
+    const choose = vi.fn();
+    render(<Panel game={state(snapshot(5, prompt))} choose={choose} />);
+    const passing = screen.getByRole("heading", {
+      level: 3,
+      name: "Keep passing",
+    }).parentElement!;
+    fireEvent.click(
+      within(passing).getByRole("button", {
+        name: "Pass, and keep passing for Impact Tremors until you stop it",
+      }),
+    );
+    expect(choose).toHaveBeenCalledWith(prompt.options[2]);
+  });
+});
+
+describe("one answer for the rest of a group (v1.0.0)", () => {
+  const target: Prompt = {
+    id: "t",
+    kind: "choose_target",
+    message: "Select any target",
+    detail: null,
+    options: [
+      { ...option("1", "choose"), label: "Bob", seat: 1 },
+      { ...option("2", "choose"), label: "Grizzly Bears", object_id: "o7" },
+    ],
+    amounts: null,
+    piles: null,
+    xmage_query: null,
+    repeat: { more: 11 },
+  };
+
+  it("offers a box above the choices, which says what it does and when it ends", () => {
+    const set = vi.fn();
+    render(
+      <Panel game={state(snapshot(5, target))} repeat={{ on: false, set }} />,
+    );
+    const box = screen.getByRole("checkbox", {
+      name: "The same target for the other 11",
+    });
+    expect(box).not.toBeChecked();
+    expect(box).toHaveAccessibleDescription(
+      /gives your answer again each time it asks this same question for the same card.*when you press Escape/,
+    );
+    fireEvent.click(box);
+    expect(set).toHaveBeenCalledWith(true);
+    // The choices are the prompt's own, as ever.
+    expect(screen.getByRole("button", { name: "Bob" })).toBeEnabled();
+  });
+
+  it("shows the box ticked, and takes the tick back", () => {
+    const set = vi.fn();
+    render(
+      <Panel game={state(snapshot(5, target))} repeat={{ on: true, set }} />,
+    );
+    const box = screen.getByRole("checkbox", {
+      name: "The same target for the other 11",
+    });
+    expect(box).toBeChecked();
+    fireEvent.click(box);
+    expect(set).toHaveBeenCalledWith(false);
+  });
+
+  it("offers none where the game does not, and none can be ticked while an answer is on its way", () => {
+    const { unmount } = render(<Panel game={state(snapshot(5, target))} />);
+    expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
+    unmount();
+    render(
+      <Panel
+        game={state(snapshot(5, target), true)}
+        repeat={{ on: false, set: vi.fn() }}
+      />,
+    );
+    expect(
+      screen.getByRole("checkbox", {
+        name: "The same target for the other 11",
+      }),
+    ).toBeDisabled();
   });
 });
 
