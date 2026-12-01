@@ -2041,7 +2041,7 @@ export const GUIDE: GuideChapter[] = [
           {
             kind: "list",
             items: [
-              "Every sealed product has one fixed price in tokens, set once from what the real sealed product sells for. An older or rarer product costs more; a current pack costs a few thousand tokens.",
+              "Every sealed product has one fixed price in tokens, set once from what the real sealed product sells for. An older or rarer product costs more; a current pack costs about a thousand tokens.",
               "A price does not move with the market. Only the shop's staff change one, and each change is recorded.",
               "The week's sale takes a fifth off the products it names.",
               "What you already bought, your unopened packs and your tokens were not changed when the prices were.",

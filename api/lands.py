@@ -1,9 +1,10 @@
 """Leng's basic land packs (v0.6.4, the owner's request).
 
 - **Products.** Six packs of basic lands, set code LANDS in the shop: the Basic Land Pack, 200
-  lands, 40 of each color, for 200 tokens; and one pack per color, 40 Plains, Islands, Swamps,
-  Mountains or Forests, for 50 tokens each. Only the five basic land names: no Wastes, no
-  snow-covered basics, nothing legendary, no dual or other nonbasic lands. They are shop products
+  lands, 40 of each color, for 60 tokens; and one pack per color, 40 Plains, Islands, Swamps,
+  Mountains or Forests, for 15 tokens each (200 and 50 until v1.0.1, which cut every price in
+  the shop to three tenths). Only the five basic land names: no Wastes, no snow-covered basics,
+  nothing legendary, no dual or other nonbasic lands. They are shop products
   like any other (origin lands): bought, held, opened and granted as packs are (api/shop.py),
   staff may change their price or take them off sale, and they are in the weekly sale's draw
   (api/sales.py).
@@ -61,9 +62,9 @@ class LandPack:
 
 
 PACKS = (
-    LandPack("basic-lands", "Basic Land Pack", "WUBRG", 200),
+    LandPack("basic-lands", "Basic Land Pack", "WUBRG", 60),
     *(
-        LandPack(f"basic-lands-{color.lower()}", f"{LANDS[color]} Pack", color, 50)
+        LandPack(f"basic-lands-{color.lower()}", f"{LANDS[color]} Pack", color, 15)
         for color in LANDS
     ),
 )

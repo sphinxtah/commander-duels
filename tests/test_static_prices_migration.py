@@ -21,6 +21,9 @@ from api import products
 database = test_account_data.database
 
 BEFORE = "0057_spectators"
+# Its own revision, not the head: v1.0.1's migration 0059 cuts these prices to three tenths
+# (tests/test_prices_three_tenths_migration.py).
+HERE = "0058_static_prices"
 T0 = datetime(2026, 10, 21, 12, tzinfo=UTC)
 
 # Set, booster, origin, market price, the price staff had set: one product of every kind.
@@ -103,15 +106,15 @@ def test_the_upgrade_to_static_prices_and_back(database):
         rows.write(engine)
         was = {(code, booster): (usd, override) for code, booster, _, usd, override in SHOP}
 
-        command.upgrade(config, "head")
+        command.upgrade(config, HERE)
         after = prices(engine)
         assert {key: value[:3] for key, value in after.items()} == {
             key: value[:3] for key, value in AFTER.items()
         }
-        # Every price worked out is the scope's formula, and the API's own.
+        # Every price worked out is the scope's formula, and the API's own at the scope's rate.
         for key, (tokens, usd, basis, _) in AFTER.items():
             if basis == "rate":
-                assert usd is not None and products.rate_price(usd) == tokens, key
+                assert usd is not None and products.rate_price(usd, 500) == tokens, key
         # A price staff had set keeps who set it; the upgrade's own are the system's.
         by = staff if engine.dialect.name == "postgresql" else staff.hex
         assert {key: value[3] for key, value in after.items() if value[3] is not None} == {
@@ -171,7 +174,7 @@ def test_the_upgrade_to_static_prices_and_back(database):
             } == was
 
         # And forward again, to the same prices.
-        command.upgrade(config, "head")
+        command.upgrade(config, HERE)
         assert {key: value[:3] for key, value in prices(engine).items()} == {
             key: value[:3] for key, value in AFTER.items()
         }
@@ -189,7 +192,7 @@ def test_a_rate_already_set_is_kept_by_the_upgrade(database):
         rows = Rows(engine)
         rows.add("site_settings", key="shop.tokens_per_usd", value=750, updated_at=T0)
         rows.write(engine)
-        command.upgrade(config, "head")
+        command.upgrade(config, HERE)
         with engine.connect() as connection:
             assert connection.execute(
                 text("SELECT value FROM site_settings WHERE key = 'shop.tokens_per_usd'")

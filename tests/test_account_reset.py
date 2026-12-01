@@ -254,14 +254,14 @@ def test_a_reset_account_starts_again_as_a_new_one(client):
     # The shop sells the third deck once more, and a pack's cards are new again.
     shop = bob.get("/api/v1/shop").json()
     assert [(item["owned"], item["price"]) for item in shop["decks"]][:3] == [
-        (True, 3_035),
-        (True, 1_500),
-        (False, 9_105),
+        (True, 911),
+        (True, 450),
+        (False, 2_732),
     ]
     give(root, bob, 11_000)
     bought = buy_deck(bob, "starter_karlach_test")
     assert bought.status_code == 201, bought.text
-    assert (bought.json()["repeated"], bought.json()["balance"]) == (False, 6_895)
+    assert (bought.json()["repeated"], bought.json()["balance"]) == (False, 13_268)
     assert library(bob)["Karlach, Fury of Avernus"]["copies"] == 1
     pack = buy(bob, product).json()["pack"]
     pulled = bob.send("POST", f"/api/v1/shop/packs/{pack}/open").json()["cards"]

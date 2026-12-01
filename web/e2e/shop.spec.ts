@@ -64,8 +64,8 @@ test.describe("Leng's card shop", () => {
     const shelves = page.getByRole("region", { name: "On the shelves" });
     await shelves.getByLabel("Search by set name or code").fill("znr");
     const product = shelves.getByRole("listitem", { name: PRODUCT });
-    // Its static price (v1.0.0): $4.97 at 500 tokens a dollar, with a thousands separator.
-    await expect(product).toContainText("2,485 tokens");
+    // Its static price: $4.97 at 150 tokens a dollar (v1.0.1; 2,485 tokens at v1.0.0's 500).
+    await expect(product).toContainText("746 tokens");
     // Its pack's picture (v0.4.3), from this site's own copy, loaded and shown.
     const picture = product.locator('[data-pack-art="picture"]');
     await expect(picture).toBeVisible();
@@ -92,7 +92,7 @@ test.describe("Leng's card shop", () => {
     // week's five, at 20% off, at the counter and on the shelf alike.
     const sale = page.getByRole("region", { name: /This week's sale/ });
     await expect(sale.getByRole("listitem", { name: PRODUCT })).toContainText(
-      "2,485 tokens 1,988 tokens",
+      "746 tokens 597 tokens",
     );
     await expect(page.getByText(/Wins earn tokens/)).toHaveCount(0);
     await expect(product).toContainText("Weekly sale");
@@ -100,11 +100,11 @@ test.describe("Leng's card shop", () => {
     await product.getByRole("button", { name: `Buy ${PRODUCT}` }).click();
     const dialog = page.getByRole("dialog", { name: `Buy a ${PRODUCT}?` });
     await expect(dialog).toContainText(
-      "It costs 1,988 tokens in this week's sale (2,485 tokens otherwise).",
+      "It costs 597 tokens in this week's sale (746 tokens otherwise).",
     );
-    await dialog.getByRole("button", { name: "Buy for 1,988 tokens" }).click();
+    await dialog.getByRole("button", { name: "Buy for 597 tokens" }).click();
     await expect(
-      page.getByText(new RegExp(`You bought a ${PRODUCT} for 1,988 tokens`)),
+      page.getByText(new RegExp(`You bought a ${PRODUCT} for 597 tokens`)),
     ).toBeVisible();
 
     await page
@@ -188,14 +188,14 @@ test.describe("Leng's card shop", () => {
     const prices = page.getByRole("table", { name: "Products and prices" });
     const row = prices.getByRole("row").filter({ hasText: PRODUCT });
     // The static price beside the market value it was worked out from (v1.0.0).
-    await expect(row).toContainText("2,485 tokens");
+    await expect(row).toContainText("746 tokens");
     await expect(row).toContainText("$4.97");
     await expect(row).toContainText("On sale");
 
     // The shop's one rate, and what recalculating every price at it would change: shown before
     // anything is applied, and nothing is applied here.
     const pricing = page.getByRole("region", { name: "Pricing" });
-    await expect(pricing).toContainText("The rate: 500 tokens for a US dollar");
+    await expect(pricing).toContainText("The rate: 150 tokens for a US dollar");
     await pricing
       .getByRole("button", { name: "Preview recalculating every price" })
       .click();
@@ -205,7 +205,7 @@ test.describe("Leng's card shop", () => {
     await expect(preview).toContainText("already cost what the rate gives");
     await expect(
       preview.getByRole("heading", {
-        name: "Recalculating at 500 tokens for a US dollar",
+        name: "Recalculating at 150 tokens for a US dollar",
       }),
     ).toBeVisible();
 
@@ -244,12 +244,12 @@ test.describe("Leng's card shop", () => {
     await expect(row).toContainText("2,500 tokens · set by staff");
     await reason.fill("The shop's journey, back at the rate");
     await editor
-      .getByRole("button", { name: "Recalculate at 500 tokens a dollar" })
+      .getByRole("button", { name: "Recalculate at 150 tokens a dollar" })
       .click();
     await expect(
-      page.getByText(/now costs 2,485 tokens \(from its value at the rate\)/),
+      page.getByText(/now costs 746 tokens \(from its value at the rate\)/),
     ).toBeVisible();
-    await expect(row).toContainText("2,485 tokens");
+    await expect(row).toContainText("746 tokens");
     await expect(row).not.toContainText("set by staff");
     await expect(
       page.getByRole("heading", { name: "Give packs" }),

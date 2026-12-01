@@ -1,6 +1,6 @@
-"""Leng's basic land packs (v0.6.4, api/lands.py): the Basic Land Pack (40 of each basic, 200
-tokens) and one pack per basic (40, 50 tokens); editions weighted by release, the newest likeliest;
-1 to 5 foils per color; on the weekly sale like any product."""
+"""Leng's basic land packs (v0.6.4, api/lands.py): the Basic Land Pack (40 of each basic, 60
+tokens) and one pack per basic (40, 15 tokens; 200 and 50 until v1.0.1); editions weighted by
+release, the newest likeliest; 1 to 5 foils per color; on the weekly sale like any product."""
 
 import random
 from collections import Counter
@@ -125,12 +125,12 @@ def test_the_shop_sells_the_land_packs(client):  # noqa: F811
     shop = ada.get("/api/v1/shop").json()
     listed = {item["booster"]: item for item in shop["products"] if item["set_code"] == "LANDS"}
     assert {booster: item["price"] for booster, item in listed.items()} == {
-        "basic-lands": 200,
-        "basic-lands-w": 50,
-        "basic-lands-u": 50,
-        "basic-lands-b": 50,
-        "basic-lands-r": 50,
-        "basic-lands-g": 50,
+        "basic-lands": 60,
+        "basic-lands-w": 15,
+        "basic-lands-u": 15,
+        "basic-lands-b": 15,
+        "basic-lands-r": 15,
+        "basic-lands-g": 15,
     }
     everything = listed["basic-lands"]
     assert (everything["name"], everything["kind"], everything["era"]) == (
@@ -157,7 +157,7 @@ def test_opening_the_basic_land_pack(client):  # noqa: F811
     packs = on_shelf(client)
     ada = funded(client, "ada", 1_000)
     bought = buy_pack(ada, packs["basic-lands"].id).json()
-    assert (bought["tokens"], bought["balance"]) == (200, 800)
+    assert (bought["tokens"], bought["balance"]) == (60, 940)
     opened = ada.send("POST", f"/api/v1/shop/packs/{bought['pack']}/open")
     assert opened.status_code == 200, opened.text
     cards = opened.json()["cards"]
@@ -191,7 +191,7 @@ def test_a_pack_of_one_basic(client):  # noqa: F811
     packs = on_shelf(client)
     ada = funded(client, "ada", 100)
     bought = buy_pack(ada, packs["basic-lands-g"].id).json()
-    assert (bought["tokens"], bought["balance"]) == (50, 50)
+    assert (bought["tokens"], bought["balance"]) == (15, 85)
     cards = ada.send("POST", f"/api/v1/shop/packs/{bought['pack']}/open").json()["cards"]
     assert len(cards) == 40 and {card["name"] for card in cards} == {"Forest"}
     assert 1 <= sum(card["finish"] == "foil" for card in cards) <= 5
@@ -218,8 +218,8 @@ def test_land_packs_join_the_weekly_sale(client):  # noqa: F811
     shop = ada.get("/api/v1/shop").json()
     assert shop["sale"]["products"] == [str(everything.id)]
     [listed] = [item for item in shop["products"] if item["id"] == str(everything.id)]
-    assert (listed["price"], listed["sale_price"]) == (200, 160)
-    assert buy_pack(ada, everything.id).json()["tokens"] == 160
+    assert (listed["price"], listed["sale_price"]) == (60, 48)
+    assert buy_pack(ada, everything.id).json()["tokens"] == 48
     # And the week's draw takes them as it takes any product on the shelf.
     with Session(client.app.state.database) as db:  # type: ignore[attr-defined]
         db.execute(text("DELETE FROM shop_weekly_sales"))

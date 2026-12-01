@@ -433,7 +433,7 @@ class AdminProduct(ProductInfo):
     )
     needs_review: bool = Field(
         description="No US dollar value stands behind the price: not priced at all, or still "
-        "at the 500 tokens an unpriced product cost before v1.0.0."
+        "at what an unpriced product cost before v1.0.0 (`legacy`)."
     )
     priced_at: datetime | None = Field(description="When the price was last changed.")
     priced_by: str | None = Field(
@@ -494,7 +494,7 @@ class PriceChange(Contract):
 
 class PricingSettings(Contract):
     tokens_per_usd: int = Field(description="Tokens for a US dollar: the site's rate.")
-    default: int = Field(description="The rate where none was ever set: 500.")
+    default: int = Field(description="The rate where none was ever set: 150.")
     updated_at: datetime | None
     updated_by: str | None
 

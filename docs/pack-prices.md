@@ -1,6 +1,6 @@
 # Pack prices for Leng's card shop
 
-Research for v0.4.0, recorded on 2026-10-21. The data is in [`content/pack-prices.json`](../content/pack-prices.json). For each set and booster type in the shop, it holds the approximate US market price of one sealed English pack, with its source. Until v1.0.0 the shop mapped these USD prices onto its token curve (a current pack cost 500 tokens, a Revised pack 150,000). Since v1.0.0 each product's price is static: its value here at 500 tokens a US dollar, worked out once as the list first names the product, and not changed when the list changes ([prices](shop.md#prices)). The values are a snapshot of a moving market, not appraisals.
+Research for v0.4.0, recorded on 2026-10-21. The data is in [`content/pack-prices.json`](../content/pack-prices.json). For each set and booster type in the shop, it holds the approximate US market price of one sealed English pack, with its source. Until v1.0.0 the shop mapped these USD prices onto its token curve (a current pack cost 500 tokens, a Revised pack 150,000). Since v1.0.0 each product's price is static: its value here at the shop's rate (500 tokens a US dollar in v1.0.0, 150 since v1.0.1), worked out once as the list first names the product, and not changed when the list changes ([prices](shop.md#prices)). The values are a snapshot of a moving market, not appraisals.
 
 **Alpha and Beta** were added in v0.6.1, read on 2026-10-24 ([below](#alpha-and-beta-v061)). Until then they were kept for tournaments; the owner put them on sale on 2026-10-24. The list's `as_of` stays the date of the first research.
 
@@ -51,7 +51,7 @@ Read on 2026-10-24, for ungraded sealed product: a graded pack (PSA and the like
 | Alpha starter deck | 96,733.52 | `estimate` | No sale found. The Alpha booster times Card Kingdom's deck-to-booster ratio for Alpha (4.0). TCGplayer's three listings ask from $99,999.99. |
 | Beta starter deck | 36,275.05 | `estimate` | No sale found. The Beta booster times Card Kingdom's deck-to-booster ratio for Beta (4.29). TCGplayer's two listings show no price. |
 
-On the curve these came to 14,000,000 tokens for a Beta booster, 61,000,000 for an Alpha booster, 110,000,000 for a Beta starter deck and 440,000,000 for an Alpha starter deck. Since v1.0.0, at 500 tokens a dollar, they cost 4,232,085, 12,091,685, 18,137,525 and 48,366,760. Each `basis` in the file gives the figures and links again.
+On the curve these came to 14,000,000 tokens for a Beta booster, 61,000,000 for an Alpha booster, 110,000,000 for a Beta starter deck and 440,000,000 for an Alpha starter deck. In v1.0.0, at 500 tokens a dollar, they cost 4,232,085, 12,091,685, 18,137,525 and 48,366,760; since v1.0.1, at 150, three tenths of that: 1,269,626, 3,627,506, 5,441,258 and 14,510,028. Each `basis` in the file gives the figures and links again.
 
 ## Star Trek (v1.0.0)
 
@@ -59,14 +59,16 @@ Star Trek (TRK) came out on 2026-11-13, after this list was read. The booster da
 
 | Product | USD | Method | Tokens |
 |---|---:|---|---:|
-| Star Trek Play Booster | 6.99 | `msrp` | 3,495 |
-| Star Trek Collector Booster | 37.99 | `msrp` | 18,995 |
+| Star Trek Play Booster | 6.99 | `msrp` | 1,049 |
+| Star Trek Collector Booster | 37.99 | `msrp` | 5,699 |
+
+The tokens are today's, at 150 a dollar; in v1.0.0, at 500, they were 3,495 and 18,995 (v1.0.1 cut every price in the shop to three tenths).
 
 No market price was read for them. Each row's `basis` names the pack's TCGplayer product (706136 and 706141, as MTGJSON 5.3.0+20261130 gives them), which is where `scripts/pack_art.py --only TRK` copied the two pictures from; the set's symbol is Scryfall's. Its prerelease pack is not a product of the shop.
 
 ## The first sets at a quarter (v0.6.2)
 
-**Retired in v1.0.0**, with the curve: the owner's pricing scope of 2026-11-30 removes every earlier multiplier, and these products cost their value at 500 tokens a dollar like any other (Alpha's booster 12,091,685 tokens, Unlimited's 1,691,500). What follows is how it stood from v0.6.2 to v0.9.14.
+**Retired in v1.0.0**, with the curve: the owner's pricing scope of 2026-11-30 removes every earlier multiplier, and these products cost their value at the shop's rate like any other (500 tokens a dollar in v1.0.0: Alpha's booster 12,091,685 tokens, Unlimited's 1,691,500; 150 since v1.0.1: 3,627,506 and 507,450). What follows is how it stood from v0.6.2 to v0.9.14.
 
 At the owner's request (2026-10-24, "reduce the prices of alpha through arabian nights in 1/4 in the shop", asked: a quarter of the price), Alpha, Beta, Unlimited and Arabian Nights cost a quarter of their curve price, rounded to two figures as every price is (`api/products.py` `MARKDOWNS`). Their market prices in this list are unchanged, and a price staff set by hand still wins.
 

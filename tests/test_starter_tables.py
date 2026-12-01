@@ -137,7 +137,7 @@ def test_the_workflow_is_off_until_sysop_stages_it(client):
 
 
 def test_the_offers_are_lengs_decks_of_the_format_at_lengs_price(on):
-    ada = funded(on, "ada-offers", 3_500)
+    ada = funded(on, "ada-offers", 1_500)
     commander = ada.get(OFFERS, format="commander").json()
     # The three Leng prices; the one he does not price is not sold. The two an account chose for
     # nothing at its start are its own already, and are bought again here.
@@ -145,14 +145,14 @@ def test_the_offers_are_lengs_decks_of_the_format_at_lengs_price(on):
         (offer["id"], offer["price"], offer["affordable"], offer["on_sale"])
         for offer in commander["offers"]
     ] == [
-        # Each deck's cards at 500 tokens a dollar, as the shop sells it (v1.0.0).
-        ("starter_red_test", 3_035, True, False),
-        ("starter_blue_test", 1_500, True, False),
-        ("starter_karlach_test", 9_105, False, False),
+        # Each deck's cards at 150 tokens a dollar, as the shop sells it (v1.0.1).
+        ("starter_red_test", 911, True, False),
+        ("starter_blue_test", 450, True, False),
+        ("starter_karlach_test", 2_732, False, False),
     ]
     assert (commander["format"], commander["balance"], commander["short"]) == (
         "commander",
-        3_500,
+        1_500,
         0,
     )
     assert all(offer["commander_printing_id"] for offer in commander["offers"])
@@ -171,7 +171,7 @@ def test_the_offers_are_lengs_decks_of_the_format_at_lengs_price(on):
     # A player who can buy none is told what they lack for the cheapest.
     poor = funded(on, "bob-offers", 100)
     short = poor.get(OFFERS, format="commander").json()
-    assert (short["balance"], short["short"]) == (100, 1_400)
+    assert (short["balance"], short["short"]) == (100, 350)
     assert not any(offer["affordable"] for offer in short["offers"])
 
 
@@ -219,7 +219,7 @@ def test_a_commander_starter_is_bought_again_and_becomes_a_deck(on):
     first = purchase(ada, "commander", "starter_red_test", key)
     assert first.status_code == 201, first.text
     paid = first.json()
-    assert (paid["tokens"], paid["balance"], paid["repeated"]) == (3_035, before - 3_035, False)
+    assert (paid["tokens"], paid["balance"], paid["repeated"]) == (911, before - 911, False)
     assert (paid["title"], paid["opening_id"], paid["sale"]) == ("Red Test", None, False)
     # Revealed as a pack is: one card a copy, the commander last.
     assert len(paid["cards"]) == 100
@@ -234,7 +234,7 @@ def test_a_commander_starter_is_bought_again_and_becomes_a_deck(on):
         assert (row.format, row.offer, row.tokens, row.table_id) == (
             "commander",
             "starter_red_test",
-            3_035,
+            911,
             None,
         )
         # The deck as it came is a revision of its own.
@@ -248,7 +248,7 @@ def test_a_commander_starter_is_bought_again_and_becomes_a_deck(on):
         True,
     )
     assert retry["cards"] == []
-    assert balance(ada) == before - 3_035
+    assert balance(ada) == before - 911
     # The key is one purchase's.
     other = purchase(ada, "commander", "starter_blue_test", key)
     assert (other.status_code, other.json()["code"]) == (409, "key_reused")

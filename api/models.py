@@ -1468,8 +1468,9 @@ class ShopProduct(Base):
     # The static price in tokens (v1.0.0), the one a purchase pays: null while the product is not
     # priced, and then not sold. With it, the US dollar value it was worked out from (null for a
     # price given in tokens alone), how it came about (rate: that value at the site's rate;
-    # manual: an administrator's own number; legacy: the 500 tokens an unpriced product cost
-    # before v1.0.0, kept until it is reviewed), when, and by whom (null: the system).
+    # manual: an administrator's own number; legacy: what an unpriced product cost before v1.0.0,
+    # 500 tokens then and 150 since v1.0.1, kept until it is reviewed), when, and by whom (null:
+    # the system).
     price: Mapped[int | None] = mapped_column(BigInteger)
     price_usd: Mapped[float | None] = mapped_column(Float)
     price_basis: Mapped[str | None] = mapped_column(String(16))

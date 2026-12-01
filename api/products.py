@@ -10,11 +10,15 @@
 - **Prices are static** since v1.0.0 (the owner's scope of 2026-11-30, docs/shop.md): each
   product keeps its own price in tokens (`shop_products.price`), the one every purchase pays,
   apart from its market price. It is worked out once, from a US dollar value at the site's rate,
-  **500 tokens a dollar** (`TOKENS_PER_USD`, a setting SysOp and administrators change:
+  **150 tokens a dollar** (`TOKENS_PER_USD`, a setting SysOp and administrators change:
   `shop.tokens_per_usd`), rounded to the nearest token, and afterwards changes only when an
   administrator sets it or works it out again. A market price read again changes no price. Until
   v1.0.0 prices followed the market price on a curve, with a quarter of it for the first four
   sets; nothing of that is left.
+- **Three tenths since v1.0.1** (the owner's request of 2026-12-01): v1.0.0's rate was 500 tokens
+  a dollar, and v1.0.1 cut every price in the shop to three tenths of what it was, a pack of
+  1,000 tokens to 300: the rate to 150, each stored price, the starter decks' and the basic land
+  packs' (migration 0059_prices_three_tenths).
 - A product with **no price** is not sold: a set the booster data job adds after the list waits
   for an administrator to give it a value or a price. One named by the price list is priced from
   its market price as it is added.
@@ -23,8 +27,8 @@
 - **Starter decks** (v0.4.2) are priced from the market value of the cards they grant, basic lands
   aside, at the same rate since v1.0.0; content/starter-deck-prices.json keeps each deck's price
   in tokens beside that value, so it too is static.
-- **Basic land packs** (v0.6.4, api/lands.py) cost their own price: 200 tokens for the Basic Land
-  Pack, 50 for a pack of one color, unless staff set another.
+- **Basic land packs** (v0.6.4, api/lands.py) cost their own price: 60 tokens for the Basic Land
+  Pack, 15 for a pack of one color (200 and 50 before v1.0.1), unless staff set another.
 - **Pack artwork** (v0.4.3): content/pack-art.json, made by scripts/pack_art.py, names the
   picture of each product's sealed pack (two WebP sizes under web/public/packs/) and each set's
   symbol (web/public/sets/). A product it does not picture, and every set the booster data job
@@ -59,10 +63,11 @@ ART_FILE = re.compile(r"^/packs/[a-z0-9][a-z0-9_-]*\.webp$")
 SYMBOL_FILE = re.compile(r"^/sets/[a-z0-9][a-z0-9_-]*\.svg$")
 ArtOrigin = Literal["tcgplayer", "wizards"]
 ART_ORIGINS: frozenset[str] = frozenset({"tcgplayer", "wizards"})
-# Tokens for a US dollar of market value (v1.0.0, the owner's scope of 2026-11-30): the rate a
-# static price is worked out at. The one place it is written; the site's setting, where SysOp or
-# an administrator has changed it, stands in its place (tokens_per_usd).
-TOKENS_PER_USD = 500
+# Tokens for a US dollar of market value: the rate a static price is worked out at (v1.0.0, the
+# owner's scope of 2026-11-30, at 500; three tenths of it since v1.0.1, his request of
+# 2026-12-01). The one place it is written; the site's setting, where SysOp or an administrator
+# has changed it, stands in its place (tokens_per_usd).
+TOKENS_PER_USD = 150
 RATE_SETTING = "shop.tokens_per_usd"
 MIN_RATE = 1
 MAX_RATE = 100_000
@@ -85,8 +90,8 @@ BoosterKind = Literal[
 ]
 EraId = Literal["lands", "play", "collector", "frame15", "mythic", "modern", "oldborder", "first"]
 # How a product's price came about: its US dollar value at the site's rate; an administrator's
-# own number; a land pack's own price; the 500 tokens an unpriced product cost before v1.0.0,
-# kept until it is reviewed; or none yet, and so not sold.
+# own number; a land pack's own price; what an unpriced product cost before v1.0.0 (500 tokens
+# then, 150 since v1.0.1's cut), kept until it is reviewed; or none yet, and so not sold.
 PriceBasis = Literal["rate", "manual", "fixed", "legacy", "unpriced"]
 StoredBasis = Literal["rate", "manual", "legacy"]
 PLAIN_KINDS = frozenset({"draft", "set", "play", "six", "starter", "tournament"})
@@ -137,8 +142,8 @@ def kind_of(booster: str) -> BoosterKind:
 
 def rate_price(usd: float, rate: int = TOKENS_PER_USD) -> int:
     """Tokens for a US dollar value at a rate: ``ROUND(usd x rate)``, a half rounded up, and
-    never less than one token. Worked out in decimals, so $6.99 at 500 is 3,495 and not what
-    binary floating point makes of it."""
+    never less than one token. Worked out in decimals, so $6.99 at 150 is 1,049 (1,048.5, the
+    half upwards) and not what binary floating point makes of it."""
     tokens = (Decimal(str(usd)) * rate).quantize(Decimal(1), rounding=ROUND_HALF_UP)
     return max(LOWEST, int(tokens))
 
@@ -148,7 +153,7 @@ def valid_rate(value: object) -> bool:
 
 
 def tokens_per_usd(db: Session) -> int:
-    """The site's rate now: the setting where one is kept, 500 otherwise."""
+    """The site's rate now: the setting where one is kept, 150 otherwise."""
     setting = db.get(SiteSetting, RATE_SETTING)
     value = setting.value if setting is not None else None
     return value if valid_rate(value) else TOKENS_PER_USD  # type: ignore[return-value]
@@ -156,7 +161,7 @@ def tokens_per_usd(db: Session) -> int:
 
 def deck_tokens(item: dict[str, object]) -> int | None:
     """A starter deck's price from its line of the price file: the tokens the file keeps for it,
-    or, for a line written before v1.0.0, its cards' value at 500 tokens a dollar."""
+    or, for a line written before v1.0.0, its cards' value at the rate (150 tokens a dollar)."""
     tokens = item.get("tokens")
     if isinstance(tokens, int) and not isinstance(tokens, bool) and tokens > 0:
         return tokens
@@ -407,7 +412,7 @@ _applied: WeakKeyDictionary[Engine, str] = WeakKeyDictionary()
 def ensure_products(bind: Engine, content_dir: str) -> None:
     """Brings the products up to the price list: new rows added, market prices and names
     refreshed. A market price read again changes no price in tokens (v1.0.0): only a product that
-    has no price yet, or still the 500 tokens an unpriced product cost before v1.0.0, is given
+    has no price yet, or still what an unpriced product cost before v1.0.0 (`legacy`), is given
     one, its market price at the site's rate, as the list first names it. Its own transaction,
     so a request's is never committed early; another process adding the
     same rows at once leaves them to it."""

@@ -12,9 +12,10 @@ the same card.
 
 Since v1.0.0 a deck's price in tokens is static, as a pack's is (the owner's scope of
 2026-11-30): the file keeps it (`tokens`) beside the value it was worked out from (`tokens_usd`),
-at 500 tokens a US dollar, and the API charges exactly that (api/products.py). Reading the values
-again changes `usd` and leaves every price as it is; only a deck the file had no price for is
-given one. `--reprice` works every price out again from the new values, which is a change to the
+at 150 tokens a US dollar (500 in v1.0.0; v1.0.1 cut every price in the shop to three tenths, the
+owner's request of 2026-12-01), and the API charges exactly that (api/products.py). Reading the
+values again changes `usd` and leaves every price as it is; only a deck the file had no price for
+is given one. `--reprice` works every price out again from the new values, which is a change to the
 shop's prices and the owner's to ask for.
 
 The prices are a snapshot of a moving market, read once and committed, like
@@ -33,7 +34,7 @@ from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
 from typing import Any
 
-TOKENS_PER_USD = 500
+TOKENS_PER_USD = 150
 ROOT = Path(__file__).resolve().parent.parent
 DECKS = ROOT / "content" / "starter-decks.json"
 OUT = ROOT / "content" / "starter-deck-prices.json"
@@ -71,7 +72,7 @@ def lowest_of(name: str) -> float | None:
 
 
 def tokens_for(usd: float) -> int:
-    """`ROUND(usd x 500)`, a half rounded up, never less than a token (api.products.rate_price)."""
+    """`ROUND(usd x 150)`, a half rounded up, never less than a token (api.products.rate_price)."""
     tokens = (Decimal(str(usd)) * TOKENS_PER_USD).quantize(Decimal(1), rounding=ROUND_HALF_UP)
     return max(1, int(tokens))
 
@@ -144,7 +145,8 @@ def main() -> int:
         "source": "Scryfall (TCGplayer market prices) for each card's chosen printing",
         "note": "The market value of the cards each starter deck grants, basic lands left out, "
         "and each deck's price in tokens: static since v1.0.0, worked out once from tokens_usd "
-        "at 500 tokens a US dollar, and not changed when the values are read again. Not trading "
+        "at 150 tokens a US dollar (500 in v1.0.0; v1.0.1 cut every price in the shop to three "
+        "tenths), and not changed when the values are read again. Not trading "
         "advice. lowest_printing names the cards whose chosen printing has no price, priced at "
         "their cheapest printing instead.",
         "decks": rows,

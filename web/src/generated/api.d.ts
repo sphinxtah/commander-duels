@@ -4735,7 +4735,7 @@ export interface components {
             name: string;
             /**
              * Needs Review
-             * @description No US dollar value stands behind the price: not priced at all, or still at the 500 tokens an unpriced product cost before v1.0.0.
+             * @description No US dollar value stands behind the price: not priced at all, or still at what an unpriced product cost before v1.0.0 (`legacy`).
              */
             needs_review: boolean;
             /**
@@ -5247,7 +5247,7 @@ export interface components {
             protocol_version: 1;
             /**
              * Version
-             * @default 1.0.0
+             * @default 1.0.1
              */
             version: string;
         };
@@ -7608,7 +7608,7 @@ export interface components {
             status: "ok";
             /**
              * Version
-             * @default 1.0.0
+             * @default 1.0.1
              */
             version: string;
         };
@@ -9264,7 +9264,7 @@ export interface components {
         PricingSettings: {
             /**
              * Default
-             * @description The rate where none was ever set: 500.
+             * @description The rate where none was ever set: 150.
              */
             default: number;
             /**
