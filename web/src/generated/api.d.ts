@@ -4859,7 +4859,7 @@ export interface components {
              * Origin
              * @enum {string}
              */
-            origin: "price_list" | "mtgjson" | "lands";
+            origin: "price_list" | "mtgjson" | "lands" | "sealed";
             /**
              * Pack Size
              * @description Cards in the usual pack.

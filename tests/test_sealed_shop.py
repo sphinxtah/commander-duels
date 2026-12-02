@@ -290,6 +290,46 @@ def test_a_box_and_a_case_are_opened_out_as_they_are_bought(client):
     assert ada.send("POST", f"/api/v1/shop/packs/{held['next_pack']}/open").status_code == 200
 
 
+def test_administration_lists_the_whole_catalogue(client):
+    """v1.0.3: Administration's Card shop tab answered 500 as soon as one product of the sealed
+    catalogue was in the shop: its contract named three origins, not `sealed`."""
+    root = Account(client, "root-admin-list", kind="sysop")
+    listed = root.get("/api/v1/admin/shop")
+    assert listed.status_code == 200, listed.text
+    by_name = {product["name"]: product for product in listed.json()["products"]}
+    deck = by_name["Zendikar Welcome Deck"]
+    assert (deck["origin"], deck["shelf"]) == ("sealed", "deck")
+    assert by_name["Zendikar Rising Draft Booster Box"]["origin"] == "sealed"
+    # The pack Leng sold before keeps its own origin, on its shelf.
+    pack = by_name["Zendikar Rising Draft Booster"]
+    assert (pack["origin"], pack["shelf"]) == ("price_list", "pack")
+
+
+def test_a_box_whose_packs_cannot_open_is_not_sold(client):
+    """v1.0.3: a box is ready as soon as it is known, so a pack inside it whose data is missing
+    would never open. Buying the box is refused, and nothing is paid."""
+    ada = funded(client, "ada-unready", 20_000)
+    with Session(client.app.state.database) as db:  # type: ignore[attr-defined]
+        box_id, pack = row(db, BOX).id, row(db, PACK)
+        status = pack.data_status
+        pack.data_status = "missing"
+        db.commit()
+    try:
+        before = ada.get("/api/v1/shop").json()["balance"]
+        refused = buy(ada, box_id)
+        assert refused.status_code == 409, refused.text
+        assert refused.json()["code"] == "contents_not_ready"
+        assert "Zendikar Rising Draft Booster" in refused.json()["message"]
+        shop = ada.get("/api/v1/shop").json()
+        assert shop["balance"] == before
+        assert shop["inventory"] == []
+    finally:
+        with Session(client.app.state.database) as db:  # type: ignore[attr-defined]
+            row(db, PACK).data_status = status
+            db.commit()
+    assert buy(ada, box_id).status_code == 201
+
+
 def test_a_bundle_gives_its_packs_and_its_own_cards(client):
     """A bundle holds packs and a deck of its own: the packs land in the inventory and the
     bundle's own cards are the pack it keeps."""

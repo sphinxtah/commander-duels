@@ -195,7 +195,11 @@ test.describe("Leng's card shop", () => {
       .getByLabel("Search by name, set or code")
       .fill("zendikar rising draft");
     const prices = page.getByRole("table", { name: "Products and prices" });
-    const row = prices.getByRole("row").filter({ hasText: PRODUCT });
+    // The pack's own row, by its whole first cell: since v1.0.3 the sealed catalogue is in the
+    // shop, and the search finds the Draft Booster Box and its case too.
+    const row = prices.getByRole("row").filter({
+      has: page.getByRole("cell", { name: `${PRODUCT} (ZNR)`, exact: true }),
+    });
     // The static price beside the market value it was worked out from (v1.0.0).
     await expect(row).toContainText("746 tokens");
     await expect(row).toContainText("$4.97");

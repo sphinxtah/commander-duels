@@ -12,7 +12,10 @@ Zendikar Rising draft booster draws from the same cards, read as the booster dat
 MTGJSON's. A database that holds a collation already is left alone.
 
 The basic land packs (v0.6.4, api/lands.py) are built from the same catalog and taken off sale:
-the shop's journey needs the test booster alone on the shelf, so the weekly sale holds it.
+the shop's journey needs the test booster alone on the shelf, so the weekly sale holds it. So is
+the sealed catalogue (content/sealed-products.json, really read since v1.0.3): its Zendikar Rising
+boxes, cases and prerelease packs are ready as soon as the test booster is, and would share the
+week's sale with it.
 """
 
 import json
@@ -76,7 +79,12 @@ def main(argv: list[str]) -> None:
             .where(ShopProduct.origin == ORIGIN)
             .values(on_sale=False, sale_reason="Off the browser journeys' shelf")
         )
-    print("Basic land packs built and taken off sale.")
+        session.execute(
+            update(ShopProduct)
+            .where(ShopProduct.origin == "sealed")
+            .values(on_sale=False, sale_reason="Off the browser journeys' shelf")
+        )
+    print("Basic land packs built, and they and the sealed catalogue taken off sale.")
 
 
 if __name__ == "__main__":

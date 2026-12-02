@@ -146,6 +146,7 @@ from api.products import (
     price_of,
     priced,
     rate_price,
+    ready,
     reference_usd,
     selling,
     set_price,
@@ -515,7 +516,7 @@ class AdminProduct(ProductInfo):
     on_sale: bool = Field(description="Staff's setting; selling needs the booster data too.")
     sale_reason: str | None
     selling: bool
-    origin: Literal["price_list", "mtgjson", "lands"]
+    origin: Literal["price_list", "mtgjson", "lands", "sealed"]
     data_status: Literal["waiting", "ready", "unresolved", "missing"]
     unresolved_count: int
     unresolved: list[UnresolvedCard]
@@ -1220,6 +1221,18 @@ def buy(body: PurchaseRequest, request: Request, principal: Active, db: Db) -> P
     inside = granted_by(db, product, random.SystemRandom())
     if not gives_cards(product) and not inside:
         raise ApiError(409, "nothing_inside", f"{product.name} holds nothing Leng can hand over.")
+    # Everything a box hands over must open (v1.0.3). A box, a case or a bundle that only holds
+    # other products is ready as soon as it is known (catalog/boosters.py), so a pack inside it
+    # whose data is missing or unresolved would wait in the inventory for good: refused, and
+    # nothing is paid.
+    unready = sorted({child.name for child in inside if not ready(child)})
+    if unready:
+        raise ApiError(
+            409,
+            "contents_not_ready",
+            f"Leng cannot sell {product.name} yet: {', '.join(unready[:3])}"
+            f"{' and more' if len(unready) > 3 else ''} cannot be opened yet.",
+        )
     price, _ = price_of(product)
     discounted = sale.price(product.id, price)
     if discounted is not None:

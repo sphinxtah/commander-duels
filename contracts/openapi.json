@@ -416,7 +416,8 @@
             "enum": [
               "price_list",
               "mtgjson",
-              "lands"
+              "lands",
+              "sealed"
             ],
             "title": "Origin",
             "type": "string"
