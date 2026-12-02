@@ -613,6 +613,7 @@ def apply_sealed_list(session: Session, catalogue: SealedList, rate: int, now: d
         for product in products
         if product.booster is not None
     }
+    listed: set[UUID] = set()
     for row in catalogue.rows:
         found = by_uuid.get(row.uuid) if row.uuid else None
         if found is None and row.booster is not None:
@@ -650,6 +651,7 @@ def apply_sealed_list(session: Session, catalogue: SealedList, rate: int, now: d
                 if getattr(found, word) != said:
                     setattr(found, word, said)
                     found.updated_at = now
+        listed.add(found.id)
         what: dict[str, object] = {
             "product_uuid": row.uuid or found.product_uuid,
             "shelf": row.shelf,
@@ -679,6 +681,16 @@ def apply_sealed_list(session: Session, catalogue: SealedList, rate: int, now: d
                 actor=None,
                 now=now,
             )
+    # A product of the catalogue's that it no longer names leaves the shelf (v1.0.4): the
+    # Minimal Packaging and Sleeved twins, left out by the owner's decision. It stays in the table
+    # for the packs already bought of it. One that staff have put on or off sale themselves
+    # (changed_by) is theirs, and left as they set it.
+    for product in products:
+        unlisted = product.origin == "sealed" and product.id not in listed
+        if unlisted and product.on_sale and product.changed_by is None:
+            product.on_sale = False
+            product.sale_reason = "No longer in the sealed catalogue"
+            product.updated_at = now
 
 
 def ensure_products(bind: Engine, content_dir: str) -> None:

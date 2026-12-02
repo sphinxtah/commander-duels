@@ -2,6 +2,7 @@
 
     python scripts/sealed_products.py                 # fetch everything, write the catalogue
     python scripts/sealed_products.py --from <dir>    # reuse files already downloaded there
+    python scripts/sealed_products.py --reshelve      # apply the shelves to the committed file
 
 Until v1.0.2 Leng sold one kind of product: a booster pack, from the 398 rows of
 content/pack-prices.json. This script writes content/sealed-products.json, which holds every
@@ -40,6 +41,18 @@ Secret Lair drop, the seeded pack of a prerelease kit. They are written here too
 buying what holds them hands them over, but `on_sale` is false: they were never sold on their
 own, and Leng does not shelve them until an administrator says otherwise.
 
+**Shelves** (v1.0.4, the owner's request of 2026-12-01: "All decks in the decks tab, even the
+classic ones. The goal is organization."). Every deck is on Decks: MTGJSON's decks, the classic
+randomized Starter and Tournament Decks, the Guild Kits and the Premium Deck Series, and a set,
+display or case that holds nothing but decks ("Commander Decks Set of 5", "Duel Decks Display").
+A box set that also holds deck lists among other things stays a box set. **Packaging twins** are
+left out ("You can leave out the minimal packaging or sleeved versions as long as they have the
+same content"): a Minimal Packaging, Sleeved or Hanger product whose plain counterpart in the
+same set holds the same, holds just that counterpart, or lists nothing of its own. What held a
+twin holds its plain counterpart instead (a case of 120 hanger packs: 120 Collector Boosters).
+`--reshelve` applies both to the committed file without downloading anything; the full run
+applies them too.
+
 The prices are a snapshot of a moving market, read once and committed, as
 content/pack-prices.json is. Running this again refreshes them, which changes what the shop
 charges for a product it has not priced yet, and is the owner's to ask for. Standard library
@@ -49,6 +62,7 @@ only.
 import argparse
 import json
 import lzma
+import re
 import sys
 import tarfile
 import urllib.request
@@ -167,6 +181,106 @@ def set_files(folder: Path):
                 yield data
 
 
+# Since v1.0.4 every deck is on Decks (`shelve`). Decks MTGJSON files under other categories: the
+# classic randomized Starter and Tournament Decks, and the Guild Kits (a preconstructed deck).
+CLASSIC_DECKS = frozenset(
+    {
+        ("limited_aid_tool", "starter_deck"),
+        ("limited_aid_tool", "tournament_deck"),
+        ("kit", "guild_kit"),
+    }
+)
+# The categories of a set, a display or a case: a deck product when what it holds is decks.
+DECK_HOLDERS = frozenset({"subset", "deck_box", "limited_aid_case", "case"})
+# A product in other packaging than its plain counterpart: Minimal Packaging, Sleeved, and the
+# Collector and Set Boosters sold one to a hanger.
+PACKAGING = re.compile(r"\s*\b(?:minimal packaging|sleeved|hanger)\b\s*", re.IGNORECASE)
+
+
+def single_deck(row: dict[str, Any]) -> bool:
+    """One deck: MTGJSON's decks, the classic ones and the Guild Kits, and the Premium Deck
+    Series, a box set that is nothing but a deck list (a premium box set of cards and sealed
+    goods, Throne of Eldraine's Deluxe Collection, is not a deck)."""
+    category, subtype = row.get("category"), row.get("subtype")
+    if category in ("deck", "multiple_decks") or (category, subtype) in CLASSIC_DECKS:
+        return True
+    inside = row.get("contents") or {}
+    return (category, subtype) == ("box_set", "premium") and set(inside) == {"decks"}
+
+
+def holds_decks(row: dict[str, Any], by_uuid: dict[str, dict[str, Any]], depth: int = 0) -> bool:
+    """A deck product: one deck, or a set, display or case that holds decks and nothing else,
+    in every configuration it may come in."""
+    if single_deck(row):
+        return True
+    if row.get("category") not in DECK_HOLDERS or depth > 6:
+        return False
+    inside = row.get("contents") or {}
+    if inside.get("packs") or inside.get("cards") or inside.get("decks"):
+        return False
+    refs = list(inside.get("sealed") or [])
+    for options in inside.get("variable") or []:
+        for option in options:
+            if option.get("packs") or option.get("cards") or option.get("decks"):
+                return False
+            refs.extend(option.get("sealed") or [])
+    held = [by_uuid.get(str(ref.get("uuid"))) for ref in refs]
+    return bool(held) and all(
+        child is not None and holds_decks(child, by_uuid, depth + 1) for child in held
+    )
+
+
+def plain_of(row: dict[str, Any], by_set: dict[str, list[dict[str, Any]]]) -> dict[str, Any] | None:
+    """The plain product a Minimal Packaging, Sleeved or Hanger one repackages, when it holds
+    the same: the same contents, just that product, or nothing listed of its own. None
+    otherwise."""
+    name = str(row.get("name") or "")
+    if not PACKAGING.search(name):
+        return None
+    plain = " ".join(PACKAGING.sub(" ", name).split())
+    inside = row.get("contents") or {}
+    for other in by_set.get(str(row.get("set")), []):
+        other_name = str(other.get("name") or "")
+        if other is row or PACKAGING.search(other_name):
+            continue
+        same_recipe = row.get("booster") is not None and other.get("booster") == row.get("booster")
+        if " ".join(other_name.split()) != plain and not same_recipe:
+            continue
+        just_it = inside == {"sealed": [{"uuid": other.get("uuid"), "count": 1}]}
+        if not inside or just_it or inside == (other.get("contents") or {}):
+            return other
+    return None
+
+
+def shelve(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """The shelves of v1.0.4 (the owner's decisions of 2026-12-01): packaging twins left out, a
+    reference to one moved to the product it repackages, and every deck product on Decks. The
+    rows keep their order; it changes nothing on rows already shelved this way."""
+    by_set: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    for row in rows:
+        by_set[str(row.get("set"))].append(row)
+    twins = {id(row): plain for row in rows if (plain := plain_of(row, by_set)) is not None}
+    moved = {
+        str(row["uuid"]): twins[id(row)].get("uuid")
+        for row in rows
+        if id(row) in twins and row.get("uuid")
+    }
+    kept = [row for row in rows if id(row) not in twins]
+    for row in kept:
+        inside = row.get("contents") or {}
+        options = [option for choice in inside.get("variable") or [] for option in choice]
+        lists = [inside.get("sealed") or []] + [option.get("sealed") or [] for option in options]
+        for refs in lists:
+            for ref in refs:
+                if moved.get(str(ref.get("uuid"))):
+                    ref["uuid"] = moved[str(ref["uuid"])]
+    by_uuid = {str(row["uuid"]): row for row in kept if row.get("uuid")}
+    for row in kept:
+        if row.get("kind") != "deck" and holds_decks(row, by_uuid):
+            row["kind"] = "deck"
+    return kept
+
+
 def kind_of(category: str | None, subtype: str | None) -> str | None:
     if category == "booster_pack" and subtype in PROMO_SUBTYPES:
         return "special"
@@ -232,7 +346,27 @@ def normalized(contents: dict[str, Any]) -> dict[str, Any]:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--from", dest="folder", default=None, help="Folder of downloaded files.")
+    parser.add_argument(
+        "--reshelve",
+        action="store_true",
+        help="Apply the shelves to the committed catalogue, downloading nothing (v1.0.4).",
+    )
     args = parser.parse_args()
+    if args.reshelve:
+        content = json.loads(OUT.read_text(encoding="utf-8"))
+        before = content["products"]
+        kinds_before: dict[str, int] = defaultdict(int)
+        for row in before:
+            kinds_before[row["kind"]] += 1
+        content["products"] = shelve(before)
+        kinds_after: dict[str, int] = defaultdict(int)
+        for row in content["products"]:
+            kinds_after[row["kind"]] += 1
+        OUT.write_text(json.dumps(content, indent=1) + "\n", encoding="utf-8", newline="\n")
+        print(f"{len(before) - len(content['products'])} packaging twins left out")
+        print("by kind:", dict(sorted(kinds_before.items())))
+        print("     now:", dict(sorted(kinds_after.items())))
+        return 0
     folder = Path(args.folder) if args.folder else ROOT / ".local" / "mtgjson"
     folder.mkdir(parents=True, exist_ok=True)
 
@@ -457,7 +591,7 @@ def main() -> int:
         if row.get("on_sale", True) and not given(row):
             row["on_sale"] = False
 
-    rows = sorted(products.values(), key=lambda p: (p["released"], p["set"], p["name"]))
+    rows = shelve(sorted(products.values(), key=lambda p: (p["released"], p["set"], p["name"])))
     methods: dict[str, int] = defaultdict(int)
     kinds: dict[str, int] = defaultdict(int)
     shelved = 0

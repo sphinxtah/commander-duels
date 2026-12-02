@@ -75,7 +75,7 @@
    "name": "Alpha Starter Deck",
    "category": "limited_aid_tool",
    "subtype": "starter_deck",
-   "kind": "bundle",
+   "kind": "deck",
    "released": "1993-08-05",
    "card_count": 60,
    "contents": {
@@ -97,7 +97,7 @@
    "name": "Alpha Starter Deck Display",
    "category": "limited_aid_case",
    "subtype": "starter_deck",
-   "kind": "box",
+   "kind": "deck",
    "released": "1993-08-05",
    "card_count": null,
    "contents": {
@@ -182,7 +182,7 @@
    "name": "Beta Starter Deck",
    "category": "limited_aid_tool",
    "subtype": "starter_deck",
-   "kind": "bundle",
+   "kind": "deck",
    "released": "1993-10-04",
    "card_count": 60,
    "contents": {
@@ -204,7 +204,7 @@
    "name": "Beta Starter Deck Display",
    "category": "limited_aid_case",
    "subtype": "starter_deck",
-   "kind": "box",
+   "kind": "deck",
    "released": "1993-10-04",
    "card_count": null,
    "contents": {
@@ -289,7 +289,7 @@
    "name": "Unlimited Starter Deck",
    "category": "limited_aid_tool",
    "subtype": "starter_deck",
-   "kind": "bundle",
+   "kind": "deck",
    "released": "1993-12-01",
    "card_count": 60,
    "contents": {
@@ -311,7 +311,7 @@
    "name": "Unlimited Starter Deck Display",
    "category": "limited_aid_case",
    "subtype": "starter_deck",
-   "kind": "box",
+   "kind": "deck",
    "released": "1993-12-01",
    "card_count": null,
    "contents": {
@@ -587,7 +587,7 @@
    "name": "Revised Edition Starter Deck",
    "category": "limited_aid_tool",
    "subtype": "starter_deck",
-   "kind": "bundle",
+   "kind": "deck",
    "released": "1994-04-11",
    "card_count": 60,
    "contents": {
@@ -609,7 +609,7 @@
    "name": "Revised Edition Starter Deck Display",
    "category": "limited_aid_case",
    "subtype": "starter_deck",
-   "kind": "box",
+   "kind": "deck",
    "released": "1994-04-11",
    "card_count": null,
    "contents": {
@@ -689,7 +689,7 @@
    "name": "Foreign White Border Starter Deck",
    "category": "limited_aid_tool",
    "subtype": "starter_deck",
-   "kind": "bundle",
+   "kind": "deck",
    "released": "1994-04-11",
    "card_count": null,
    "contents": {},
@@ -704,7 +704,7 @@
    "name": "Foreign White Border Starter Deck Display",
    "category": "limited_aid_case",
    "subtype": "starter_deck",
-   "kind": "box",
+   "kind": "deck",
    "released": "1994-04-11",
    "card_count": null,
    "contents": {
@@ -1046,7 +1046,7 @@
    "name": "Fourth Edition Starter Deck",
    "category": "limited_aid_tool",
    "subtype": "starter_deck",
-   "kind": "bundle",
+   "kind": "deck",
    "released": "1995-04-01",
    "card_count": 60,
    "contents": {
@@ -1068,7 +1068,7 @@
    "name": "Fourth Edition Starter Deck Display",
    "category": "limited_aid_case",
    "subtype": "starter_deck",
-   "kind": "box",
+   "kind": "deck",
    "released": "1995-04-01",
    "card_count": null,
    "contents": {
@@ -1153,7 +1153,7 @@
    "name": "Ice Age Starter Deck",
    "category": "limited_aid_tool",
    "subtype": "starter_deck",
-   "kind": "bundle",
+   "kind": "deck",
    "released": "1995-06-03",
    "card_count": 60,
    "contents": {
@@ -1175,7 +1175,7 @@
    "name": "Ice Age Starter Deck Display",
    "category": "limited_aid_case",
    "subtype": "starter_deck",
-   "kind": "box",
+   "kind": "deck",
    "released": "1995-06-03",
    "card_count": null,
    "contents": {
@@ -1492,7 +1492,7 @@
    "name": "Pro Tour Collector Set",
    "category": "deck_box",
    "subtype": "championship",
-   "kind": "box",
+   "kind": "deck",
    "released": "1996-05-01",
    "card_count": null,
    "contents": {
@@ -1723,7 +1723,7 @@
    "name": "Mirage Starter Deck",
    "category": "limited_aid_tool",
    "subtype": "starter_deck",
-   "kind": "bundle",
+   "kind": "deck",
    "released": "1996-10-08",
    "card_count": 60,
    "contents": {
@@ -1745,7 +1745,7 @@
    "name": "Mirage Starter Deck Display",
    "category": "limited_aid_case",
    "subtype": "starter_deck",
-   "kind": "box",
+   "kind": "deck",
    "released": "1996-10-08",
    "card_count": null,
    "contents": {
@@ -2003,7 +2003,7 @@
    "name": "Fifth Edition Starter Deck",
    "category": "limited_aid_tool",
    "subtype": "starter_deck",
-   "kind": "bundle",
+   "kind": "deck",
    "released": "1997-03-24",
    "card_count": 60,
    "contents": {
@@ -2056,7 +2056,7 @@
    "name": "Fifth Edition Two Player Starter Set Display",
    "category": "deck_box",
    "subtype": "two_player_starter",
-   "kind": "box",
+   "kind": "deck",
    "released": "1997-03-24",
    "card_count": null,
    "contents": {
@@ -2222,7 +2222,7 @@
    "name": "Portal Two Player Starter Set Display",
    "category": "deck_box",
    "subtype": "two_player_starter",
-   "kind": "box",
+   "kind": "deck",
    "released": "1997-05-01",
    "card_count": null,
    "contents": {
@@ -2328,7 +2328,7 @@
    "name": "1997 World Championship Deck Box",
    "category": "deck_box",
    "subtype": "championship",
-   "kind": "box",
+   "kind": "deck",
    "released": "1997-09-01",
    "card_count": null,
    "contents": {
@@ -2445,7 +2445,7 @@
    "name": "1997 World Championship Decks Set of 4",
    "category": "subset",
    "subtype": "championship",
-   "kind": "box",
+   "kind": "deck",
    "released": "1997-09-01",
    "card_count": null,
    "contents": {
@@ -2542,7 +2542,7 @@
    "name": "Tempest Starter Deck",
    "category": "limited_aid_tool",
    "subtype": "starter_deck",
-   "kind": "bundle",
+   "kind": "deck",
    "released": "1997-10-14",
    "card_count": 60,
    "contents": {
@@ -2564,7 +2564,7 @@
    "name": "Tempest Starter Deck Display",
    "category": "limited_aid_case",
    "subtype": "starter_deck",
-   "kind": "box",
+   "kind": "deck",
    "released": "1997-10-14",
    "card_count": null,
    "contents": {
@@ -2606,7 +2606,7 @@
    "name": "Tempest Theme Deck Display",
    "category": "deck_box",
    "subtype": "theme",
-   "kind": "box",
+   "kind": "deck",
    "released": "1997-10-14",
    "card_count": null,
    "contents": {
@@ -2702,7 +2702,7 @@
    "name": "Tempest Theme Decks Set of 4",
    "category": "subset",
    "subtype": "theme",
-   "kind": "box",
+   "kind": "deck",
    "released": "1997-10-14",
    "card_count": null,
    "contents": {
@@ -2820,7 +2820,7 @@
    "name": "Stronghold Theme Deck Display",
    "category": "deck_box",
    "subtype": "theme",
-   "kind": "box",
+   "kind": "deck",
    "released": "1998-03-02",
    "card_count": null,
    "contents": {
@@ -2916,7 +2916,7 @@
    "name": "Stronghold Theme Decks Set of 4",
    "category": "subset",
    "subtype": "theme",
-   "kind": "box",
+   "kind": "deck",
    "released": "1998-03-02",
    "card_count": null,
    "contents": {
@@ -3013,7 +3013,7 @@
    "name": "Exodus Theme Deck Display",
    "category": "deck_box",
    "subtype": "theme",
-   "kind": "box",
+   "kind": "deck",
    "released": "1998-06-15",
    "card_count": null,
    "contents": {
@@ -3130,7 +3130,7 @@
    "name": "Exodus Theme Decks Set of 4",
    "category": "subset",
    "subtype": "theme",
-   "kind": "box",
+   "kind": "deck",
    "released": "1998-06-15",
    "card_count": null,
    "contents": {
@@ -3277,7 +3277,7 @@
    "name": "Portal Second Age Theme Deck Display",
    "category": "deck_box",
    "subtype": "theme",
-   "kind": "box",
+   "kind": "deck",
    "released": "1998-06-24",
    "card_count": null,
    "contents": {
@@ -3419,7 +3419,7 @@
    "name": "Portal Second Age Theme Decks Set of 5",
    "category": "subset",
    "subtype": "theme",
-   "kind": "box",
+   "kind": "deck",
    "released": "1998-06-24",
    "card_count": null,
    "contents": {
@@ -3487,7 +3487,7 @@
    "name": "Portal Second Age Two Player Starter Display",
    "category": "deck_box",
    "subtype": "two_player_starter",
-   "kind": "box",
+   "kind": "deck",
    "released": "1998-06-24",
    "card_count": null,
    "contents": {
@@ -3656,7 +3656,7 @@
    "name": "1998 World Championship Deck Box",
    "category": "deck_box",
    "subtype": "championship",
-   "kind": "box",
+   "kind": "deck",
    "released": "1998-09-01",
    "card_count": null,
    "contents": {
@@ -3752,7 +3752,7 @@
    "name": "1998 World Championship Decks Set of 4",
    "category": "deck_box",
    "subtype": "championship",
-   "kind": "box",
+   "kind": "deck",
    "released": "1998-09-01",
    "card_count": null,
    "contents": {
@@ -3849,7 +3849,7 @@
    "name": "Urza's Saga Theme Deck Display",
    "category": "deck_box",
    "subtype": "theme",
-   "kind": "box",
+   "kind": "deck",
    "released": "1998-10-12",
    "card_count": null,
    "contents": {
@@ -3966,7 +3966,7 @@
    "name": "Urza's Saga Theme Decks Set of 4",
    "category": "subset",
    "subtype": "theme",
-   "kind": "box",
+   "kind": "deck",
    "released": "1998-10-12",
    "card_count": null,
    "contents": {
@@ -3999,7 +3999,7 @@
    "name": "Urza's Saga Tournament Pack",
    "category": "limited_aid_tool",
    "subtype": "tournament_deck",
-   "kind": "bundle",
+   "kind": "deck",
    "released": "1998-10-12",
    "card_count": 75,
    "contents": {
@@ -4021,7 +4021,7 @@
    "name": "Urza's Saga Tournament Pack Display",
    "category": "limited_aid_case",
    "subtype": "tournament_deck",
-   "kind": "box",
+   "kind": "deck",
    "released": "1998-10-12",
    "card_count": null,
    "contents": {
@@ -4152,7 +4152,7 @@
    "name": "Urza's Legacy Theme Deck Display",
    "category": "deck_box",
    "subtype": "theme",
-   "kind": "box",
+   "kind": "deck",
    "released": "1999-02-15",
    "card_count": null,
    "contents": {
@@ -4248,7 +4248,7 @@
    "name": "Urza's Legacy Theme Decks Set of 4",
    "category": "subset",
    "subtype": "theme",
-   "kind": "box",
+   "kind": "deck",
    "released": "1999-02-15",
    "card_count": null,
    "contents": {
@@ -4345,7 +4345,7 @@
    "name": "Classic Sixth Edition Tournament Pack",
    "category": "limited_aid_tool",
    "subtype": "tournament_deck",
-   "kind": "bundle",
+   "kind": "deck",
    "released": "1999-04-21",
    "card_count": 75,
    "contents": {
@@ -4367,7 +4367,7 @@
    "name": "Classic Sixth Edition Tournament Pack Display",
    "category": "limited_aid_case",
    "subtype": "tournament_deck",
-   "kind": "box",
+   "kind": "deck",
    "released": "1999-04-21",
    "card_count": null,
    "contents": {
@@ -4413,7 +4413,7 @@
    "name": "Classic Sixth Edition Two Player Starter Deck Display",
    "category": "deck_box",
    "subtype": "two_player_starter",
-   "kind": "box",
+   "kind": "deck",
    "released": "1999-04-21",
    "card_count": null,
    "contents": {
@@ -4498,7 +4498,7 @@
    "name": "Portal Three Kingdoms Theme Deck Display",
    "category": "deck_box",
    "subtype": "theme",
-   "kind": "box",
+   "kind": "deck",
    "released": "1999-05-01",
    "card_count": null,
    "contents": {
@@ -4615,7 +4615,7 @@
    "name": "Portal Three Kingdoms Two Player Starter Display",
    "category": "deck_box",
    "subtype": "two_player_starter",
-   "kind": "box",
+   "kind": "deck",
    "released": "1999-05-01",
    "card_count": null,
    "contents": {
@@ -4742,7 +4742,7 @@
    "name": "Urza's Destiny Theme Deck Display",
    "category": "deck_box",
    "subtype": "theme",
-   "kind": "box",
+   "kind": "deck",
    "released": "1999-06-07",
    "card_count": null,
    "contents": {
@@ -4817,7 +4817,7 @@
    "name": "Urza's Destiny Theme Decks Set of 4",
    "category": "subset",
    "subtype": "theme",
-   "kind": "box",
+   "kind": "deck",
    "released": "1999-06-07",
    "card_count": null,
    "contents": {
@@ -4964,7 +4964,7 @@
    "name": "Starter 1999 Starter Game Display",
    "category": "deck_box",
    "subtype": "two_player_starter",
-   "kind": "box",
+   "kind": "deck",
    "released": "1999-07-01",
    "card_count": null,
    "contents": {
@@ -5058,7 +5058,7 @@
    "name": "Starter 1999 Theme Deck Display",
    "category": "deck_box",
    "subtype": "theme",
-   "kind": "box",
+   "kind": "deck",
    "released": "1999-07-01",
    "card_count": null,
    "contents": {
@@ -5158,7 +5158,7 @@
    "name": "Starter 1999 Theme Decks Set of 5",
    "category": "subset",
    "subtype": "theme",
-   "kind": "box",
+   "kind": "deck",
    "released": "1999-07-01",
    "card_count": null,
    "contents": {
@@ -5195,7 +5195,7 @@
    "name": "1999 World Championship Deck Box",
    "category": "deck_box",
    "subtype": "championship",
-   "kind": "box",
+   "kind": "deck",
    "released": "1999-09-27",
    "card_count": null,
    "contents": {
@@ -5312,7 +5312,7 @@
    "name": "1999 World Championship Decks Set of 4",
    "category": "subset",
    "subtype": "championship",
-   "kind": "box",
+   "kind": "deck",
    "released": "1999-09-27",
    "card_count": null,
    "contents": {
@@ -5483,7 +5483,7 @@
    "name": "Mercadian Masques Theme Deck Display",
    "category": "deck_box",
    "subtype": "theme",
-   "kind": "box",
+   "kind": "deck",
    "released": "1999-10-04",
    "card_count": null,
    "contents": {
@@ -5579,7 +5579,7 @@
    "name": "Mercadian Masques Theme Decks Set of 4",
    "category": "subset",
    "subtype": "theme",
-   "kind": "box",
+   "kind": "deck",
    "released": "1999-10-04",
    "card_count": null,
    "contents": {
@@ -5612,7 +5612,7 @@
    "name": "Mercadian Masques Tournament Pack",
    "category": "limited_aid_tool",
    "subtype": "tournament_deck",
-   "kind": "bundle",
+   "kind": "deck",
    "released": "1999-10-04",
    "card_count": 75,
    "contents": {
@@ -5634,7 +5634,7 @@
    "name": "Mercadian Masques Tournament Pack Display",
    "category": "limited_aid_case",
    "subtype": "tournament_deck",
-   "kind": "box",
+   "kind": "deck",
    "released": "1999-10-04",
    "card_count": null,
    "contents": {
@@ -5969,7 +5969,7 @@
    "name": "Nemesis Theme Deck Display",
    "category": "deck_box",
    "subtype": "theme",
-   "kind": "box",
+   "kind": "deck",
    "released": "2000-02-14",
    "card_count": null,
    "contents": {
@@ -6065,7 +6065,7 @@
    "name": "Nemesis Theme Decks Set of 4",
    "category": "subset",
    "subtype": "theme",
-   "kind": "box",
+   "kind": "deck",
    "released": "2000-02-14",
    "card_count": null,
    "contents": {
@@ -6220,7 +6220,7 @@
    "name": "Starter 2000 Two Player Starter Game Display",
    "category": "deck_box",
    "subtype": "two_player_starter",
-   "kind": "box",
+   "kind": "deck",
    "released": "2000-04-01",
    "card_count": null,
    "contents": {
@@ -6354,7 +6354,7 @@
    "name": "Prophecy Theme Deck Display",
    "category": "deck_box",
    "subtype": "theme",
-   "kind": "box",
+   "kind": "deck",
    "released": "2000-06-05",
    "card_count": null,
    "contents": {
@@ -6471,7 +6471,7 @@
    "name": "Prophecy Theme Decks Set of 4",
    "category": "subset",
    "subtype": "theme",
-   "kind": "box",
+   "kind": "deck",
    "released": "2000-06-05",
    "card_count": null,
    "contents": {
@@ -6529,7 +6529,7 @@
    "name": "2000 World Championship Deck Box",
    "category": "deck_box",
    "subtype": "theme",
-   "kind": "box",
+   "kind": "deck",
    "released": "2000-10-01",
    "card_count": null,
    "contents": {
@@ -6646,7 +6646,7 @@
    "name": "2000 World Championship Decks Set of 4",
    "category": "subset",
    "subtype": "theme",
-   "kind": "box",
+   "kind": "deck",
    "released": "2000-10-01",
    "card_count": null,
    "contents": {
@@ -6880,7 +6880,7 @@
    "name": "Invasion Theme Deck Display",
    "category": "deck_box",
    "subtype": "theme",
-   "kind": "box",
+   "kind": "deck",
    "released": "2000-10-02",
    "card_count": null,
    "contents": {
@@ -6955,7 +6955,7 @@
    "name": "Invasion Theme Decks Set of 4",
    "category": "subset",
    "subtype": "theme",
-   "kind": "box",
+   "kind": "deck",
    "released": "2000-10-02",
    "card_count": null,
    "contents": {
@@ -6988,7 +6988,7 @@
    "name": "Invasion Tournament Pack",
    "category": "limited_aid_tool",
    "subtype": "tournament_deck",
-   "kind": "bundle",
+   "kind": "deck",
    "released": "2000-10-02",
    "card_count": 75,
    "contents": {
@@ -7010,7 +7010,7 @@
    "name": "Invasion Tournament Pack Display",
    "category": "limited_aid_case",
    "subtype": "tournament_deck",
-   "kind": "box",
+   "kind": "deck",
    "released": "2000-10-02",
    "card_count": null,
    "contents": {
@@ -7228,7 +7228,7 @@
    "name": "Planeshift Theme Deck Display",
    "category": "deck_box",
    "subtype": "theme",
-   "kind": "box",
+   "kind": "deck",
    "released": "2001-02-05",
    "card_count": null,
    "contents": {
@@ -7303,7 +7303,7 @@
    "name": "Planeshift Theme Decks Set of 4",
    "category": "subset",
    "subtype": "theme",
-   "kind": "box",
+   "kind": "deck",
    "released": "2001-02-05",
    "card_count": null,
    "contents": {
@@ -7551,7 +7551,7 @@
    "name": "Seventh Edition Theme Deck Display",
    "category": "deck_box",
    "subtype": "theme",
-   "kind": "box",
+   "kind": "deck",
    "released": "2001-04-11",
    "card_count": null,
    "contents": {
@@ -7630,7 +7630,7 @@
    "name": "Seventh Edition Theme Decks Set of 5",
    "category": "subset",
    "subtype": "theme",
-   "kind": "box",
+   "kind": "deck",
    "released": "2001-04-11",
    "card_count": null,
    "contents": {
@@ -7704,7 +7704,7 @@
    "name": "Seventh Edition Two Player Starter Set Display",
    "category": "deck_box",
    "subtype": "two_player_starter",
-   "kind": "box",
+   "kind": "deck",
    "released": "2001-04-11",
    "card_count": null,
    "contents": {
@@ -7901,7 +7901,7 @@
    "name": "Apocalypse Theme Deck Display",
    "category": "deck_box",
    "subtype": "theme",
-   "kind": "box",
+   "kind": "deck",
    "released": "2001-06-04",
    "card_count": null,
    "contents": {
@@ -7997,7 +7997,7 @@
    "name": "Apocalypse Theme Decks Set of 4",
    "category": "subset",
    "subtype": "theme",
-   "kind": "box",
+   "kind": "deck",
    "released": "2001-06-04",
    "card_count": null,
    "contents": {
@@ -8189,7 +8189,7 @@
    "name": "Odyssey Theme Deck Display",
    "category": "deck_box",
    "subtype": "theme",
-   "kind": "box",
+   "kind": "deck",
    "released": "2001-10-01",
    "card_count": null,
    "contents": {
@@ -8306,7 +8306,7 @@
    "name": "Odyssey Theme Decks Set of 4",
    "category": "subset",
    "subtype": "theme",
-   "kind": "box",
+   "kind": "deck",
    "released": "2001-10-01",
    "card_count": null,
    "contents": {
@@ -8339,7 +8339,7 @@
    "name": "Odyssey Tournament Pack",
    "category": "limited_aid_tool",
    "subtype": "tournament_deck",
-   "kind": "bundle",
+   "kind": "deck",
    "released": "2001-10-01",
    "card_count": 75,
    "contents": {
@@ -8361,7 +8361,7 @@
    "name": "Odyssey Tournament Pack Display",
    "category": "limited_aid_case",
    "subtype": "tournament_deck",
-   "kind": "box",
+   "kind": "deck",
    "released": "2001-10-01",
    "card_count": null,
    "contents": {
@@ -8424,7 +8424,7 @@
    "name": "2001 World Championship Deck Box",
    "category": "deck_box",
    "subtype": "championship",
-   "kind": "box",
+   "kind": "deck",
    "released": "2001-10-29",
    "card_count": null,
    "contents": {
@@ -8499,7 +8499,7 @@
    "name": "2001 World Championship Decks Set of 4",
    "category": "subset",
    "subtype": "championship",
-   "kind": "box",
+   "kind": "deck",
    "released": "2001-10-29",
    "card_count": null,
    "contents": {
@@ -8712,7 +8712,7 @@
    "name": "Torment Theme Deck Display",
    "category": "deck_box",
    "subtype": "theme",
-   "kind": "box",
+   "kind": "deck",
    "released": "2002-02-04",
    "card_count": null,
    "contents": {
@@ -8829,7 +8829,7 @@
    "name": "Torment Theme Decks Set of 4",
    "category": "subset",
    "subtype": "theme",
-   "kind": "box",
+   "kind": "deck",
    "released": "2002-02-04",
    "card_count": null,
    "contents": {
@@ -9038,7 +9038,7 @@
    "name": "Judgment Theme Deck Display",
    "category": "deck_box",
    "subtype": "theme",
-   "kind": "box",
+   "kind": "deck",
    "released": "2002-05-27",
    "card_count": null,
    "contents": {
@@ -9134,7 +9134,7 @@
    "name": "Judgment Theme Decks Set of 4",
    "category": "subset",
    "subtype": "theme",
-   "kind": "box",
+   "kind": "deck",
    "released": "2002-05-27",
    "card_count": null,
    "contents": {
@@ -9389,7 +9389,7 @@
    "name": "Onslaught Theme Deck Display",
    "category": "deck_box",
    "subtype": "theme",
-   "kind": "box",
+   "kind": "deck",
    "released": "2002-10-07",
    "card_count": null,
    "contents": {
@@ -9443,7 +9443,7 @@
    "name": "Onslaught Theme Decks Set of 4",
    "category": "subset",
    "subtype": "theme",
-   "kind": "box",
+   "kind": "deck",
    "released": "2002-10-07",
    "card_count": null,
    "contents": {
@@ -9476,7 +9476,7 @@
    "name": "Onslaught Tournament Pack",
    "category": "limited_aid_tool",
    "subtype": "tournament_deck",
-   "kind": "bundle",
+   "kind": "deck",
    "released": "2002-10-07",
    "card_count": 75,
    "contents": {
@@ -9498,7 +9498,7 @@
    "name": "Onslaught Tournament Pack Display",
    "category": "limited_aid_case",
    "subtype": "tournament_deck",
-   "kind": "box",
+   "kind": "deck",
    "released": "2002-10-07",
    "card_count": null,
    "contents": {
@@ -9519,7 +9519,7 @@
    "name": "2002 World Championship Deck Box",
    "category": "deck_box",
    "subtype": "championship",
-   "kind": "box",
+   "kind": "deck",
    "released": "2002-11-05",
    "card_count": null,
    "contents": {
@@ -9636,7 +9636,7 @@
    "name": "2002 World Championship Decks Set of 4",
    "category": "subset",
    "subtype": "championship",
-   "kind": "box",
+   "kind": "deck",
    "released": "2002-11-05",
    "card_count": null,
    "contents": {
@@ -9824,7 +9824,7 @@
    "name": "Legions Theme Deck Display",
    "category": "deck_box",
    "subtype": "theme",
-   "kind": "box",
+   "kind": "deck",
    "released": "2003-02-03",
    "card_count": null,
    "contents": {
@@ -9941,7 +9941,7 @@
    "name": "Legions Theme Decks Set of 4",
    "category": "subset",
    "subtype": "theme",
-   "kind": "box",
+   "kind": "deck",
    "released": "2003-02-03",
    "card_count": null,
    "contents": {
@@ -10129,7 +10129,7 @@
    "name": "Scourge Theme Deck Display",
    "category": "deck_box",
    "subtype": "theme",
-   "kind": "box",
+   "kind": "deck",
    "released": "2003-05-26",
    "card_count": null,
    "contents": {
@@ -10246,7 +10246,7 @@
    "name": "Scourge Theme Decks Set of 4",
    "category": "subset",
    "subtype": "theme",
-   "kind": "box",
+   "kind": "deck",
    "released": "2003-05-26",
    "card_count": null,
    "contents": {
@@ -10493,7 +10493,7 @@
    "name": "Eighth Edition Theme Deck Display",
    "category": "deck_box",
    "subtype": "theme",
-   "kind": "box",
+   "kind": "deck",
    "released": "2003-07-28",
    "card_count": null,
    "contents": {
@@ -10635,7 +10635,7 @@
    "name": "Eighth Edition Theme Decks Set of 5",
    "category": "subset",
    "subtype": "theme",
-   "kind": "box",
+   "kind": "deck",
    "released": "2003-07-28",
    "card_count": null,
    "contents": {
@@ -10709,7 +10709,7 @@
    "name": "Eighth Edition Two Player Starter Set Display",
    "category": "deck_box",
    "subtype": "two_player_starter",
-   "kind": "box",
+   "kind": "deck",
    "released": "2003-07-28",
    "card_count": null,
    "contents": {
@@ -10910,7 +10910,7 @@
    "name": "Mirrodin Theme Deck Display",
    "category": "deck_box",
    "subtype": "theme",
-   "kind": "box",
+   "kind": "deck",
    "released": "2003-10-02",
    "card_count": null,
    "contents": {
@@ -11006,7 +11006,7 @@
    "name": "Mirrodin Theme Decks Set of 4",
    "category": "subset",
    "subtype": "theme",
-   "kind": "box",
+   "kind": "deck",
    "released": "2003-10-02",
    "card_count": null,
    "contents": {
@@ -11039,7 +11039,7 @@
    "name": "Mirrodin Tournament Pack",
    "category": "limited_aid_tool",
    "subtype": "tournament_deck",
-   "kind": "bundle",
+   "kind": "deck",
    "released": "2003-10-02",
    "card_count": 75,
    "contents": {
@@ -11061,7 +11061,7 @@
    "name": "Mirrodin Tournament Pack Display",
    "category": "limited_aid_case",
    "subtype": "tournament_deck",
-   "kind": "box",
+   "kind": "deck",
    "released": "2003-10-02",
    "card_count": null,
    "contents": {
@@ -11082,7 +11082,7 @@
    "name": "2003 World Championship Deck Box",
    "category": "deck_box",
    "subtype": "championship",
-   "kind": "box",
+   "kind": "deck",
    "released": "2003-10-27",
    "card_count": null,
    "contents": {
@@ -11199,7 +11199,7 @@
    "name": "2003 World Championship Decks Set of 4",
    "category": "subset",
    "subtype": "championship",
-   "kind": "box",
+   "kind": "deck",
    "released": "2003-10-27",
    "card_count": null,
    "contents": {
@@ -11387,7 +11387,7 @@
    "name": "Darksteel Theme Deck Display",
    "category": "deck_box",
    "subtype": "theme",
-   "kind": "box",
+   "kind": "deck",
    "released": "2004-02-06",
    "card_count": null,
    "contents": {
@@ -11659,7 +11659,7 @@
    "name": "Fifth Dawn Theme Deck Display",
    "category": "deck_box",
    "subtype": "theme",
-   "kind": "box",
+   "kind": "deck",
    "released": "2004-06-04",
    "card_count": null,
    "contents": {
@@ -11935,7 +11935,7 @@
    "name": "Champions of Kamigawa Theme Deck Display",
    "category": "deck_box",
    "subtype": "theme",
-   "kind": "box",
+   "kind": "deck",
    "released": "2004-10-01",
    "card_count": null,
    "contents": {
@@ -12052,7 +12052,7 @@
    "name": "Champions of Kamigawa Tournament Pack",
    "category": "limited_aid_tool",
    "subtype": "tournament_deck",
-   "kind": "bundle",
+   "kind": "deck",
    "released": "2004-10-01",
    "card_count": 75,
    "contents": {
@@ -12074,7 +12074,7 @@
    "name": "Champions of Kamigawa Tournament Pack Display",
    "category": "limited_aid_case",
    "subtype": "tournament_deck",
-   "kind": "box",
+   "kind": "deck",
    "released": "2004-10-01",
    "card_count": null,
    "contents": {
@@ -12180,7 +12180,7 @@
    "name": "2004 World Championship Deck Box",
    "category": "deck_box",
    "subtype": "championship",
-   "kind": "box",
+   "kind": "deck",
    "released": "2004-11-26",
    "card_count": null,
    "contents": {
@@ -12276,7 +12276,7 @@
    "name": "2004 World Championship Decks Set of 4",
    "category": "subset",
    "subtype": "championship",
-   "kind": "box",
+   "kind": "deck",
    "released": "2004-11-26",
    "card_count": null,
    "contents": {
@@ -12485,7 +12485,7 @@
    "name": "Betrayers of Kamigawa Theme Deck Display",
    "category": "deck_box",
    "subtype": "theme",
-   "kind": "box",
+   "kind": "deck",
    "released": "2005-02-04",
    "card_count": null,
    "contents": {
@@ -12757,7 +12757,7 @@
    "name": "Saviors of Kamigawa Theme Deck Display",
    "category": "deck_box",
    "subtype": "theme",
-   "kind": "box",
+   "kind": "deck",
    "released": "2005-06-03",
    "card_count": null,
    "contents": {
@@ -12853,7 +12853,7 @@
    "name": "Saviors of Kamigawa Theme Decks Set of 4",
    "category": "subset",
    "subtype": "theme",
-   "kind": "box",
+   "kind": "deck",
    "released": "2005-06-03",
    "card_count": null,
    "contents": {
@@ -13217,7 +13217,7 @@
    "name": "Ninth Edition Theme Deck Display",
    "category": "deck_box",
    "subtype": "theme",
-   "kind": "box",
+   "kind": "deck",
    "released": "2005-07-29",
    "card_count": null,
    "contents": {
@@ -13296,7 +13296,7 @@
    "name": "Ninth Edition Theme Decks Set of 5",
    "category": "subset",
    "subtype": "theme",
-   "kind": "box",
+   "kind": "deck",
    "released": "2005-07-29",
    "card_count": null,
    "contents": {
@@ -13333,7 +13333,7 @@
    "name": "Ninth Edition Two Player Starter Display",
    "category": "deck_box",
    "subtype": "two_player_starter",
-   "kind": "box",
+   "kind": "deck",
    "released": "2005-07-29",
    "card_count": null,
    "contents": {
@@ -13487,7 +13487,7 @@
    "name": "Ravnica Theme Deck Display",
    "category": "deck_box",
    "subtype": "theme",
-   "kind": "box",
+   "kind": "deck",
    "released": "2005-10-07",
    "card_count": null,
    "contents": {
@@ -13562,7 +13562,7 @@
    "name": "Ravnica Theme Decks Set of 4",
    "category": "subset",
    "subtype": "theme",
-   "kind": "box",
+   "kind": "deck",
    "released": "2005-10-07",
    "card_count": null,
    "contents": {
@@ -13595,7 +13595,7 @@
    "name": "Ravnica Tournament Pack",
    "category": "limited_aid_tool",
    "subtype": "tournament_deck",
-   "kind": "bundle",
+   "kind": "deck",
    "released": "2005-10-07",
    "card_count": 75,
    "contents": {
@@ -13617,7 +13617,7 @@
    "name": "Ravnica Tournament Pack Display",
    "category": "limited_aid_case",
    "subtype": "tournament_deck",
-   "kind": "box",
+   "kind": "deck",
    "released": "2005-10-07",
    "card_count": null,
    "contents": {
@@ -13834,7 +13834,7 @@
    "name": "Guildpact Theme Deck Display",
    "category": "deck_box",
    "subtype": "theme",
-   "kind": "box",
+   "kind": "deck",
    "released": "2006-02-03",
    "card_count": null,
    "contents": {
@@ -13905,7 +13905,7 @@
    "name": "Guildpact Theme Decks Set of 3",
    "category": "subset",
    "subtype": "theme",
-   "kind": "box",
+   "kind": "deck",
    "released": "2006-02-03",
    "card_count": null,
    "contents": {
@@ -14088,7 +14088,7 @@
    "name": "Dissension Theme Deck Display",
    "category": "deck_box",
    "subtype": "theme",
-   "kind": "box",
+   "kind": "deck",
    "released": "2006-05-05",
    "card_count": null,
    "contents": {
@@ -14334,7 +14334,7 @@
    "name": "Coldsnap Theme Deck Display",
    "category": "deck_box",
    "subtype": "theme",
-   "kind": "box",
+   "kind": "deck",
    "released": "2006-07-21",
    "card_count": null,
    "contents": {
@@ -14605,7 +14605,7 @@
    "name": "Time Spiral Theme Deck Display",
    "category": "deck_box",
    "subtype": "theme",
-   "kind": "box",
+   "kind": "deck",
    "released": "2006-10-06",
    "card_count": null,
    "contents": {
@@ -14722,7 +14722,7 @@
    "name": "Time Spiral Tournament Pack",
    "category": "limited_aid_tool",
    "subtype": "tournament_deck",
-   "kind": "bundle",
+   "kind": "deck",
    "released": "2006-10-06",
    "card_count": 75,
    "contents": {
@@ -14744,7 +14744,7 @@
    "name": "Time Spiral Tournament Pack Display",
    "category": "limited_aid_case",
    "subtype": "tournament_deck",
-   "kind": "box",
+   "kind": "deck",
    "released": "2006-10-06",
    "card_count": null,
    "contents": {
@@ -14898,7 +14898,7 @@
    "name": "Planar Chaos Theme Deck Display",
    "category": "deck_box",
    "subtype": "theme",
-   "kind": "box",
+   "kind": "deck",
    "released": "2007-02-02",
    "card_count": null,
    "contents": {
@@ -15015,7 +15015,7 @@
    "name": "Planar Chaos Theme Decks Set of 4",
    "category": "subset",
    "subtype": "theme",
-   "kind": "box",
+   "kind": "deck",
    "released": "2007-02-02",
    "card_count": null,
    "contents": {
@@ -15181,7 +15181,7 @@
    "name": "Future Sight Theme Deck Display",
    "category": "deck_box",
    "subtype": "theme",
-   "kind": "box",
+   "kind": "deck",
    "released": "2007-05-04",
    "card_count": null,
    "contents": {
@@ -15658,7 +15658,7 @@
    "name": "Tenth Edition Theme Deck Display",
    "category": "deck_box",
    "subtype": "theme",
-   "kind": "box",
+   "kind": "deck",
    "released": "2007-07-13",
    "card_count": null,
    "contents": {
@@ -15758,7 +15758,7 @@
    "name": "Tenth Edition Theme Decks Set of 5",
    "category": "subset",
    "subtype": "theme",
-   "kind": "box",
+   "kind": "deck",
    "released": "2007-07-13",
    "card_count": null,
    "contents": {
@@ -15976,7 +15976,7 @@
    "name": "Lorwyn Theme Deck Display",
    "category": "deck_box",
    "subtype": "theme",
-   "kind": "box",
+   "kind": "deck",
    "released": "2007-10-12",
    "card_count": null,
    "contents": {
@@ -16093,7 +16093,7 @@
    "name": "Lorwyn Tournament Pack",
    "category": "limited_aid_tool",
    "subtype": "tournament_deck",
-   "kind": "bundle",
+   "kind": "deck",
    "released": "2007-10-12",
    "card_count": 75,
    "contents": {
@@ -16115,7 +16115,7 @@
    "name": "Lorwyn Tournament Pack Display",
    "category": "limited_aid_case",
    "subtype": "tournament_deck",
-   "kind": "box",
+   "kind": "deck",
    "released": "2007-10-12",
    "card_count": null,
    "contents": {
@@ -16161,7 +16161,7 @@
    "name": "Duel Decks: Elves vs. Goblins Display",
    "category": "deck_box",
    "subtype": "duel",
-   "kind": "box",
+   "kind": "deck",
    "released": "2007-11-16",
    "card_count": null,
    "contents": {
@@ -16378,7 +16378,7 @@
    "name": "Morningtide Theme Deck Display",
    "category": "deck_box",
    "subtype": "theme",
-   "kind": "box",
+   "kind": "deck",
    "released": "2008-02-01",
    "card_count": null,
    "contents": {
@@ -16474,7 +16474,7 @@
    "name": "Morningtide Theme Decks Set of 4",
    "category": "subset",
    "subtype": "theme",
-   "kind": "box",
+   "kind": "deck",
    "released": "2008-02-01",
    "card_count": null,
    "contents": {
@@ -16682,7 +16682,7 @@
    "name": "Shadowmoor Theme Deck Display",
    "category": "deck_box",
    "subtype": "theme",
-   "kind": "box",
+   "kind": "deck",
    "released": "2008-05-02",
    "card_count": null,
    "contents": {
@@ -16916,7 +16916,7 @@
    "name": "Shadowmoor Tournament Pack",
    "category": "limited_aid_tool",
    "subtype": "tournament_deck",
-   "kind": "bundle",
+   "kind": "deck",
    "released": "2008-05-02",
    "card_count": 75,
    "contents": {
@@ -16938,7 +16938,7 @@
    "name": "Shadowmoor Tournament Pack Display",
    "category": "limited_aid_case",
    "subtype": "tournament_deck",
-   "kind": "box",
+   "kind": "deck",
    "released": "2008-05-02",
    "card_count": null,
    "contents": {
@@ -17167,7 +17167,7 @@
    "name": "Eventide Theme Deck Display",
    "category": "deck_box",
    "subtype": "theme",
-   "kind": "box",
+   "kind": "deck",
    "released": "2008-07-25",
    "card_count": null,
    "contents": {
@@ -17648,7 +17648,7 @@
    "name": "Shards of Alara Intro Packs Set of 5",
    "category": "subset",
    "subtype": "intro",
-   "kind": "box",
+   "kind": "deck",
    "released": "2008-10-03",
    "card_count": null,
    "contents": {
@@ -17770,7 +17770,7 @@
    "name": "Shards of Alara Tournament Deck Display",
    "category": "limited_aid_case",
    "subtype": "tournament_deck",
-   "kind": "box",
+   "kind": "deck",
    "released": "2008-10-03",
    "card_count": null,
    "contents": {
@@ -17791,7 +17791,7 @@
    "name": "Shards of Alara Tournament Pack",
    "category": "limited_aid_tool",
    "subtype": "tournament_deck",
-   "kind": "bundle",
+   "kind": "deck",
    "released": "2008-10-03",
    "card_count": 75,
    "contents": {
@@ -17859,7 +17859,7 @@
    "name": "Duel Decks: Jace vs. Chandra Display",
    "category": "deck_box",
    "subtype": "duel",
-   "kind": "box",
+   "kind": "deck",
    "released": "2008-11-07",
    "card_count": null,
    "contents": {
@@ -18127,7 +18127,7 @@
    "name": "Conflux Intro Packs Set of 5",
    "category": "subset",
    "subtype": "intro",
-   "kind": "box",
+   "kind": "deck",
    "released": "2009-02-06",
    "card_count": null,
    "contents": {
@@ -18295,7 +18295,7 @@
    "name": "Duel Decks: Divine vs. Demonic Display",
    "category": "deck_box",
    "subtype": "duel",
-   "kind": "box",
+   "kind": "deck",
    "released": "2009-04-10",
    "card_count": null,
    "contents": {
@@ -18563,7 +18563,7 @@
    "name": "Alara Reborn Intro Packs Set of 5",
    "category": "subset",
    "subtype": "intro",
-   "kind": "box",
+   "kind": "deck",
    "released": "2009-04-30",
    "card_count": null,
    "contents": {
@@ -18781,7 +18781,7 @@
    "name": "2010 Core Set Intro Pack Display",
    "category": "deck_box",
    "subtype": "intro",
-   "kind": "box",
+   "kind": "deck",
    "released": "2009-07-17",
    "card_count": null,
    "contents": {
@@ -18989,7 +18989,7 @@
    "name": "Planechase 2009",
    "category": "subset",
    "subtype": "planechase",
-   "kind": "box",
+   "kind": "deck",
    "released": "2009-09-04",
    "card_count": null,
    "contents": {
@@ -19272,7 +19272,7 @@
    "name": "Zendikar Intro Pack Display",
    "category": "deck_box",
    "subtype": "intro",
-   "kind": "box",
+   "kind": "deck",
    "released": "2009-10-02",
    "card_count": null,
    "contents": {
@@ -19390,7 +19390,7 @@
    "name": "Zendikar Intro Packs Set of 5",
    "category": "subset",
    "subtype": "intro",
-   "kind": "box",
+   "kind": "deck",
    "released": "2009-10-02",
    "card_count": null,
    "contents": {
@@ -19494,7 +19494,7 @@
    "name": "Duel Decks: Garruk vs. Liliana Display",
    "category": "deck_box",
    "subtype": "duel",
-   "kind": "box",
+   "kind": "deck",
    "released": "2009-10-30",
    "card_count": null,
    "contents": {
@@ -19696,7 +19696,7 @@
    "name": "Worldwake Intro Pack Display",
    "category": "deck_box",
    "subtype": "intro",
-   "kind": "box",
+   "kind": "deck",
    "released": "2010-02-05",
    "card_count": null,
    "contents": {
@@ -19841,7 +19841,7 @@
    "name": "Worldwake Intro Packs Set of 5",
    "category": "subset",
    "subtype": "intro",
-   "kind": "box",
+   "kind": "deck",
    "released": "2010-02-05",
    "card_count": null,
    "contents": {
@@ -19967,7 +19967,7 @@
    "name": "Duel Decks: Phyrexia vs. the Coalition Display",
    "category": "deck_box",
    "subtype": "duel",
-   "kind": "box",
+   "kind": "deck",
    "released": "2010-03-19",
    "card_count": null,
    "contents": {
@@ -20142,7 +20142,7 @@
    "name": "Rise of the Eldrazi Intro Pack Display",
    "category": "deck_box",
    "subtype": "intro",
-   "kind": "box",
+   "kind": "deck",
    "released": "2010-04-23",
    "card_count": null,
    "contents": {
@@ -20314,7 +20314,7 @@
    "name": "Rise of the Eldrazi Intro Packs Set of 5",
    "category": "subset",
    "subtype": "intro",
-   "kind": "box",
+   "kind": "deck",
    "released": "2010-04-23",
    "card_count": null,
    "contents": {
@@ -27551,7 +27551,7 @@
    "name": "Duels of the Planeswalkers Decks Set of 5",
    "category": "subset",
    "subtype": "planeswalker",
-   "kind": "box",
+   "kind": "deck",
    "released": "2010-06-04",
    "card_count": null,
    "contents": {
@@ -27807,7 +27807,7 @@
    "name": "Archenemy Theme Decks Set of 4",
    "category": "subset",
    "subtype": "archenemy",
-   "kind": "box",
+   "kind": "deck",
    "released": "2010-06-18",
    "card_count": null,
    "contents": {
@@ -28006,7 +28006,7 @@
    "name": "2011 Core Set Intro Pack Display",
    "category": "deck_box",
    "subtype": "intro",
-   "kind": "box",
+   "kind": "deck",
    "released": "2010-07-16",
    "card_count": null,
    "contents": {
@@ -28124,7 +28124,7 @@
    "name": "2011 Core Set Intro Packs Set of 5",
    "category": "subset",
    "subtype": "intro",
-   "kind": "box",
+   "kind": "deck",
    "released": "2010-07-16",
    "card_count": null,
    "contents": {
@@ -28471,7 +28471,7 @@
    "name": "Duel Decks: Elspeth vs. Tezzeret Display",
    "category": "deck_box",
    "subtype": "duel",
-   "kind": "box",
+   "kind": "deck",
    "released": "2010-09-03",
    "card_count": null,
    "contents": {
@@ -28673,7 +28673,7 @@
    "name": "Scars of Mirrodin Intro Pack Display",
    "category": "deck_box",
    "subtype": "intro",
-   "kind": "box",
+   "kind": "deck",
    "released": "2010-10-01",
    "card_count": null,
    "contents": {
@@ -28818,7 +28818,7 @@
    "name": "Scars of Mirrodin Intro Packs Set of 5",
    "category": "subset",
    "subtype": "intro",
-   "kind": "box",
+   "kind": "deck",
    "released": "2010-10-01",
    "card_count": null,
    "contents": {
@@ -28919,7 +28919,7 @@
    "name": "Premium Deck Series: Fire and Lightning Deck",
    "category": "box_set",
    "subtype": "premium",
-   "kind": "special",
+   "kind": "deck",
    "released": "2010-11-19",
    "card_count": 60,
    "contents": {
@@ -29004,7 +29004,7 @@
    "name": "Mirrodin Besieged Event Deck Display",
    "category": "deck_box",
    "subtype": "event",
-   "kind": "box",
+   "kind": "deck",
    "released": "2011-02-04",
    "card_count": null,
    "contents": {
@@ -29071,7 +29071,7 @@
    "name": "Mirrodin Besieged Event Decks Set of 2",
    "category": "subset",
    "subtype": "event",
-   "kind": "box",
+   "kind": "deck",
    "released": "2011-02-04",
    "card_count": null,
    "contents": {
@@ -29281,7 +29281,7 @@
    "name": "Mirrodin Besieged Intro Packs Set of 4",
    "category": "subset",
    "subtype": "intro",
-   "kind": "box",
+   "kind": "deck",
    "released": "2011-02-04",
    "card_count": null,
    "contents": {
@@ -36394,7 +36394,7 @@
    "name": "Duel Decks: Knights vs. Dragons Display",
    "category": "deck_box",
    "subtype": "duel",
-   "kind": "box",
+   "kind": "deck",
    "released": "2011-04-01",
    "card_count": null,
    "contents": {
@@ -36563,7 +36563,7 @@
    "name": "New Phyrexia Event Decks Set of 2",
    "category": "subset",
    "subtype": "event",
-   "kind": "box",
+   "kind": "deck",
    "released": "2011-05-13",
    "card_count": null,
    "contents": {
@@ -36673,7 +36673,7 @@
    "name": "New Phyrexia Intro Pack Display",
    "category": "deck_box",
    "subtype": "intro",
-   "kind": "box",
+   "kind": "deck",
    "released": "2011-05-13",
    "card_count": null,
    "contents": {
@@ -36791,7 +36791,7 @@
    "name": "New Phyrexia Intro Packs Set of 5",
    "category": "subset",
    "subtype": "intro",
-   "kind": "box",
+   "kind": "deck",
    "released": "2011-05-13",
    "card_count": null,
    "contents": {
@@ -36975,7 +36975,7 @@
    "name": "Commander 2011 Commander Decks Set of 5",
    "category": "subset",
    "subtype": "commander",
-   "kind": "box",
+   "kind": "deck",
    "released": "2011-06-17",
    "card_count": null,
    "contents": {
@@ -37483,7 +37483,7 @@
    "name": "2012 Core Set Booster Battle Pack Display",
    "category": "deck_box",
    "subtype": "battle_pack",
-   "kind": "box",
+   "kind": "deck",
    "released": "2011-07-15",
    "card_count": null,
    "contents": {
@@ -37610,7 +37610,7 @@
    "name": "2012 Core Set Event Decks Set of 2",
    "category": "subset",
    "subtype": "event",
-   "kind": "box",
+   "kind": "deck",
    "released": "2011-07-15",
    "card_count": null,
    "contents": {
@@ -37689,7 +37689,7 @@
    "name": "2012 Core Set Intro Pack Display",
    "category": "deck_box",
    "subtype": "intro",
-   "kind": "box",
+   "kind": "deck",
    "released": "2011-07-15",
    "card_count": null,
    "contents": {
@@ -37834,7 +37834,7 @@
    "name": "2012 Core Set Intro Packs Set of 5",
    "category": "subset",
    "subtype": "intro",
-   "kind": "box",
+   "kind": "deck",
    "released": "2011-07-15",
    "card_count": null,
    "contents": {
@@ -38098,7 +38098,7 @@
    "name": "2012 Core Set Sample Decks Set of 5",
    "category": "subset",
    "subtype": "starter_deck",
-   "kind": "box",
+   "kind": "deck",
    "released": "2011-07-15",
    "card_count": null,
    "contents": {
@@ -38224,7 +38224,7 @@
    "name": "Duel Decks: Ajani vs. Nicol Bolas Display",
    "category": "deck_box",
    "subtype": "duel",
-   "kind": "box",
+   "kind": "deck",
    "released": "2011-09-02",
    "card_count": null,
    "contents": {
@@ -38393,7 +38393,7 @@
    "name": "Innistrad Event Decks Set of 2",
    "category": "subset",
    "subtype": "event",
-   "kind": "box",
+   "kind": "deck",
    "released": "2011-09-30",
    "card_count": null,
    "contents": {
@@ -38499,7 +38499,7 @@
    "name": "Innistrad Intro Pack Display",
    "category": "deck_box",
    "subtype": "intro",
-   "kind": "box",
+   "kind": "deck",
    "released": "2011-09-30",
    "card_count": null,
    "contents": {
@@ -38617,7 +38617,7 @@
    "name": "Innistrad Intro Packs Set of 5",
    "category": "subset",
    "subtype": "intro",
-   "kind": "box",
+   "kind": "deck",
    "released": "2011-09-30",
    "card_count": null,
    "contents": {
@@ -38718,7 +38718,7 @@
    "name": "Premium Deck Series: Graveborn",
    "category": "box_set",
    "subtype": "premium",
-   "kind": "special",
+   "kind": "deck",
    "released": "2011-11-18",
    "card_count": 60,
    "contents": {
@@ -38803,7 +38803,7 @@
    "name": "Dark Ascension Event Deck Display",
    "category": "deck_box",
    "subtype": "event",
-   "kind": "box",
+   "kind": "deck",
    "released": "2012-02-03",
    "card_count": null,
    "contents": {
@@ -38870,7 +38870,7 @@
    "name": "Dark Ascension Event Decks Set of 2",
    "category": "subset",
    "subtype": "event",
-   "kind": "box",
+   "kind": "deck",
    "released": "2012-02-03",
    "card_count": null,
    "contents": {
@@ -38949,7 +38949,7 @@
    "name": "Dark Ascension Intro Pack Display",
    "category": "deck_box",
    "subtype": "intro",
-   "kind": "box",
+   "kind": "deck",
    "released": "2012-02-03",
    "card_count": null,
    "contents": {
@@ -39094,7 +39094,7 @@
    "name": "Dark Ascension Intro Packs Set of 5",
    "category": "subset",
    "subtype": "intro",
-   "kind": "box",
+   "kind": "deck",
    "released": "2012-02-03",
    "card_count": null,
    "contents": {
@@ -39220,7 +39220,7 @@
    "name": "Duel Decks: Venser vs. Koth Display",
    "category": "deck_box",
    "subtype": "duel",
-   "kind": "box",
+   "kind": "deck",
    "released": "2012-03-30",
    "card_count": null,
    "contents": {
@@ -39431,7 +39431,7 @@
    "name": "Avacyn Restored Event Decks Set of 2",
    "category": "subset",
    "subtype": "event",
-   "kind": "box",
+   "kind": "deck",
    "released": "2012-05-04",
    "card_count": null,
    "contents": {
@@ -39537,7 +39537,7 @@
    "name": "Avacyn Restored Intro Pack Display",
    "category": "deck_box",
    "subtype": "intro",
-   "kind": "box",
+   "kind": "deck",
    "released": "2012-05-04",
    "card_count": null,
    "contents": {
@@ -39655,7 +39655,7 @@
    "name": "Avacyn Restored Intro Packs Set of 5",
    "category": "subset",
    "subtype": "intro",
-   "kind": "box",
+   "kind": "deck",
    "released": "2012-05-04",
    "card_count": null,
    "contents": {
@@ -39756,7 +39756,7 @@
    "name": "Planechase 2012",
    "category": "subset",
    "subtype": "planechase",
-   "kind": "box",
+   "kind": "deck",
    "released": "2012-06-01",
    "card_count": null,
    "contents": {
@@ -40909,7 +40909,7 @@
    "name": "2013 Core Set Booster Battle Pack Display",
    "category": "deck_box",
    "subtype": "battle_pack",
-   "kind": "box",
+   "kind": "deck",
    "released": "2012-07-13",
    "card_count": null,
    "contents": {
@@ -47967,7 +47967,7 @@
    "name": "2013 Core Set Event Deck Display",
    "category": "deck_box",
    "subtype": "event",
-   "kind": "box",
+   "kind": "deck",
    "released": "2012-07-13",
    "card_count": null,
    "contents": {
@@ -48034,7 +48034,7 @@
    "name": "2013 Core Set Event Decks Set of 2",
    "category": "subset",
    "subtype": "event",
-   "kind": "box",
+   "kind": "deck",
    "released": "2012-07-13",
    "card_count": null,
    "contents": {
@@ -48113,7 +48113,7 @@
    "name": "2013 Core Set Intro Pack Display",
    "category": "deck_box",
    "subtype": "intro",
-   "kind": "box",
+   "kind": "deck",
    "released": "2012-07-13",
    "card_count": null,
    "contents": {
@@ -48258,7 +48258,7 @@
    "name": "2013 Core Set Intro Packs Set of 5",
    "category": "subset",
    "subtype": "intro",
-   "kind": "box",
+   "kind": "deck",
    "released": "2012-07-13",
    "card_count": null,
    "contents": {
@@ -48532,7 +48532,7 @@
    "name": "Duel Decks: Izzet vs. Golgari Display",
    "category": "deck_box",
    "subtype": "duel",
-   "kind": "box",
+   "kind": "deck",
    "released": "2012-09-07",
    "card_count": null,
    "contents": {
@@ -48771,7 +48771,7 @@
    "name": "Return to Ravnica Booster Battle Pack Display",
    "category": "deck_box",
    "subtype": "battle_pack",
-   "kind": "box",
+   "kind": "deck",
    "released": "2012-10-05",
    "card_count": null,
    "contents": {
@@ -48877,7 +48877,7 @@
    "name": "Return to Ravnica Event Deck Display",
    "category": "deck_box",
    "subtype": "event",
-   "kind": "box",
+   "kind": "deck",
    "released": "2012-10-05",
    "card_count": null,
    "contents": {
@@ -48923,7 +48923,7 @@
    "name": "Return to Ravnica Event Decks Set of 2",
    "category": "subset",
    "subtype": "event",
-   "kind": "box",
+   "kind": "deck",
    "released": "2012-10-05",
    "card_count": null,
    "contents": {
@@ -49035,7 +49035,7 @@
    "name": "Return to Ravnica Intro Pack Display",
    "category": "deck_box",
    "subtype": "intro",
-   "kind": "box",
+   "kind": "deck",
    "released": "2012-10-05",
    "card_count": null,
    "contents": {
@@ -49180,7 +49180,7 @@
    "name": "Return to Ravnica Intro Packs Set of 5",
    "category": "subset",
    "subtype": "intro",
-   "kind": "box",
+   "kind": "deck",
    "released": "2012-10-05",
    "card_count": null,
    "contents": {
@@ -49681,7 +49681,7 @@
    "name": "Gatecrash Booster Battle Pack Display",
    "category": "deck_box",
    "subtype": "battle_pack",
-   "kind": "box",
+   "kind": "deck",
    "released": "2013-02-01",
    "card_count": null,
    "contents": {
@@ -49766,7 +49766,7 @@
    "name": "Gatecrash Event Deck Display",
    "category": "deck_box",
    "subtype": "event",
-   "kind": "box",
+   "kind": "deck",
    "released": "2013-02-01",
    "card_count": null,
    "contents": {
@@ -49833,7 +49833,7 @@
    "name": "Gatecrash Event Decks Set of 2",
    "category": "subset",
    "subtype": "event",
-   "kind": "box",
+   "kind": "deck",
    "released": "2013-02-01",
    "card_count": null,
    "contents": {
@@ -49939,7 +49939,7 @@
    "name": "Gatecrash Intro Pack Display",
    "category": "deck_box",
    "subtype": "intro",
-   "kind": "box",
+   "kind": "deck",
    "released": "2013-02-01",
    "card_count": null,
    "contents": {
@@ -50057,7 +50057,7 @@
    "name": "Gatecrash Intro Packs Set of 5",
    "category": "subset",
    "subtype": "intro",
-   "kind": "box",
+   "kind": "deck",
    "released": "2013-02-01",
    "card_count": null,
    "contents": {
@@ -50458,7 +50458,7 @@
    "name": "Duel Decks: Sorin vs. Tibalt Display",
    "category": "deck_box",
    "subtype": "duel",
-   "kind": "box",
+   "kind": "deck",
    "released": "2013-03-15",
    "card_count": null,
    "contents": {
@@ -50660,7 +50660,7 @@
    "name": "Dragon's Maze Intro Pack Display",
    "category": "deck_box",
    "subtype": "intro",
-   "kind": "box",
+   "kind": "deck",
    "released": "2013-05-03",
    "card_count": null,
    "contents": {
@@ -50805,7 +50805,7 @@
    "name": "Dragon's Maze Intro Packs Set of 5",
    "category": "subset",
    "subtype": "intro",
-   "kind": "box",
+   "kind": "deck",
    "released": "2013-05-03",
    "card_count": null,
    "contents": {
@@ -51682,7 +51682,7 @@
    "name": "2014 Core Set Booster Battle Pack Display",
    "category": "deck_box",
    "subtype": "battle_pack",
-   "kind": "box",
+   "kind": "deck",
    "released": "2013-07-19",
    "card_count": null,
    "contents": {
@@ -58842,7 +58842,7 @@
    "name": "2014 Core Set Intro Pack Display",
    "category": "deck_box",
    "subtype": "intro",
-   "kind": "box",
+   "kind": "deck",
    "released": "2013-07-19",
    "card_count": null,
    "contents": {
@@ -58960,7 +58960,7 @@
    "name": "2014 Core Set Intro Packs Set of 5",
    "category": "subset",
    "subtype": "intro",
-   "kind": "box",
+   "kind": "deck",
    "released": "2013-07-19",
    "card_count": null,
    "contents": {
@@ -59249,7 +59249,7 @@
    "name": "Duel Decks: Heroes vs. Monsters Display",
    "category": "deck_box",
    "subtype": "duel",
-   "kind": "box",
+   "kind": "deck",
    "released": "2013-09-06",
    "card_count": null,
    "contents": {
@@ -59580,7 +59580,7 @@
    "name": "Theros Intro Pack Display",
    "category": "deck_box",
    "subtype": "intro",
-   "kind": "box",
+   "kind": "deck",
    "released": "2013-09-27",
    "card_count": null,
    "contents": {
@@ -59671,7 +59671,7 @@
    "name": "Theros Intro Packs Set of 5",
    "category": "subset",
    "subtype": "intro",
-   "kind": "box",
+   "kind": "deck",
    "released": "2013-09-27",
    "card_count": null,
    "contents": {
@@ -60130,7 +60130,7 @@
    "name": "Commander 2013 Commander Decks Set of 5",
    "category": "subset",
    "subtype": "commander",
-   "kind": "box",
+   "kind": "deck",
    "released": "2013-11-01",
    "card_count": null,
    "contents": {
@@ -60458,7 +60458,7 @@
    "name": "Born of the Gods Event Deck Display",
    "category": "deck_box",
    "subtype": "event",
-   "kind": "box",
+   "kind": "deck",
    "released": "2014-02-07",
    "card_count": null,
    "contents": {
@@ -60554,7 +60554,7 @@
    "name": "Born of the Gods Intro Pack Display",
    "category": "deck_box",
    "subtype": "intro",
-   "kind": "box",
+   "kind": "deck",
    "released": "2014-02-07",
    "card_count": null,
    "contents": {
@@ -60699,7 +60699,7 @@
    "name": "Born of the Gods Intro Packs Set of 5",
    "category": "subset",
    "subtype": "intro",
-   "kind": "box",
+   "kind": "deck",
    "released": "2014-02-07",
    "card_count": null,
    "contents": {
@@ -60913,7 +60913,7 @@
    "name": "Duel Decks: Jace vs. Vraska Display",
    "category": "deck_box",
    "subtype": "duel",
-   "kind": "box",
+   "kind": "deck",
    "released": "2014-03-14",
    "card_count": null,
    "contents": {
@@ -61061,7 +61061,7 @@
    "name": "Journey into Nyx Event Deck Display",
    "category": "deck_box",
    "subtype": "event",
-   "kind": "box",
+   "kind": "deck",
    "released": "2014-05-02",
    "card_count": null,
    "contents": {
@@ -61130,7 +61130,7 @@
    "name": "Journey into Nyx Intro Pack Display",
    "category": "deck_box",
    "subtype": "intro",
-   "kind": "box",
+   "kind": "deck",
    "released": "2014-05-02",
    "card_count": null,
    "contents": {
@@ -61302,7 +61302,7 @@
    "name": "Journey into Nyx Intro Packs Set of 5",
    "category": "subset",
    "subtype": "intro",
-   "kind": "box",
+   "kind": "deck",
    "released": "2014-05-02",
    "card_count": null,
    "contents": {
@@ -68912,7 +68912,7 @@
    "name": "2015 Core Set Intro Pack Display",
    "category": "deck_box",
    "subtype": "intro",
-   "kind": "box",
+   "kind": "deck",
    "released": "2014-07-18",
    "card_count": null,
    "contents": {
@@ -69084,7 +69084,7 @@
    "name": "2015 Core Set Intro Packs Set of 5",
    "category": "subset",
    "subtype": "intro",
-   "kind": "box",
+   "kind": "deck",
    "released": "2014-07-18",
    "card_count": null,
    "contents": {
@@ -69692,7 +69692,7 @@
    "name": "Duel Decks: Speed vs. Cunning Display",
    "category": "deck_box",
    "subtype": "duel",
-   "kind": "box",
+   "kind": "deck",
    "released": "2014-09-05",
    "card_count": null,
    "contents": {
@@ -69906,7 +69906,7 @@
    "name": "Khans of Tarkir Intro Pack Display",
    "category": "deck_box",
    "subtype": "intro",
-   "kind": "box",
+   "kind": "deck",
    "released": "2014-09-26",
    "card_count": null,
    "contents": {
@@ -70051,7 +70051,7 @@
    "name": "Khans of Tarkir Intro Packs Set of 5",
    "category": "subset",
    "subtype": "intro",
-   "kind": "box",
+   "kind": "deck",
    "released": "2014-09-26",
    "card_count": null,
    "contents": {
@@ -70480,7 +70480,7 @@
    "name": "Commander 2014 Commander Decks Set of 5",
    "category": "subset",
    "subtype": "commander",
-   "kind": "box",
+   "kind": "deck",
    "released": "2014-11-07",
    "card_count": null,
    "contents": {
@@ -71335,7 +71335,7 @@
    "name": "Fate Reforged Intro Pack Display",
    "category": "deck_box",
    "subtype": "intro",
-   "kind": "box",
+   "kind": "deck",
    "released": "2015-01-26",
    "card_count": null,
    "contents": {
@@ -71372,7 +71372,7 @@
    "name": "Fate Reforged Intro Packs Set of 5",
    "category": "subset",
    "subtype": "intro",
-   "kind": "box",
+   "kind": "deck",
    "released": "2015-01-26",
    "card_count": null,
    "contents": {
@@ -71434,7 +71434,7 @@
    "name": "Duel Decks: Elspeth vs. Kiora Display",
    "category": "deck_box",
    "subtype": "duel",
-   "kind": "box",
+   "kind": "deck",
    "released": "2015-02-27",
    "card_count": null,
    "contents": {
@@ -72527,7 +72527,7 @@
    "name": "Dragons of Tarkir Intro Pack Display",
    "category": "deck_box",
    "subtype": "intro",
-   "kind": "box",
+   "kind": "deck",
    "released": "2015-06-03",
    "card_count": null,
    "contents": {
@@ -72564,7 +72564,7 @@
    "name": "Dragons of Tarkir Intro Packs Set of 5",
    "category": "subset",
    "subtype": "intro",
-   "kind": "box",
+   "kind": "deck",
    "released": "2015-06-03",
    "card_count": null,
    "contents": {
@@ -72799,7 +72799,7 @@
    "name": "Magic Origins Intro Pack Display",
    "category": "deck_box",
    "subtype": "intro",
-   "kind": "box",
+   "kind": "deck",
    "released": "2015-07-15",
    "card_count": null,
    "contents": {
@@ -72836,7 +72836,7 @@
    "name": "Magic Origins Intro Packs Set of 5",
    "category": "subset",
    "subtype": "intro",
-   "kind": "box",
+   "kind": "deck",
    "released": "2015-07-15",
    "card_count": null,
    "contents": {
@@ -80473,7 +80473,7 @@
    "name": "Duel Decks: Zendikar vs. Eldrazi Display",
    "category": "deck_box",
    "subtype": "duel",
-   "kind": "box",
+   "kind": "deck",
    "released": "2015-08-28",
    "card_count": null,
    "contents": {
@@ -80741,7 +80741,7 @@
    "name": "Battle for Zendikar Intro Pack Display",
    "category": "deck_box",
    "subtype": "intro",
-   "kind": "box",
+   "kind": "deck",
    "released": "2015-10-02",
    "card_count": null,
    "contents": {
@@ -80886,7 +80886,7 @@
    "name": "Battle for Zendikar Intro Packs Set of 5",
    "category": "subset",
    "subtype": "intro",
-   "kind": "box",
+   "kind": "deck",
    "released": "2015-10-02",
    "card_count": null,
    "contents": {
@@ -80987,7 +80987,7 @@
    "name": "Commander 2015 Commander Decks Set of 5",
    "category": "subset",
    "subtype": "commander",
-   "kind": "box",
+   "kind": "deck",
    "released": "2015-10-27",
    "card_count": null,
    "contents": {
@@ -81338,7 +81338,7 @@
    "name": "Oath of the Gatewatch Intro Pack Display",
    "category": "deck_box",
    "subtype": "intro",
-   "kind": "box",
+   "kind": "deck",
    "released": "2016-01-22",
    "card_count": null,
    "contents": {
@@ -81456,7 +81456,7 @@
    "name": "Oath of the Gatewatch Intro Packs Set of 5",
    "category": "subset",
    "subtype": "intro",
-   "kind": "box",
+   "kind": "deck",
    "released": "2016-01-22",
    "card_count": null,
    "contents": {
@@ -81710,7 +81710,7 @@
    "name": "Duel Decks: Blessed vs. Cursed Display",
    "category": "deck_box",
    "subtype": "duel",
-   "kind": "box",
+   "kind": "deck",
    "released": "2016-02-26",
    "card_count": null,
    "contents": {
@@ -81828,7 +81828,7 @@
    "name": "Shadows over Innistrad Intro Pack Display",
    "category": "deck_box",
    "subtype": "intro",
-   "kind": "box",
+   "kind": "deck",
    "released": "2016-03-15",
    "card_count": null,
    "contents": {
@@ -81973,7 +81973,7 @@
    "name": "Shadows over Innistrad Intro Packs Set of 5",
    "category": "subset",
    "subtype": "intro",
-   "kind": "box",
+   "kind": "deck",
    "released": "2016-03-15",
    "card_count": null,
    "contents": {
@@ -89573,7 +89573,7 @@
    "name": "Commander 2016 Commander Decks Set of 5",
    "category": "subset",
    "subtype": "commander",
-   "kind": "box",
+   "kind": "deck",
    "released": "2016-05-30",
    "card_count": null,
    "contents": {
@@ -89763,7 +89763,7 @@
    "name": "Eldritch Moon Intro Pack Display",
    "category": "deck_box",
    "subtype": "intro",
-   "kind": "box",
+   "kind": "deck",
    "released": "2016-06-29",
    "card_count": null,
    "contents": {
@@ -89908,7 +89908,7 @@
    "name": "Eldritch Moon Intro Packs Set of 5",
    "category": "subset",
    "subtype": "intro",
-   "kind": "box",
+   "kind": "deck",
    "released": "2016-06-29",
    "card_count": null,
    "contents": {
@@ -90099,7 +90099,7 @@
    "name": "Duel Decks: Nissa vs. Ob Nixilis Display",
    "category": "deck_box",
    "subtype": "duel",
-   "kind": "box",
+   "kind": "deck",
    "released": "2016-09-02",
    "card_count": null,
    "contents": {
@@ -97457,7 +97457,7 @@
    "name": "Kaladesh Planeswalker Deck Display",
    "category": "deck_box",
    "subtype": "planeswalker",
-   "kind": "box",
+   "kind": "deck",
    "released": "2016-09-30",
    "card_count": null,
    "contents": {
@@ -97482,7 +97482,7 @@
    "name": "Kaladesh Planeswalker Decks Set of 2",
    "category": "subset",
    "subtype": "planeswalker",
-   "kind": "box",
+   "kind": "deck",
    "released": "2016-09-30",
    "card_count": null,
    "contents": {
@@ -97910,7 +97910,7 @@
    "name": "Aether Revolt Planeswalker Deck Display",
    "category": "deck_box",
    "subtype": "planeswalker",
-   "kind": "box",
+   "kind": "deck",
    "released": "2017-01-20",
    "card_count": null,
    "contents": {
@@ -97962,7 +97962,7 @@
    "name": "Aether Revolt Planeswalker Decks Set of 2",
    "category": "subset",
    "subtype": "planeswalker",
-   "kind": "box",
+   "kind": "deck",
    "released": "2017-01-20",
    "card_count": null,
    "contents": {
@@ -98129,7 +98129,7 @@
    "name": "Duel Decks: Mind vs. Might Display",
    "category": "deck_box",
    "subtype": "duel",
-   "kind": "box",
+   "kind": "deck",
    "released": "2017-03-31",
    "card_count": null,
    "contents": {
@@ -105594,7 +105594,7 @@
    "name": "Amonkhet Planeswalker Deck Display",
    "category": "deck_box",
    "subtype": "planeswalker",
-   "kind": "box",
+   "kind": "deck",
    "released": "2017-04-28",
    "card_count": null,
    "contents": {
@@ -105673,7 +105673,7 @@
    "name": "Amonkhet Planeswalker Decks Set of 2",
    "category": "subset",
    "subtype": "planeswalker",
-   "kind": "box",
+   "kind": "deck",
    "released": "2017-04-28",
    "card_count": null,
    "contents": {
@@ -106130,7 +106130,7 @@
    "name": "Hour of Devastation Planeswalker Deck Display",
    "category": "deck_box",
    "subtype": "planeswalker",
-   "kind": "box",
+   "kind": "deck",
    "released": "2017-07-14",
    "card_count": null,
    "contents": {
@@ -106209,7 +106209,7 @@
    "name": "Hour of Devastation Planeswalker Decks Set of 2",
    "category": "subset",
    "subtype": "planeswalker",
-   "kind": "box",
+   "kind": "deck",
    "released": "2017-07-14",
    "card_count": null,
    "contents": {
@@ -106404,7 +106404,7 @@
    "name": "Commander 2017 Commander Decks Set of 4",
    "category": "subset",
    "subtype": "commander",
-   "kind": "box",
+   "kind": "deck",
    "released": "2017-08-25",
    "card_count": null,
    "contents": {
@@ -107600,7 +107600,7 @@
    "name": "Ixalan Planeswalker Decks Set of 2",
    "category": "subset",
    "subtype": "planeswalker",
-   "kind": "box",
+   "kind": "deck",
    "released": "2017-09-29",
    "card_count": null,
    "contents": {
@@ -107728,7 +107728,7 @@
    "name": "Duel Decks: Merfolk vs. Goblins Display",
    "category": "deck_box",
    "subtype": "duel",
-   "kind": "box",
+   "kind": "deck",
    "released": "2017-10-24",
    "card_count": null,
    "contents": {
@@ -108445,7 +108445,7 @@
    "name": "Rivals of Ixalan Planeswalker Deck Display",
    "category": "deck_box",
    "subtype": "planeswalker",
-   "kind": "box",
+   "kind": "deck",
    "released": "2018-01-19",
    "card_count": null,
    "contents": {
@@ -108497,7 +108497,7 @@
    "name": "Rivals of Ixalan Planeswalker Decks Set of 2",
    "category": "subset",
    "subtype": "planeswalker",
-   "kind": "box",
+   "kind": "deck",
    "released": "2018-01-19",
    "card_count": null,
    "contents": {
@@ -108676,7 +108676,7 @@
    "name": "Duel Decks: Elves vs. Inventors Display",
    "category": "deck_box",
    "subtype": "duel",
-   "kind": "box",
+   "kind": "deck",
    "released": "2018-04-06",
    "card_count": null,
    "contents": {
@@ -108760,7 +108760,7 @@
    "name": "Challenger Deck 2018 Display",
    "category": "deck_box",
    "subtype": "challenger",
-   "kind": "box",
+   "kind": "deck",
    "released": "2018-04-06",
    "card_count": null,
    "contents": {
@@ -108856,7 +108856,7 @@
    "name": "Challenger Decks 2018 Set of 4",
    "category": "subset",
    "subtype": "challenger",
-   "kind": "box",
+   "kind": "deck",
    "released": "2018-04-06",
    "card_count": null,
    "contents": {
@@ -109258,7 +109258,7 @@
    "name": "Dominaria Planeswalker Deck Display",
    "category": "deck_box",
    "subtype": "planeswalker",
-   "kind": "box",
+   "kind": "deck",
    "released": "2018-04-27",
    "card_count": null,
    "contents": {
@@ -109283,7 +109283,7 @@
    "name": "Dominaria Planeswalker Decks Set of 2",
    "category": "subset",
    "subtype": "planeswalker",
-   "kind": "box",
+   "kind": "deck",
    "released": "2018-04-27",
    "card_count": null,
    "contents": {
@@ -110136,7 +110136,7 @@
    "name": "Core Set 2019 Planeswalker Deck Display",
    "category": "deck_box",
    "subtype": "planeswalker",
-   "kind": "box",
+   "kind": "deck",
    "released": "2018-07-13",
    "card_count": null,
    "contents": {
@@ -110281,7 +110281,7 @@
    "name": "Core Set 2019 Planeswalker Decks Set of 5",
    "category": "subset",
    "subtype": "planeswalker",
-   "kind": "box",
+   "kind": "deck",
    "released": "2018-07-13",
    "card_count": null,
    "contents": {
@@ -110550,7 +110550,7 @@
    "name": "Commander 2018 Commander Decks Set of 4",
    "category": "subset",
    "subtype": "commander",
-   "kind": "box",
+   "kind": "deck",
    "released": "2018-08-10",
    "card_count": null,
    "contents": {
@@ -111047,7 +111047,7 @@
    "name": "Guilds of Ravnica Planeswalker Deck Display",
    "category": "deck_box",
    "subtype": "planeswalker",
-   "kind": "box",
+   "kind": "deck",
    "released": "2018-10-05",
    "card_count": null,
    "contents": {
@@ -111126,7 +111126,7 @@
    "name": "Guilds of Ravnica Planeswalker Decks Set of 2",
    "category": "subset",
    "subtype": "planeswalker",
-   "kind": "box",
+   "kind": "deck",
    "released": "2018-10-05",
    "card_count": null,
    "contents": {
@@ -111381,7 +111381,7 @@
    "name": "Guilds of Ravnica Guild Kit Boros",
    "category": "kit",
    "subtype": "guild_kit",
-   "kind": "bundle",
+   "kind": "deck",
    "released": "2018-11-02",
    "card_count": 60,
    "contents": {
@@ -111402,7 +111402,7 @@
    "name": "Guilds of Ravnica Guild Kit Dimir",
    "category": "kit",
    "subtype": "guild_kit",
-   "kind": "bundle",
+   "kind": "deck",
    "released": "2018-11-02",
    "card_count": 60,
    "contents": {
@@ -111423,7 +111423,7 @@
    "name": "Guilds of Ravnica Guild Kit Golgari",
    "category": "kit",
    "subtype": "guild_kit",
-   "kind": "bundle",
+   "kind": "deck",
    "released": "2018-11-02",
    "card_count": 60,
    "contents": {
@@ -111444,7 +111444,7 @@
    "name": "Guilds of Ravnica Guild Kit Izzet",
    "category": "kit",
    "subtype": "guild_kit",
-   "kind": "bundle",
+   "kind": "deck",
    "released": "2018-11-02",
    "card_count": 60,
    "contents": {
@@ -111465,7 +111465,7 @@
    "name": "Guilds of Ravnica Guild Kit Selesnya",
    "category": "kit",
    "subtype": "guild_kit",
-   "kind": "bundle",
+   "kind": "deck",
    "released": "2018-11-02",
    "card_count": 60,
    "contents": {
@@ -111486,7 +111486,7 @@
    "name": "Guilds of Ravnica Guild Kits Set of 5",
    "category": "subset",
    "subtype": "guild_kit",
-   "kind": "box",
+   "kind": "deck",
    "released": "2018-11-02",
    "card_count": null,
    "contents": {
@@ -112234,7 +112234,7 @@
    "name": "Ravnica Allegiance Planeswalker Deck Display",
    "category": "deck_box",
    "subtype": "planeswalker",
-   "kind": "box",
+   "kind": "deck",
    "released": "2019-01-25",
    "card_count": null,
    "contents": {
@@ -112313,7 +112313,7 @@
    "name": "Ravnica Allegiance Planeswalker Decks Set of 2",
    "category": "subset",
    "subtype": "planeswalker",
-   "kind": "box",
+   "kind": "deck",
    "released": "2019-01-25",
    "card_count": null,
    "contents": {
@@ -112586,7 +112586,7 @@
    "name": "Ravnica Allegiance Guild Kit Azorius",
    "category": "kit",
    "subtype": "guild_kit",
-   "kind": "bundle",
+   "kind": "deck",
    "released": "2019-02-15",
    "card_count": 60,
    "contents": {
@@ -112607,7 +112607,7 @@
    "name": "Ravnica Allegiance Guild Kit Gruul",
    "category": "kit",
    "subtype": "guild_kit",
-   "kind": "bundle",
+   "kind": "deck",
    "released": "2019-02-15",
    "card_count": 60,
    "contents": {
@@ -112628,7 +112628,7 @@
    "name": "Ravnica Allegiance Guild Kit Orzhov",
    "category": "kit",
    "subtype": "guild_kit",
-   "kind": "bundle",
+   "kind": "deck",
    "released": "2019-02-15",
    "card_count": 60,
    "contents": {
@@ -112649,7 +112649,7 @@
    "name": "Ravnica Allegiance Guild Kit Rakdos",
    "category": "kit",
    "subtype": "guild_kit",
-   "kind": "bundle",
+   "kind": "deck",
    "released": "2019-02-15",
    "card_count": 60,
    "contents": {
@@ -112670,7 +112670,7 @@
    "name": "Ravnica Allegiance Guild Kit Simic",
    "category": "kit",
    "subtype": "guild_kit",
-   "kind": "bundle",
+   "kind": "deck",
    "released": "2019-02-15",
    "card_count": 60,
    "contents": {
@@ -112691,7 +112691,7 @@
    "name": "Ravnica Allegiance Guild Kits Set of 5",
    "category": "subset",
    "subtype": "guild_kit",
-   "kind": "box",
+   "kind": "deck",
    "released": "2019-02-15",
    "card_count": null,
    "contents": {
@@ -112872,7 +112872,7 @@
    "name": "Challenger Deck 2019 Display",
    "category": "deck_box",
    "subtype": "challenger",
-   "kind": "box",
+   "kind": "deck",
    "released": "2019-04-12",
    "card_count": null,
    "contents": {
@@ -112947,7 +112947,7 @@
    "name": "Challenger Decks 2019 Set of 4",
    "category": "subset",
    "subtype": "challenger",
-   "kind": "box",
+   "kind": "deck",
    "released": "2019-04-12",
    "card_count": null,
    "contents": {
@@ -113167,7 +113167,7 @@
    "name": "War of the Spark Planeswalker Deck Display",
    "category": "deck_box",
    "subtype": "planeswalker",
-   "kind": "box",
+   "kind": "deck",
    "released": "2019-05-03",
    "card_count": null,
    "contents": {
@@ -113246,7 +113246,7 @@
    "name": "War of the Spark Planeswalker Decks Set of 2",
    "category": "subset",
    "subtype": "planeswalker",
-   "kind": "box",
+   "kind": "deck",
    "released": "2019-05-03",
    "card_count": null,
    "contents": {
@@ -113998,7 +113998,7 @@
    "name": "Core Set 2020 Planeswalker Deck Display",
    "category": "deck_box",
    "subtype": "planeswalker",
-   "kind": "box",
+   "kind": "deck",
    "released": "2019-07-12",
    "card_count": null,
    "contents": {
@@ -114116,7 +114116,7 @@
    "name": "Core Set 2020 Planeswalker Decks Set of 5",
    "category": "subset",
    "subtype": "planeswalker",
-   "kind": "box",
+   "kind": "deck",
    "released": "2019-07-12",
    "card_count": null,
    "contents": {
@@ -114824,7 +114824,7 @@
    "name": "Commander 2019 Commander Decks Set of 4",
    "category": "subset",
    "subtype": "commander",
-   "kind": "box",
+   "kind": "deck",
    "released": "2019-08-23",
    "card_count": null,
    "contents": {
@@ -114915,7 +114915,7 @@
    "name": "Throne of Eldraine Brawl Deck Display",
    "category": "deck_box",
    "subtype": "brawl",
-   "kind": "box",
+   "kind": "deck",
    "released": "2019-10-04",
    "card_count": null,
    "contents": {
@@ -115032,7 +115032,7 @@
    "name": "Throne of Eldraine Brawl Decks Set of 4",
    "category": "subset",
    "subtype": "brawl",
-   "kind": "box",
+   "kind": "deck",
    "released": "2019-10-04",
    "card_count": null,
    "contents": {
@@ -115132,27 +115132,6 @@
    },
    "usd": 2615.88,
    "method": "contents"
-  },
-  {
-   "uuid": "1b37ed23-8b96-5fd5-af25-9104e8821759",
-   "set": "ELD",
-   "set_name": "Throne of Eldraine",
-   "name": "Throne of Eldraine Collector Booster Hanger Pack",
-   "category": "booster_pack",
-   "subtype": "collector",
-   "kind": "pack",
-   "released": "2019-10-04",
-   "card_count": null,
-   "contents": {
-    "sealed": [
-     {
-      "uuid": "61cb35b0-215b-5d52-bcd9-6f55e1769ab2",
-      "count": 1
-     }
-    ]
-   },
-   "usd": 33.08,
-   "method": "market"
   },
   {
    "uuid": "61cb35b0-215b-5d52-bcd9-6f55e1769ab2",
@@ -115311,7 +115290,7 @@
    "name": "Throne of Eldraine Planeswalker Deck Display",
    "category": "deck_box",
    "subtype": "planeswalker",
-   "kind": "box",
+   "kind": "deck",
    "released": "2019-10-04",
    "card_count": null,
    "contents": {
@@ -115390,7 +115369,7 @@
    "name": "Throne of Eldraine Planeswalker Decks Set of 2",
    "category": "subset",
    "subtype": "planeswalker",
-   "kind": "box",
+   "kind": "deck",
    "released": "2019-10-04",
    "card_count": null,
    "contents": {
@@ -123417,7 +123396,7 @@
    "name": "Theros Beyond Death Planeswalker Deck Display",
    "category": "deck_box",
    "subtype": "planeswalker",
-   "kind": "box",
+   "kind": "deck",
    "released": "2020-01-24",
    "card_count": null,
    "contents": {
@@ -123469,7 +123448,7 @@
    "name": "Theros Beyond Death Planeswalker Decks Set of 2",
    "category": "subset",
    "subtype": "planeswalker",
-   "kind": "box",
+   "kind": "deck",
    "released": "2020-01-24",
    "card_count": null,
    "contents": {
@@ -123551,28 +123530,6 @@
    "usd": null,
    "method": null,
    "booster": "promo"
-  },
-  {
-   "uuid": "839ddb0f-86eb-5661-b3ba-92eb823c7cfe",
-   "set": "THB",
-   "set_name": "Theros Beyond Death",
-   "name": "Theros Beyond Death Sleeved Collector Booster Pack",
-   "category": "booster_pack",
-   "subtype": "collector",
-   "kind": "pack",
-   "released": "2020-01-24",
-   "card_count": 15,
-   "contents": {
-    "packs": [
-     {
-      "set": "THB",
-      "code": "collector"
-     }
-    ]
-   },
-   "usd": 34.1,
-   "method": "contents",
-   "booster": "collector"
   },
   {
    "uuid": "3718cd40-f32a-58ec-9396-c68a4628a7db",
@@ -124197,7 +124154,7 @@
    "name": "Challenger Deck 2020 Display",
    "category": "deck_box",
    "subtype": "challenger",
-   "kind": "box",
+   "kind": "deck",
    "released": "2020-03-27",
    "card_count": null,
    "contents": {
@@ -124272,7 +124229,7 @@
    "name": "Challenger Decks 2020 Set of 4",
    "category": "subset",
    "subtype": "challenger",
-   "kind": "box",
+   "kind": "deck",
    "released": "2020-03-27",
    "card_count": null,
    "contents": {
@@ -124518,7 +124475,7 @@
    "name": "Commander 2020 Commander Decks Set of 5",
    "category": "subset",
    "subtype": "commander",
-   "kind": "box",
+   "kind": "deck",
    "released": "2020-05-15",
    "card_count": null,
    "contents": {
@@ -124650,27 +124607,6 @@
    "method": "contents"
   },
   {
-   "uuid": "8bb2388d-aa52-5a5f-9b7e-35ac51d0830c",
-   "set": "IKO",
-   "set_name": "Ikoria: Lair of Behemoths",
-   "name": "Ikoria: Lair of Behemoths Collector Booster Hanger Pack",
-   "category": "booster_pack",
-   "subtype": "collector",
-   "kind": "pack",
-   "released": "2020-05-15",
-   "card_count": null,
-   "contents": {
-    "sealed": [
-     {
-      "uuid": "7157ede1-21a6-51ec-8fb4-0ca29220f52c",
-      "count": 1
-     }
-    ]
-   },
-   "usd": 58.69,
-   "method": "market"
-  },
-  {
    "uuid": "7d372ac4-27c1-5d67-8676-b21eec7059c9",
    "set": "IKO",
    "set_name": "Ikoria: Lair of Behemoths",
@@ -124683,7 +124619,7 @@
    "contents": {
     "sealed": [
      {
-      "uuid": "8bb2388d-aa52-5a5f-9b7e-35ac51d0830c",
+      "uuid": "7157ede1-21a6-51ec-8fb4-0ca29220f52c",
       "count": 120
      }
     ]
@@ -125681,7 +125617,7 @@
    "name": "Core Set 2021 Planeswalker Deck Display",
    "category": "deck_box",
    "subtype": "planeswalker",
-   "kind": "box",
+   "kind": "deck",
    "released": "2020-07-03",
    "card_count": null,
    "contents": {
@@ -125799,7 +125735,7 @@
    "name": "Core Set 2021 Planeswalker Decks Set of 5",
    "category": "subset",
    "subtype": "planeswalker",
-   "kind": "box",
+   "kind": "deck",
    "released": "2020-07-03",
    "card_count": null,
    "contents": {
@@ -126398,7 +126334,7 @@
    "name": "Zendikar Rising Commander Deck Display",
    "category": "deck_box",
    "subtype": "commander",
-   "kind": "box",
+   "kind": "deck",
    "released": "2020-09-25",
    "card_count": null,
    "contents": {
@@ -126465,7 +126401,7 @@
    "name": "Zendikar Rising Commander Decks Set of 2",
    "category": "subset",
    "subtype": "commander",
-   "kind": "box",
+   "kind": "deck",
    "released": "2020-09-25",
    "card_count": null,
    "contents": {
@@ -126561,27 +126497,6 @@
    },
    "usd": 2427.06,
    "method": "market"
-  },
-  {
-   "uuid": "d2ab22c7-b20e-5ba0-bcdd-ec4578f4a349",
-   "set": "ZNR",
-   "set_name": "Zendikar Rising",
-   "name": "Zendikar Rising Collector Booster Hanger Pack",
-   "category": "booster_pack",
-   "subtype": "collector",
-   "kind": "pack",
-   "released": "2020-09-25",
-   "card_count": null,
-   "contents": {
-    "sealed": [
-     {
-      "uuid": "a23f1a83-e1de-5b30-8276-745cffbbaba3",
-      "count": 1
-     }
-    ]
-   },
-   "usd": 46.25,
-   "method": "contents"
   },
   {
    "uuid": "a23f1a83-e1de-5b30-8276-745cffbbaba3",
@@ -127287,27 +127202,6 @@
    "method": "contents"
   },
   {
-   "uuid": "9fd221b6-e2b0-5e36-847a-468f8acc80f1",
-   "set": "CMR",
-   "set_name": "Commander Legends",
-   "name": "Commander Legends Collector Booster Hanger Pack",
-   "category": "booster_pack",
-   "subtype": "collector",
-   "kind": "pack",
-   "released": "2020-11-20",
-   "card_count": null,
-   "contents": {
-    "sealed": [
-     {
-      "uuid": "001651e5-5141-5c9e-8f7c-b3bf3b23c148",
-      "count": 1
-     }
-    ]
-   },
-   "usd": 75.97,
-   "method": "market"
-  },
-  {
    "uuid": "001651e5-5141-5c9e-8f7c-b3bf3b23c148",
    "set": "CMR",
    "set_name": "Commander Legends",
@@ -127357,7 +127251,7 @@
    "name": "Commander Legends Commander Deck Display",
    "category": "deck_box",
    "subtype": "commander",
-   "kind": "box",
+   "kind": "deck",
    "released": "2020-11-20",
    "card_count": null,
    "contents": {
@@ -127403,7 +127297,7 @@
    "name": "Commander Legends Commander Decks Set of 2",
    "category": "subset",
    "subtype": "commander",
-   "kind": "box",
+   "kind": "deck",
    "released": "2020-11-20",
    "card_count": null,
    "contents": {
@@ -127561,7 +127455,7 @@
    "name": "Kaldheim Commander Deck Display",
    "category": "deck_box",
    "subtype": "commander",
-   "kind": "box",
+   "kind": "deck",
    "released": "2021-02-05",
    "card_count": null,
    "contents": {
@@ -127628,7 +127522,7 @@
    "name": "Kaldheim Commander Decks Set of 2",
    "category": "subset",
    "subtype": "commander",
-   "kind": "box",
+   "kind": "deck",
    "released": "2021-02-05",
    "card_count": null,
    "contents": {
@@ -127720,27 +127614,6 @@
    },
    "usd": 1972.5,
    "method": "market"
-  },
-  {
-   "uuid": "4ce2e107-7db9-5ce7-97b1-9b59d4a5e60a",
-   "set": "KHM",
-   "set_name": "Kaldheim",
-   "name": "Kaldheim Collector Booster Hanger Pack",
-   "category": "booster_pack",
-   "subtype": "collector",
-   "kind": "pack",
-   "released": "2021-02-05",
-   "card_count": null,
-   "contents": {
-    "sealed": [
-     {
-      "uuid": "646f84e7-6785-5e56-a1d7-2d2d228f110c",
-      "count": 1
-     }
-    ]
-   },
-   "usd": 38.3,
-   "method": "contents"
   },
   {
    "uuid": "646f84e7-6785-5e56-a1d7-2d2d228f110c",
@@ -128720,7 +128593,7 @@
    "name": "Challenger Deck 2021 Display",
    "category": "deck_box",
    "subtype": "challenger",
-   "kind": "box",
+   "kind": "deck",
    "released": "2021-04-02",
    "card_count": null,
    "contents": {
@@ -128795,7 +128668,7 @@
    "name": "Challenger Decks 2021 Set of 4",
    "category": "subset",
    "subtype": "challenger",
-   "kind": "box",
+   "kind": "deck",
    "released": "2021-04-02",
    "card_count": null,
    "contents": {
@@ -129139,27 +129012,6 @@
    "method": "market"
   },
   {
-   "uuid": "74a40242-efeb-550a-a7ce-b0fe2d620af8",
-   "set": "C21",
-   "set_name": "Commander 2021",
-   "name": "Commander 2021 Commander Deck Lorehold Legacies Minimal Packaging",
-   "category": "deck",
-   "subtype": "commander",
-   "kind": "deck",
-   "released": "2021-04-23",
-   "card_count": 100,
-   "contents": {
-    "decks": [
-     {
-      "set": "C21",
-      "name": "Lorehold Legacies"
-     }
-    ]
-   },
-   "usd": 55.72,
-   "method": "market"
-  },
-  {
    "uuid": "fc42f932-5d38-56f2-b7ab-95e4ac8c8c3b",
    "set": "C21",
    "set_name": "Commander 2021",
@@ -129179,27 +129031,6 @@
    },
    "usd": 60.45,
    "method": "market"
-  },
-  {
-   "uuid": "f49d67ec-1d9e-5bf1-baad-9d4590a45f68",
-   "set": "C21",
-   "set_name": "Commander 2021",
-   "name": "Commander 2021 Commander Deck Prismari Performance Minimal Packaging",
-   "category": "deck",
-   "subtype": "commander",
-   "kind": "deck",
-   "released": "2021-04-23",
-   "card_count": 100,
-   "contents": {
-    "decks": [
-     {
-      "set": "C21",
-      "name": "Prismari Performance"
-     }
-    ]
-   },
-   "usd": 79.59,
-   "method": "cards"
   },
   {
    "uuid": "7492727a-818c-5f60-8867-36f6fded0378",
@@ -129223,27 +129054,6 @@
    "method": "market"
   },
   {
-   "uuid": "91fc3d96-65d6-5c92-8718-12ecde722d95",
-   "set": "C21",
-   "set_name": "Commander 2021",
-   "name": "Commander 2021 Commander Deck Quantum Quandrix Minimal Packaging",
-   "category": "deck",
-   "subtype": "commander",
-   "kind": "deck",
-   "released": "2021-04-23",
-   "card_count": 100,
-   "contents": {
-    "decks": [
-     {
-      "set": "C21",
-      "name": "Quantum Quandrix"
-     }
-    ]
-   },
-   "usd": 78.56,
-   "method": "cards"
-  },
-  {
    "uuid": "8cfb8e6f-acbd-59e9-b791-4adb56330830",
    "set": "C21",
    "set_name": "Commander 2021",
@@ -129262,27 +129072,6 @@
     ]
    },
    "usd": 83.56,
-   "method": "market"
-  },
-  {
-   "uuid": "222a72ca-9f05-500e-9b5d-c9d76f27fbb9",
-   "set": "C21",
-   "set_name": "Commander 2021",
-   "name": "Commander 2021 Commander Deck Silverquill Statement Minimal Packaging",
-   "category": "deck",
-   "subtype": "commander",
-   "kind": "deck",
-   "released": "2021-04-23",
-   "card_count": 100,
-   "contents": {
-    "decks": [
-     {
-      "set": "C21",
-      "name": "Silverquill Statement"
-     }
-    ]
-   },
-   "usd": 88.0,
    "method": "market"
   },
   {
@@ -129307,34 +129096,13 @@
    "method": "market"
   },
   {
-   "uuid": "1583c4bf-0a17-5a83-b836-cea7c8413cc1",
-   "set": "C21",
-   "set_name": "Commander 2021",
-   "name": "Commander 2021 Commander Deck Witherbloom Witchcraft Minimal Packaging",
-   "category": "deck",
-   "subtype": "commander",
-   "kind": "deck",
-   "released": "2021-04-23",
-   "card_count": 100,
-   "contents": {
-    "decks": [
-     {
-      "set": "C21",
-      "name": "Witherbloom Witchcraft"
-     }
-    ]
-   },
-   "usd": 70.01,
-   "method": "market"
-  },
-  {
    "uuid": "106b0c1c-651e-5132-a483-680323bf95f3",
    "set": "C21",
    "set_name": "Commander 2021",
    "name": "Commander 2021 Commander Decks Set of 5",
    "category": "subset",
    "subtype": "commander",
-   "kind": "box",
+   "kind": "deck",
    "released": "2021-04-23",
    "card_count": null,
    "contents": {
@@ -129438,28 +129206,6 @@
    },
    "usd": 3733.02,
    "method": "contents"
-  },
-  {
-   "uuid": "9c107d5c-b4ca-5087-92ad-decf4c47db58",
-   "set": "STX",
-   "set_name": "Strixhaven: School of Mages",
-   "name": "Strixhaven: School of Mages Collector Booster Hanger Pack",
-   "category": "booster_pack",
-   "subtype": "collector",
-   "kind": "pack",
-   "released": "2021-04-23",
-   "card_count": 15,
-   "contents": {
-    "packs": [
-     {
-      "set": "STX",
-      "code": "collector"
-     }
-    ]
-   },
-   "usd": 54.99,
-   "method": "market",
-   "booster": "collector"
   },
   {
    "uuid": "52fca41e-cac5-5eb2-b107-0164e829d064",
@@ -130323,27 +130069,6 @@
    "method": "market"
   },
   {
-   "uuid": "52ab28eb-7953-5b19-bd13-17925c876196",
-   "set": "MH2",
-   "set_name": "Modern Horizons 2",
-   "name": "Modern Horizons 2 Collector Booster Hanger Pack",
-   "category": "booster_pack",
-   "subtype": "collector",
-   "kind": "pack",
-   "released": "2021-06-18",
-   "card_count": null,
-   "contents": {
-    "sealed": [
-     {
-      "uuid": "16d143d9-e957-54bc-8344-87a7ed85666d",
-      "count": 1
-     }
-    ]
-   },
-   "usd": 66.42,
-   "method": "market"
-  },
-  {
    "uuid": "16d143d9-e957-54bc-8344-87a7ed85666d",
    "set": "MH2",
    "set_name": "Modern Horizons 2",
@@ -130491,27 +130216,6 @@
     ]
    },
    "usd": 2839.95,
-   "method": "market"
-  },
-  {
-   "uuid": "84d9480c-4081-5c49-8c49-8e8f0f42b294",
-   "set": "MH2",
-   "set_name": "Modern Horizons 2",
-   "name": "Modern Horizons 2 Set Booster Hanger Pack",
-   "category": "booster_pack",
-   "subtype": "set",
-   "kind": "pack",
-   "released": "2021-06-18",
-   "card_count": null,
-   "contents": {
-    "sealed": [
-     {
-      "uuid": "1fc1a634-d083-59eb-8194-2e6da14e912e",
-      "count": 1
-     }
-    ]
-   },
-   "usd": 15.78,
    "method": "market"
   },
   {
@@ -130703,7 +130407,7 @@
    "name": "Adventures in the Forgotten Realms Commander Decks Set of 4",
    "category": "subset",
    "subtype": "commander",
-   "kind": "box",
+   "kind": "deck",
    "released": "2021-07-23",
    "card_count": null,
    "contents": {
@@ -130840,27 +130544,6 @@
    },
    "usd": 1865.47,
    "method": "market"
-  },
-  {
-   "uuid": "5c68a42a-99a2-5171-913f-fc318a992afe",
-   "set": "AFR",
-   "set_name": "Adventures in the Forgotten Realms",
-   "name": "Adventures in the Forgotten Realms Collector Booster Hanger Pack",
-   "category": "booster_pack",
-   "subtype": "collector",
-   "kind": "pack",
-   "released": "2021-07-23",
-   "card_count": null,
-   "contents": {
-    "sealed": [
-     {
-      "uuid": "d5512a78-bb11-5566-a634-7c9e4fa91396",
-      "count": 1
-     }
-    ]
-   },
-   "usd": 45.17,
-   "method": "contents"
   },
   {
    "uuid": "d5512a78-bb11-5566-a634-7c9e4fa91396",
@@ -132025,34 +131708,13 @@
    "method": "market"
   },
   {
-   "uuid": "1eb46285-39db-5049-be86-bc2d50b91d77",
-   "set": "MIC",
-   "set_name": "Midnight Hunt Commander",
-   "name": "Innistrad Midnight Hunt Commander Deck Coven Counters Minimal Packaging",
-   "category": "deck",
-   "subtype": "commander",
-   "kind": "deck",
-   "released": "2021-09-24",
-   "card_count": 100,
-   "contents": {
-    "decks": [
-     {
-      "set": "MIC",
-      "name": "Coven Counters"
-     }
-    ]
-   },
-   "usd": 54.51,
-   "method": "market"
-  },
-  {
    "uuid": "b5c7aeda-7a53-522d-a145-539c0d9da034",
    "set": "MIC",
    "set_name": "Midnight Hunt Commander",
    "name": "Innistrad Midnight Hunt Commander Deck Display",
    "category": "deck_box",
    "subtype": "commander",
-   "kind": "box",
+   "kind": "deck",
    "released": "2021-09-24",
    "card_count": null,
    "contents": {
@@ -132092,34 +131754,13 @@
    "method": "market"
   },
   {
-   "uuid": "316315d9-096e-5b71-98af-cbac73af1a81",
-   "set": "MIC",
-   "set_name": "Midnight Hunt Commander",
-   "name": "Innistrad Midnight Hunt Commander Deck Undead Unleashed Minimal Packaging",
-   "category": "deck",
-   "subtype": "commander",
-   "kind": "deck",
-   "released": "2021-09-24",
-   "card_count": 100,
-   "contents": {
-    "decks": [
-     {
-      "set": "MIC",
-      "name": "Undead Unleashed"
-     }
-    ]
-   },
-   "usd": 79.26,
-   "method": "cards"
-  },
-  {
    "uuid": "f1aa7d4d-11e1-51b4-9ebd-9154f028eff4",
    "set": "MIC",
    "set_name": "Midnight Hunt Commander",
    "name": "Innistrad Midnight Hunt Commander Decks Set of 2",
    "category": "subset",
    "subtype": "commander",
-   "kind": "box",
+   "kind": "deck",
    "released": "2021-09-24",
    "card_count": null,
    "contents": {
@@ -132253,27 +131894,6 @@
    },
    "usd": 1601.0,
    "method": "market"
-  },
-  {
-   "uuid": "4b8815d4-064c-58e1-8791-98bf10cabc7c",
-   "set": "MID",
-   "set_name": "Innistrad: Midnight Hunt",
-   "name": "Innistrad: Midnight Hunt Collector Booster Hanger Pack",
-   "category": "booster_pack",
-   "subtype": "collector",
-   "kind": "pack",
-   "released": "2021-09-24",
-   "card_count": null,
-   "contents": {
-    "sealed": [
-     {
-      "uuid": "454c853a-fb9f-52bc-8c06-83b1bb1f13e5",
-      "count": 1
-     }
-    ]
-   },
-   "usd": 27.97,
-   "method": "contents"
   },
   {
    "uuid": "454c853a-fb9f-52bc-8c06-83b1bb1f13e5",
@@ -132849,7 +132469,7 @@
    "name": "Pioneer Challenger Deck 2021 Display",
    "category": "deck_box",
    "subtype": "challenger",
-   "kind": "box",
+   "kind": "deck",
    "released": "2021-10-15",
    "card_count": null,
    "contents": {
@@ -132945,7 +132565,7 @@
    "name": "Pioneer Challenger Decks 2021 Set of 4",
    "category": "subset",
    "subtype": "challenger",
-   "kind": "box",
+   "kind": "deck",
    "released": "2021-10-15",
    "card_count": null,
    "contents": {
@@ -133479,7 +133099,7 @@
    "name": "Innistrad Crimson Vow Commander Deck Display",
    "category": "deck_box",
    "subtype": "commander",
-   "kind": "box",
+   "kind": "deck",
    "released": "2021-11-19",
    "card_count": null,
    "contents": {
@@ -133519,27 +133139,6 @@
    "method": "market"
   },
   {
-   "uuid": "38f12f84-e8e9-51fe-a1b0-294ac06d1192",
-   "set": "VOC",
-   "set_name": "Crimson Vow Commander",
-   "name": "Innistrad Crimson Vow Commander Deck Spirit Squadron Minimal Packaging",
-   "category": "deck",
-   "subtype": "commander",
-   "kind": "deck",
-   "released": "2021-11-19",
-   "card_count": 100,
-   "contents": {
-    "decks": [
-     {
-      "set": "VOC",
-      "name": "Spirit Squadron"
-     }
-    ]
-   },
-   "usd": 68.99,
-   "method": "market"
-  },
-  {
    "uuid": "9a8b9875-9c3f-50ec-a116-b979190701ef",
    "set": "VOC",
    "set_name": "Crimson Vow Commander",
@@ -133561,34 +133160,13 @@
    "method": "market"
   },
   {
-   "uuid": "6722661b-8fb4-5671-8881-46eb65737fc2",
-   "set": "VOC",
-   "set_name": "Crimson Vow Commander",
-   "name": "Innistrad Crimson Vow Commander Deck Vampiric Bloodline Minimal Packaging",
-   "category": "deck",
-   "subtype": "commander",
-   "kind": "deck",
-   "released": "2021-11-19",
-   "card_count": 100,
-   "contents": {
-    "decks": [
-     {
-      "set": "VOC",
-      "name": "Vampiric Bloodline"
-     }
-    ]
-   },
-   "usd": 145.0,
-   "method": "market"
-  },
-  {
    "uuid": "f867b5f6-b83f-5f38-9377-ee907190310c",
    "set": "VOC",
    "set_name": "Crimson Vow Commander",
    "name": "Innistrad Crimson Vow Commander Decks Set of 2",
    "category": "subset",
    "subtype": "commander",
-   "kind": "box",
+   "kind": "deck",
    "released": "2021-11-19",
    "card_count": null,
    "contents": {
@@ -133748,27 +133326,6 @@
    },
    "usd": 1669.95,
    "method": "market"
-  },
-  {
-   "uuid": "9efee6e3-9b8b-5da0-92be-59fd14a2561d",
-   "set": "VOW",
-   "set_name": "Innistrad: Crimson Vow",
-   "name": "Innistrad: Crimson Vow Collector Booster Hanger Pack",
-   "category": "booster_pack",
-   "subtype": "collector",
-   "kind": "pack",
-   "released": "2021-11-19",
-   "card_count": null,
-   "contents": {
-    "sealed": [
-     {
-      "uuid": "62ecdc0a-a59d-557b-a101-d12ea09b23d3",
-      "count": 1
-     }
-    ]
-   },
-   "usd": 35.03,
-   "method": "contents"
   },
   {
    "uuid": "62ecdc0a-a59d-557b-a101-d12ea09b23d3",
@@ -135437,34 +134994,13 @@
    "method": "market"
   },
   {
-   "uuid": "8b475fa7-b654-5171-a77f-15fdb9afaceb",
-   "set": "NEC",
-   "set_name": "Neon Dynasty Commander",
-   "name": "Kamigawa Neon Dynasty Commander Deck Buckle Up Minimal Packaging",
-   "category": "deck",
-   "subtype": "commander",
-   "kind": "deck",
-   "released": "2022-02-18",
-   "card_count": 100,
-   "contents": {
-    "decks": [
-     {
-      "set": "NEC",
-      "name": "Buckle Up"
-     }
-    ]
-   },
-   "usd": 81.25,
-   "method": "cards"
-  },
-  {
    "uuid": "db9b56cf-9a76-5c34-a646-0df60a404050",
    "set": "NEC",
    "set_name": "Neon Dynasty Commander",
    "name": "Kamigawa Neon Dynasty Commander Deck Display",
    "category": "deck_box",
    "subtype": "commander",
-   "kind": "box",
+   "kind": "deck",
    "released": "2022-02-18",
    "card_count": null,
    "contents": {
@@ -135504,34 +135040,13 @@
    "method": "market"
   },
   {
-   "uuid": "685a824b-6d40-58dd-b173-a8f20c7db081",
-   "set": "NEC",
-   "set_name": "Neon Dynasty Commander",
-   "name": "Kamigawa Neon Dynasty Commander Deck Upgrades Unleashed Minimal Packaging",
-   "category": "deck",
-   "subtype": "commander",
-   "kind": "deck",
-   "released": "2022-02-18",
-   "card_count": 100,
-   "contents": {
-    "decks": [
-     {
-      "set": "NEC",
-      "name": "Upgrades Unleashed"
-     }
-    ]
-   },
-   "usd": 71.57,
-   "method": "market"
-  },
-  {
    "uuid": "5c8df1e1-848c-5b78-8501-4c923c80c2aa",
    "set": "NEC",
    "set_name": "Neon Dynasty Commander",
    "name": "Kamigawa Neon Dynasty Commander Decks Set of 2",
    "category": "subset",
    "subtype": "commander",
-   "kind": "box",
+   "kind": "deck",
    "released": "2022-02-18",
    "card_count": null,
    "contents": {
@@ -136236,7 +135751,7 @@
    "name": "Streets of New Capenna Commander Decks Set of 5",
    "category": "subset",
    "subtype": "commander",
-   "kind": "box",
+   "kind": "deck",
    "released": "2022-03-06",
    "card_count": null,
    "contents": {
@@ -136336,7 +135851,7 @@
    "name": "Challenger Decks 2022 Set of 4",
    "category": "subset",
    "subtype": "challenger",
-   "kind": "box",
+   "kind": "deck",
    "released": "2022-03-06",
    "card_count": null,
    "contents": {
@@ -136369,7 +135884,7 @@
    "name": "Challenger Deck 2022 Display",
    "category": "deck_box",
    "subtype": "challenger",
-   "kind": "box",
+   "kind": "deck",
    "released": "2022-04-01",
    "card_count": null,
    "contents": {
@@ -136633,7 +136148,7 @@
    "name": "2022 Arena Starter Kit Case",
    "category": "deck_box",
    "subtype": "two_player_starter",
-   "kind": "box",
+   "kind": "deck",
    "released": "2022-04-29",
    "card_count": null,
    "contents": {
@@ -136768,27 +136283,6 @@
     ]
    },
    "usd": 1715.45,
-   "method": "market"
-  },
-  {
-   "uuid": "c30d0054-2f90-5d6e-8cce-360c3bd41185",
-   "set": "SNC",
-   "set_name": "Streets of New Capenna",
-   "name": "Streets of New Capenna Collector Booster Hanger Pack",
-   "category": "booster_pack",
-   "subtype": "collector",
-   "kind": "pack",
-   "released": "2022-04-29",
-   "card_count": null,
-   "contents": {
-    "sealed": [
-     {
-      "uuid": "f2dcb1b8-4923-5289-904b-6a9a517e9751",
-      "count": 1
-     }
-    ]
-   },
-   "usd": 30.34,
    "method": "market"
   },
   {
@@ -138450,27 +137944,6 @@
    "method": "market"
   },
   {
-   "uuid": "34d2b966-2d83-5683-a19f-48207b830207",
-   "set": "CLB",
-   "set_name": "Commander Legends: Battle for Baldur's Gate",
-   "name": "Commander Legends: Battle for Baldur's Gate Collector Booster Hanger Pack",
-   "category": "booster_pack",
-   "subtype": "collector",
-   "kind": "pack",
-   "released": "2022-06-10",
-   "card_count": null,
-   "contents": {
-    "sealed": [
-     {
-      "uuid": "c0fa8d42-016e-51a5-a6cf-d05167da13ba",
-      "count": 1
-     }
-    ]
-   },
-   "usd": 161.25,
-   "method": "market"
-  },
-  {
    "uuid": "c0fa8d42-016e-51a5-a6cf-d05167da13ba",
    "set": "CLB",
    "set_name": "Commander Legends: Battle for Baldur's Gate",
@@ -138520,33 +137993,6 @@
    "method": "market"
   },
   {
-   "uuid": "02c76da7-f1d6-518e-90a4-fb0f5cba35d0",
-   "set": "CLB",
-   "set_name": "Commander Legends: Battle for Baldur's Gate",
-   "name": "Commander Legends: Battle for Baldur's Gate Commander Deck Draconic Dissent Minimal Packaging",
-   "category": "deck",
-   "subtype": "commander",
-   "kind": "deck",
-   "released": "2022-06-10",
-   "card_count": 100,
-   "contents": {
-    "decks": [
-     {
-      "set": "CLB",
-      "name": "Draconic Dissent"
-     }
-    ],
-    "sealed": [
-     {
-      "uuid": "d72b8065-9cc3-531b-a4e6-16edfdec49bf",
-      "count": 1
-     }
-    ]
-   },
-   "usd": 169.55,
-   "method": "contents"
-  },
-  {
    "uuid": "f8c1403e-9a69-5a15-9076-64ca760b3bfb",
    "set": "CLB",
    "set_name": "Commander Legends: Battle for Baldur's Gate",
@@ -138572,33 +138018,6 @@
    },
    "usd": 172.86,
    "method": "market"
-  },
-  {
-   "uuid": "cf2088ea-a443-53f9-a7fd-40f5892359c3",
-   "set": "CLB",
-   "set_name": "Commander Legends: Battle for Baldur's Gate",
-   "name": "Commander Legends: Battle for Baldur's Gate Commander Deck Exit from Exile Minimal Packaging",
-   "category": "deck",
-   "subtype": "commander",
-   "kind": "deck",
-   "released": "2022-06-10",
-   "card_count": 100,
-   "contents": {
-    "decks": [
-     {
-      "set": "CLB",
-      "name": "Exit from Exile"
-     }
-    ],
-    "sealed": [
-     {
-      "uuid": "d72b8065-9cc3-531b-a4e6-16edfdec49bf",
-      "count": 1
-     }
-    ]
-   },
-   "usd": 147.03,
-   "method": "contents"
   },
   {
    "uuid": "7710eceb-d9c2-5da6-b233-d8d23303bfee",
@@ -138628,33 +138047,6 @@
    "method": "market"
   },
   {
-   "uuid": "df74addd-24aa-5293-a7f5-ea6da0927d8c",
-   "set": "CLB",
-   "set_name": "Commander Legends: Battle for Baldur's Gate",
-   "name": "Commander Legends: Battle for Baldur's Gate Commander Deck Mind Flayarrrs Minimal Packaging",
-   "category": "deck",
-   "subtype": "commander",
-   "kind": "deck",
-   "released": "2022-06-10",
-   "card_count": 100,
-   "contents": {
-    "decks": [
-     {
-      "set": "CLB",
-      "name": "Mind Flayarrrs"
-     }
-    ],
-    "sealed": [
-     {
-      "uuid": "d72b8065-9cc3-531b-a4e6-16edfdec49bf",
-      "count": 1
-     }
-    ]
-   },
-   "usd": 169.6,
-   "method": "contents"
-  },
-  {
    "uuid": "ae9ef0cb-c344-534f-94c0-fc2b0138d19e",
    "set": "CLB",
    "set_name": "Commander Legends: Battle for Baldur's Gate",
@@ -138682,40 +138074,13 @@
    "method": "market"
   },
   {
-   "uuid": "754656b3-e670-5f33-b3eb-5f1b56fe6599",
-   "set": "CLB",
-   "set_name": "Commander Legends: Battle for Baldur's Gate",
-   "name": "Commander Legends: Battle for Baldur's Gate Commander Deck Party Time Minimal Packaging",
-   "category": "deck",
-   "subtype": "commander",
-   "kind": "deck",
-   "released": "2022-06-10",
-   "card_count": 100,
-   "contents": {
-    "decks": [
-     {
-      "set": "CLB",
-      "name": "Party Time"
-     }
-    ],
-    "sealed": [
-     {
-      "uuid": "d72b8065-9cc3-531b-a4e6-16edfdec49bf",
-      "count": 1
-     }
-    ]
-   },
-   "usd": 161.5,
-   "method": "market"
-  },
-  {
    "uuid": "413cbdb6-8a21-5aa1-a861-0170c633bf1a",
    "set": "CLB",
    "set_name": "Commander Legends: Battle for Baldur's Gate",
    "name": "Commander Legends: Battle for Baldur's Gate Commander Decks Set of 4",
    "category": "deck_box",
    "subtype": "commander",
-   "kind": "box",
+   "kind": "deck",
    "released": "2022-06-10",
    "card_count": null,
    "contents": {
@@ -138952,141 +138317,6 @@
    "method": "market"
   },
   {
-   "uuid": "9bc35b71-be0e-5bd1-ab69-a11d4ee1a6ad",
-   "set": "NCC",
-   "set_name": "New Capenna Commander",
-   "name": "Streets of New Capenna Commander Deck Bedecked Brokers Minimal Packaging",
-   "category": "deck",
-   "subtype": "commander",
-   "kind": "deck",
-   "released": "2022-06-28",
-   "card_count": 100,
-   "contents": {
-    "decks": [
-     {
-      "set": "NCC",
-      "name": "Bedecked Brokers"
-     }
-    ],
-    "sealed": [
-     {
-      "uuid": "b04ae6cd-0c32-52e1-ad57-40d1cc8d26ef",
-      "count": 1
-     }
-    ]
-   },
-   "usd": 103.74,
-   "method": "contents"
-  },
-  {
-   "uuid": "bc60a74f-2603-5401-82d8-630502d6e660",
-   "set": "NCC",
-   "set_name": "New Capenna Commander",
-   "name": "Streets of New Capenna Commander Deck Cabaretti Cacophony Minimal Packaging",
-   "category": "deck",
-   "subtype": "commander",
-   "kind": "deck",
-   "released": "2022-06-28",
-   "card_count": 100,
-   "contents": {
-    "decks": [
-     {
-      "set": "NCC",
-      "name": "Cabaretti Cacophony"
-     }
-    ],
-    "sealed": [
-     {
-      "uuid": "b04ae6cd-0c32-52e1-ad57-40d1cc8d26ef",
-      "count": 1
-     }
-    ]
-   },
-   "usd": 80.33,
-   "method": "market"
-  },
-  {
-   "uuid": "879529b8-1ffa-5eb8-afa9-dc8389f57ca9",
-   "set": "NCC",
-   "set_name": "New Capenna Commander",
-   "name": "Streets of New Capenna Commander Deck Maestros Massacre Minimal Packaging",
-   "category": "deck",
-   "subtype": "commander",
-   "kind": "deck",
-   "released": "2022-06-28",
-   "card_count": 100,
-   "contents": {
-    "decks": [
-     {
-      "set": "NCC",
-      "name": "Maestros Massacre"
-     }
-    ],
-    "sealed": [
-     {
-      "uuid": "b04ae6cd-0c32-52e1-ad57-40d1cc8d26ef",
-      "count": 1
-     }
-    ]
-   },
-   "usd": 104.94,
-   "method": "contents"
-  },
-  {
-   "uuid": "1cc0da19-2b54-593b-84b1-f0bb12c34114",
-   "set": "NCC",
-   "set_name": "New Capenna Commander",
-   "name": "Streets of New Capenna Commander Deck Obscura Operation Minimal Packaging",
-   "category": "deck",
-   "subtype": "commander",
-   "kind": "deck",
-   "released": "2022-06-28",
-   "card_count": 100,
-   "contents": {
-    "decks": [
-     {
-      "set": "NCC",
-      "name": "Obscura Operation"
-     }
-    ],
-    "sealed": [
-     {
-      "uuid": "b04ae6cd-0c32-52e1-ad57-40d1cc8d26ef",
-      "count": 1
-     }
-    ]
-   },
-   "usd": 78.89,
-   "method": "market"
-  },
-  {
-   "uuid": "3be2adba-98b7-530b-9084-e323f9a9732c",
-   "set": "NCC",
-   "set_name": "New Capenna Commander",
-   "name": "Streets of New Capenna Commander Deck Riveteers Rampage Minimal Packaging",
-   "category": "deck",
-   "subtype": "commander",
-   "kind": "deck",
-   "released": "2022-06-28",
-   "card_count": 100,
-   "contents": {
-    "decks": [
-     {
-      "set": "NCC",
-      "name": "Riveteers Rampage"
-     }
-    ],
-    "sealed": [
-     {
-      "uuid": "b04ae6cd-0c32-52e1-ad57-40d1cc8d26ef",
-      "count": 1
-     }
-    ]
-   },
-   "usd": 74.99,
-   "method": "market"
-  },
-  {
    "uuid": "a90376bd-c915-5f64-8e55-b87d326680ee",
    "set": "2X2",
    "set_name": "Double Masters 2022",
@@ -139213,27 +138443,6 @@
    "usd": 23.65,
    "method": "market",
    "booster": "draft"
-  },
-  {
-   "uuid": "b4b707fc-bfd0-5a82-a7c9-711be6ce25b5",
-   "set": "2X2",
-   "set_name": "Double Masters 2022",
-   "name": "Double Masters 2022 Sleeved Draft Booster Pack",
-   "category": "booster_pack",
-   "subtype": "draft",
-   "kind": "pack",
-   "released": "2022-07-08",
-   "card_count": null,
-   "contents": {
-    "sealed": [
-     {
-      "uuid": "66793ae3-270b-5a9f-8a25-15e689c11508",
-      "count": 1
-     }
-    ]
-   },
-   "usd": 26.4,
-   "method": "market"
   },
   {
    "uuid": "de40ff5e-3fbb-5fdf-9529-1ce1c399e1ee",
@@ -140421,7 +139630,7 @@
    "name": "Dominaria United Commander Deck Display",
    "category": "deck_box",
    "subtype": "commander",
-   "kind": "box",
+   "kind": "deck",
    "released": "2022-09-09",
    "card_count": null,
    "contents": {
@@ -140500,7 +139709,7 @@
    "name": "Dominaria United Commander Decks Set of 2",
    "category": "subset",
    "subtype": "commander",
-   "kind": "box",
+   "kind": "deck",
    "released": "2022-09-09",
    "card_count": null,
    "contents": {
@@ -141677,7 +140886,7 @@
    "name": "Warhammer 40,000 Commander Decks Collector's Edition Set of 4",
    "category": "subset",
    "subtype": "commander",
-   "kind": "box",
+   "kind": "deck",
    "released": "2022-10-07",
    "card_count": null,
    "contents": {
@@ -141710,7 +140919,7 @@
    "name": "Warhammer 40,000 Commander Decks Set of 4",
    "category": "subset",
    "subtype": "commander",
-   "kind": "box",
+   "kind": "deck",
    "released": "2022-10-07",
    "card_count": null,
    "contents": {
@@ -142705,7 +141914,7 @@
    "name": "Pioneer Challenger Deck 2022 Display",
    "category": "deck_box",
    "subtype": "challenger",
-   "kind": "box",
+   "kind": "deck",
    "released": "2022-11-04",
    "card_count": null,
    "contents": {
@@ -142801,7 +142010,7 @@
    "name": "Pioneer Challenger Decks 2022 Set of 4",
    "category": "subset",
    "subtype": "challenger",
-   "kind": "box",
+   "kind": "deck",
    "released": "2022-11-04",
    "card_count": null,
    "contents": {
@@ -142977,7 +142186,7 @@
    "name": "The Brothers' War Commander Deck Display",
    "category": "deck_box",
    "subtype": "commander",
-   "kind": "box",
+   "kind": "deck",
    "released": "2022-11-18",
    "card_count": null,
    "contents": {
@@ -143056,7 +142265,7 @@
    "name": "The Brothers' War Commander Decks Set of 2",
    "category": "subset",
    "subtype": "commander",
-   "kind": "box",
+   "kind": "deck",
    "released": "2022-11-18",
    "card_count": null,
    "contents": {
@@ -143233,28 +142442,6 @@
    },
    "usd": 73.14,
    "method": "market",
-   "booster": "collector"
-  },
-  {
-   "uuid": "cd6aa86a-cabf-5f46-bce6-cd5c507cb9ff",
-   "set": "BRO",
-   "set_name": "The Brothers' War",
-   "name": "The Brothers' War Collector Booster Pack Minimal Packaging",
-   "category": "booster_pack",
-   "subtype": "collector",
-   "kind": "pack",
-   "released": "2022-11-18",
-   "card_count": 15,
-   "contents": {
-    "packs": [
-     {
-      "set": "BRO",
-      "code": "collector"
-     }
-    ]
-   },
-   "usd": 73.14,
-   "method": "contents",
    "booster": "collector"
   },
   {
@@ -144028,7 +143215,7 @@
    "name": "Starter Commander Decks Set of 5",
    "category": "subset",
    "subtype": "commander",
-   "kind": "box",
+   "kind": "deck",
    "released": "2022-12-02",
    "card_count": null,
    "contents": {
@@ -145809,7 +144996,7 @@
    "name": "Phyrexia: All Will Be One Commander Deck Display",
    "category": "deck_box",
    "subtype": "commander",
-   "kind": "box",
+   "kind": "deck",
    "released": "2023-02-10",
    "card_count": null,
    "contents": {
@@ -145861,7 +145048,7 @@
    "name": "Phyrexia: All Will Be One Commander Decks Set of 2",
    "category": "subset",
    "subtype": "commander",
-   "kind": "box",
+   "kind": "deck",
    "released": "2023-02-10",
    "card_count": null,
    "contents": {
@@ -145995,28 +145182,6 @@
    },
    "usd": 116.64,
    "method": "market",
-   "booster": "collector"
-  },
-  {
-   "uuid": "7f994578-5512-5c0d-a61c-acd039d1b6da",
-   "set": "ONE",
-   "set_name": "Phyrexia: All Will Be One",
-   "name": "Phyrexia: All Will Be One Collector Booster Pack Minimal Packaging",
-   "category": "booster_pack",
-   "subtype": "collector",
-   "kind": "pack",
-   "released": "2023-02-10",
-   "card_count": 15,
-   "contents": {
-    "packs": [
-     {
-      "set": "ONE",
-      "code": "collector"
-     }
-    ]
-   },
-   "usd": 116.64,
-   "method": "contents",
    "booster": "collector"
   },
   {
@@ -146476,7 +145641,7 @@
    "name": "March of the Machine Commander Decks Set of 5",
    "category": "subset",
    "subtype": "commander",
-   "kind": "box",
+   "kind": "deck",
    "released": "2023-02-20",
    "card_count": null,
    "contents": {
@@ -147964,27 +147129,6 @@
    "booster": "set"
   },
   {
-   "uuid": "8c5796bd-a058-5da6-a9ac-a9f48aa5b81c",
-   "set": "MOM",
-   "set_name": "March of the Machine",
-   "name": "March of the Machine Sleeved Set Booster Pack",
-   "category": "booster_pack",
-   "subtype": "set",
-   "kind": "pack",
-   "released": "2023-04-21",
-   "card_count": null,
-   "contents": {
-    "sealed": [
-     {
-      "uuid": "ffe20569-1726-5abf-921a-7667d2fbe138",
-      "count": 1
-     }
-    ]
-   },
-   "usd": 6.5,
-   "method": "market"
-  },
-  {
    "uuid": "ac88c9b3-48de-5299-bbe2-de2a243b41ad",
    "set": "MOM",
    "set_name": "March of the Machine",
@@ -148810,7 +147954,7 @@
    "name": "The Lord of the Rings Tales of Middle earth Commander Decks Set of 4",
    "category": "subset",
    "subtype": "commander",
-   "kind": "box",
+   "kind": "deck",
    "released": "2023-06-23",
    "card_count": null,
    "contents": {
@@ -149947,28 +149091,6 @@
    "booster": "collector"
   },
   {
-   "uuid": "50601b4a-feb5-5b4c-95b9-3d3620b65d78",
-   "set": "CMM",
-   "set_name": "Commander Masters",
-   "name": "Commander Masters Collector Booster Pack Minimal Packaging",
-   "category": "booster_pack",
-   "subtype": "collector",
-   "kind": "pack",
-   "released": "2023-08-04",
-   "card_count": 15,
-   "contents": {
-    "packs": [
-     {
-      "set": "CMM",
-      "code": "collector"
-     }
-    ]
-   },
-   "usd": 144.34,
-   "method": "contents",
-   "booster": "collector"
-  },
-  {
    "uuid": "1ee1ed05-d68c-5926-9cda-6f3daf4eb355",
    "set": "CMM",
    "set_name": "Commander Masters",
@@ -150083,7 +149205,7 @@
    "name": "Commander Masters Commander Decks Set of 4",
    "category": "subset",
    "subtype": "commander",
-   "kind": "box",
+   "kind": "deck",
    "released": "2023-08-04",
    "card_count": null,
    "contents": {
@@ -150778,7 +149900,7 @@
    "name": "Wilds of Eldraine Commander Deck Display",
    "category": "deck_box",
    "subtype": "commander",
-   "kind": "box",
+   "kind": "deck",
    "released": "2023-09-08",
    "card_count": null,
    "contents": {
@@ -150857,7 +149979,7 @@
    "name": "Wilds of Eldraine Commander Decks Set of 2",
    "category": "subset",
    "subtype": "commander",
-   "kind": "box",
+   "kind": "deck",
    "released": "2023-09-08",
    "card_count": null,
    "contents": {
@@ -151772,7 +150894,7 @@
    "name": "The Lost Caverns of Ixalan Commander Decks Set of 4",
    "category": "subset",
    "subtype": "commander",
-   "kind": "box",
+   "kind": "deck",
    "released": "2023-09-23",
    "card_count": null,
    "contents": {
@@ -152130,7 +151252,7 @@
    "name": "Doctor Who Commander Decks Set of 4",
    "category": "subset",
    "subtype": "commander",
-   "kind": "box",
+   "kind": "deck",
    "released": "2023-10-13",
    "card_count": null,
    "contents": {
@@ -152326,7 +151448,7 @@
    "name": "Fallout Commander Decks Set of 4",
    "category": "subset",
    "subtype": "commander",
-   "kind": "box",
+   "kind": "deck",
    "released": "2023-11-14",
    "card_count": null,
    "contents": {
@@ -153788,7 +152910,7 @@
    "name": "Murders at Karlov Manor Commander Decks Set of 4",
    "category": "subset",
    "subtype": "commander",
-   "kind": "box",
+   "kind": "deck",
    "released": "2023-12-07",
    "card_count": null,
    "contents": {
@@ -154216,7 +153338,7 @@
    "name": "Fifth Edition Starter Deck Display",
    "category": "limited_aid_case",
    "subtype": "starter_deck",
-   "kind": "box",
+   "kind": "deck",
    "released": "2024-01-02",
    "card_count": null,
    "contents": {
@@ -155285,7 +154407,7 @@
    "name": "Outlaws of Thunder Junction Commander Decks Set of 4",
    "category": "subset",
    "subtype": "commander",
-   "kind": "box",
+   "kind": "deck",
    "released": "2024-02-24",
    "card_count": null,
    "contents": {
@@ -155409,7 +154531,7 @@
    "name": "Fallout Commander Deck Display",
    "category": "deck_box",
    "subtype": "commander",
-   "kind": "box",
+   "kind": "deck",
    "released": "2024-03-08",
    "card_count": null,
    "contents": {
@@ -157479,7 +156601,7 @@
    "name": "Modern Horizons 3 Commander Decks Collector's Edition Set of 4",
    "category": "subset",
    "subtype": "commander",
-   "kind": "box",
+   "kind": "deck",
    "released": "2024-06-14",
    "card_count": null,
    "contents": {
@@ -157512,7 +156634,7 @@
    "name": "Modern Horizons 3 Commander Decks Set of 4",
    "category": "subset",
    "subtype": "commander",
-   "kind": "box",
+   "kind": "deck",
    "released": "2024-06-14",
    "card_count": null,
    "contents": {
@@ -158108,28 +157230,6 @@
    "booster": "collector"
   },
   {
-   "uuid": "62e900d5-937b-53d1-b345-b6e1e22bc070",
-   "set": "ACR",
-   "set_name": "Assassin's Creed",
-   "name": "Assassin's Creed Collector Booster Pack Minimal Packaging",
-   "category": "booster_pack",
-   "subtype": "collector",
-   "kind": "pack",
-   "released": "2024-07-05",
-   "card_count": 10,
-   "contents": {
-    "packs": [
-     {
-      "set": "ACR",
-      "code": "collector"
-     }
-    ]
-   },
-   "usd": 49.45,
-   "method": "contents",
-   "booster": "collector"
-  },
-  {
    "uuid": "c1d6cc2c-f892-5705-9979-de9ef54a0c7e",
    "set": "ACR",
    "set_name": "Assassin's Creed",
@@ -158161,7 +157261,7 @@
    "name": "Assassin's Creed Starter Kit Case",
    "category": "deck_box",
    "subtype": "two_player_starter",
-   "kind": "box",
+   "kind": "deck",
    "released": "2024-07-05",
    "card_count": null,
    "contents": {
@@ -159270,7 +158370,7 @@
    "name": "Bloomburrow Starter Kit Case",
    "category": "deck_box",
    "subtype": "two_player_starter",
-   "kind": "box",
+   "kind": "deck",
    "released": "2024-08-02",
    "card_count": null,
    "contents": {
@@ -159579,7 +158679,7 @@
    "name": "Bloomburrow Commander Decks Set of 4",
    "category": "subset",
    "subtype": "commander",
-   "kind": "box",
+   "kind": "deck",
    "released": "2024-08-02",
    "card_count": null,
    "contents": {
@@ -160464,7 +159564,7 @@
    "name": "Duskmourn: House of Horror Commander Decks Set of 4",
    "category": "subset",
    "subtype": "commander",
-   "kind": "box",
+   "kind": "deck",
    "released": "2024-09-27",
    "card_count": null,
    "contents": {
@@ -164138,28 +163238,6 @@
    "booster": "collector"
   },
   {
-   "uuid": "5f54e515-7d4f-58d9-b5d9-bfdd05906134",
-   "set": "DFT",
-   "set_name": "Aetherdrift",
-   "name": "Aetherdrift Collector Booster Pack Minimal Packaging",
-   "category": "booster_pack",
-   "subtype": "collector",
-   "kind": "pack",
-   "released": "2025-02-14",
-   "card_count": 15,
-   "contents": {
-    "packs": [
-     {
-      "set": "DFT",
-      "code": "collector"
-     }
-    ]
-   },
-   "usd": 26.58,
-   "method": "contents",
-   "booster": "collector"
-  },
-  {
    "uuid": "feb9c6c4-7fa5-501d-af5c-62ade70f41bc",
    "set": "DFT",
    "set_name": "Aetherdrift",
@@ -164494,7 +163572,7 @@
    "name": "Aetherdrift Commander Decks Set of 2",
    "category": "subset",
    "subtype": "commander",
-   "kind": "box",
+   "kind": "deck",
    "released": "2025-02-14",
    "card_count": null,
    "contents": {
@@ -165514,7 +164592,7 @@
    "name": "Tarkir: Dragonstorm Commander Decks Set of 5",
    "category": "subset",
    "subtype": "commander",
-   "kind": "box",
+   "kind": "deck",
    "released": "2025-04-11",
    "card_count": null,
    "contents": {
@@ -165897,28 +164975,6 @@
    },
    "usd": 49.51,
    "method": "market",
-   "booster": "collector"
-  },
-  {
-   "uuid": "fa37af83-8ede-58ba-a8cd-e3b3abfefc58",
-   "set": "TDM",
-   "set_name": "Tarkir: Dragonstorm",
-   "name": "Tarkir: Dragonstorm Collector Booster Pack Minimal Packaging",
-   "category": "booster_pack",
-   "subtype": "collector",
-   "kind": "pack",
-   "released": "2025-04-11",
-   "card_count": 15,
-   "contents": {
-    "packs": [
-     {
-      "set": "TDM",
-      "code": "collector"
-     }
-    ]
-   },
-   "usd": 49.51,
-   "method": "contents",
    "booster": "collector"
   },
   {
@@ -167660,7 +166716,7 @@
    "name": "Final Fantasy Commander Decks Collector's Edition Set of 4",
    "category": "subset",
    "subtype": "commander",
-   "kind": "box",
+   "kind": "deck",
    "released": "2025-06-13",
    "card_count": null,
    "contents": {
@@ -167693,7 +166749,7 @@
    "name": "Final Fantasy Commander Decks Set of 4",
    "category": "subset",
    "subtype": "commander",
-   "kind": "box",
+   "kind": "deck",
    "released": "2025-06-13",
    "card_count": null,
    "contents": {
@@ -168024,28 +167080,6 @@
     ]
    },
    "usd": 154.65,
-   "method": "market",
-   "booster": "collector"
-  },
-  {
-   "uuid": "311b7dab-f791-5400-960b-485dd76187f0",
-   "set": "FIN",
-   "set_name": "Final Fantasy",
-   "name": "Final Fantasy Collector Booster Pack Minimal Packaging",
-   "category": "booster_pack",
-   "subtype": "collector",
-   "kind": "pack",
-   "released": "2025-06-13",
-   "card_count": 15,
-   "contents": {
-    "packs": [
-     {
-      "set": "FIN",
-      "code": "collector"
-     }
-    ]
-   },
-   "usd": 161.8,
    "method": "market",
    "booster": "collector"
   },
@@ -168490,7 +167524,7 @@
    "name": "Final Fantasy Starter Kit Case",
    "category": "deck_box",
    "subtype": "starter_deck",
-   "kind": "box",
+   "kind": "deck",
    "released": "2025-06-13",
    "card_count": null,
    "contents": {
@@ -168766,7 +167800,7 @@
    "name": "Edge of Eternities Commander Decks Set of 2",
    "category": "subset",
    "subtype": "commander",
-   "kind": "box",
+   "kind": "deck",
    "released": "2025-08-01",
    "card_count": null,
    "contents": {
@@ -168791,7 +167825,7 @@
    "name": "Edge of Eternities Commander Decks Set of 4",
    "category": "subset",
    "subtype": "commander",
-   "kind": "box",
+   "kind": "deck",
    "released": "2025-08-01",
    "card_count": null,
    "contents": {
@@ -168947,28 +167981,6 @@
    },
    "usd": 76.5,
    "method": "market",
-   "booster": "collector"
-  },
-  {
-   "uuid": "50ec8107-35d1-5635-8ac8-220e2ca39a29",
-   "set": "EOE",
-   "set_name": "Edge of Eternities",
-   "name": "Edge of Eternities Collector Booster Pack Minimal Packaging",
-   "category": "booster_pack",
-   "subtype": "collector",
-   "kind": "pack",
-   "released": "2025-08-01",
-   "card_count": 15,
-   "contents": {
-    "packs": [
-     {
-      "set": "EOE",
-      "code": "collector"
-     }
-    ]
-   },
-   "usd": 76.5,
-   "method": "contents",
    "booster": "collector"
   },
   {
@@ -169522,28 +168534,6 @@
     ]
    },
    "usd": 40.81,
-   "method": "market",
-   "booster": "collector"
-  },
-  {
-   "uuid": "cfbef69e-33ee-59ab-8105-a19cd0a244e0",
-   "set": "SPM",
-   "set_name": "Marvel's Spider-Man",
-   "name": "Marvel's Spider-Man Collector Booster Pack Minimal Packaging",
-   "category": "booster_pack",
-   "subtype": "collector",
-   "kind": "pack",
-   "released": "2025-09-26",
-   "card_count": 15,
-   "contents": {
-    "packs": [
-     {
-      "set": "SPM",
-      "code": "collector"
-     }
-    ]
-   },
-   "usd": 48.99,
    "method": "market",
    "booster": "collector"
   },
@@ -170228,7 +169218,7 @@
    "name": "Marvel's Spider-Man Welcome Decks Set of 5",
    "category": "subset",
    "subtype": "welcome",
-   "kind": "box",
+   "kind": "deck",
    "released": "2025-09-26",
    "card_count": null,
    "contents": {
@@ -172507,28 +171497,6 @@
    "booster": "collector"
   },
   {
-   "uuid": "f1639bbf-f2da-5909-ae30-62f72c9cf91f",
-   "set": "TLA",
-   "set_name": "Avatar: The Last Airbender",
-   "name": "Avatar: The Last Airbender Collector Booster Pack Minimal Packaging",
-   "category": "booster_pack",
-   "subtype": "collector",
-   "kind": "pack",
-   "released": "2025-11-21",
-   "card_count": 15,
-   "contents": {
-    "packs": [
-     {
-      "set": "TLA",
-      "code": "collector"
-     }
-    ]
-   },
-   "usd": 56.12,
-   "method": "market",
-   "booster": "collector"
-  },
-  {
    "uuid": "e0bf7700-212c-58a0-b684-0aa9e4677ddf",
    "set": "TLA",
    "set_name": "Avatar: The Last Airbender",
@@ -173246,7 +172214,7 @@
    "name": "Final Fantasy Commander Deck Limit Break Game Edition Case",
    "category": "subset",
    "subtype": "commander",
-   "kind": "box",
+   "kind": "deck",
    "released": "2025-12-05",
    "card_count": null,
    "contents": {
@@ -173395,7 +172363,7 @@
    "name": "Lorwyn Eclipsed Commander Deck Display",
    "category": "deck_box",
    "subtype": "commander",
-   "kind": "box",
+   "kind": "deck",
    "released": "2026-01-23",
    "card_count": null,
    "contents": {
@@ -173416,7 +172384,7 @@
    "name": "Lorwyn Eclipsed Commander Decks Set of 2",
    "category": "subset",
    "subtype": "commander",
-   "kind": "box",
+   "kind": "deck",
    "released": "2026-01-23",
    "card_count": null,
    "contents": {
@@ -173462,7 +172430,7 @@
    "name": "Lorwyn Eclipsed 60-Card Theme Deck Display",
    "category": "deck_box",
    "subtype": "theme",
-   "kind": "box",
+   "kind": "deck",
    "released": "2026-01-23",
    "card_count": null,
    "contents": {
@@ -173483,7 +172451,7 @@
    "name": "Lorwyn Eclipsed 60-Card Theme Deck Display Case",
    "category": "deck_box",
    "subtype": "theme",
-   "kind": "box",
+   "kind": "deck",
    "released": "2026-01-23",
    "card_count": null,
    "contents": {
@@ -173525,7 +172493,7 @@
    "name": "Lorwyn Eclipsed 60-Card Theme Decks Set of 2",
    "category": "subset",
    "subtype": "theme",
-   "kind": "box",
+   "kind": "deck",
    "released": "2026-01-23",
    "card_count": null,
    "contents": {
@@ -173680,28 +172648,6 @@
     ]
    },
    "usd": 45.05,
-   "method": "market",
-   "booster": "collector"
-  },
-  {
-   "uuid": "ebaadc33-ebb4-5792-becb-fc12b358843c",
-   "set": "ECL",
-   "set_name": "Lorwyn Eclipsed",
-   "name": "Lorwyn Eclipsed Collector Booster Pack Minimal Packaging",
-   "category": "booster_pack",
-   "subtype": "collector",
-   "kind": "pack",
-   "released": "2026-01-23",
-   "card_count": 15,
-   "contents": {
-    "packs": [
-     {
-      "set": "ECL",
-      "code": "collector"
-     }
-    ]
-   },
-   "usd": 43.26,
    "method": "market",
    "booster": "collector"
   },
@@ -175010,7 +173956,7 @@
    "name": "Teenage Mutant Ninja Turtles Commander Deck Turtle Power Case",
    "category": "deck_box",
    "subtype": "commander",
-   "kind": "box",
+   "kind": "deck",
    "released": "2026-03-06",
    "card_count": null,
    "contents": {
@@ -175183,28 +174129,6 @@
    },
    "usd": 38.71,
    "method": "market",
-   "booster": "collector"
-  },
-  {
-   "uuid": "8cf40473-f67f-5baf-85f3-afc31e3ea840",
-   "set": "TMT",
-   "set_name": "Teenage Mutant Ninja Turtles",
-   "name": "Teenage Mutant Ninja Turtles Collector Booster Pack Minimal Packaging",
-   "category": "booster_pack",
-   "subtype": "collector",
-   "kind": "pack",
-   "released": "2026-03-06",
-   "card_count": 15,
-   "contents": {
-    "packs": [
-     {
-      "set": "TMT",
-      "code": "collector"
-     }
-    ]
-   },
-   "usd": 38.71,
-   "method": "contents",
    "booster": "collector"
   },
   {
@@ -175710,7 +174634,7 @@
    "name": "Teenage Mutant Ninja Turtles Turtle Team-Up Case",
    "category": "deck_box",
    "subtype": "default",
-   "kind": "box",
+   "kind": "deck",
    "released": "2026-03-06",
    "card_count": null,
    "contents": {
@@ -176060,7 +174984,7 @@
    "name": "Secrets of Strixhaven Commander Decks Set of 5",
    "category": "subset",
    "subtype": "commander",
-   "kind": "box",
+   "kind": "deck",
    "released": "2026-04-24",
    "card_count": null,
    "contents": {
@@ -176097,7 +175021,7 @@
    "name": "Secrets of Strixhaven 60-Card Theme Deck Display",
    "category": "deck_box",
    "subtype": "theme",
-   "kind": "box",
+   "kind": "deck",
    "released": "2026-04-24",
    "card_count": null,
    "contents": {
@@ -176118,7 +175042,7 @@
    "name": "Secrets of Strixhaven 60-Card Theme Deck Display Case",
    "category": "deck_box",
    "subtype": "theme",
-   "kind": "box",
+   "kind": "deck",
    "released": "2026-04-24",
    "card_count": null,
    "contents": {
@@ -176356,21 +175280,6 @@
    "usd": 48.37,
    "method": "market",
    "booster": "collector"
-  },
-  {
-   "uuid": "9d21c5f7-0df9-5718-92fb-bb102f9faffd",
-   "set": "SOS",
-   "set_name": "Secrets of Strixhaven",
-   "name": "Secrets of Strixhaven Collector Booster Pack Minimal Packaging",
-   "category": "booster_pack",
-   "subtype": "collector",
-   "kind": "pack",
-   "released": "2026-04-24",
-   "card_count": null,
-   "contents": {},
-   "usd": 59.49,
-   "method": "market",
-   "on_sale": false
   },
   {
    "uuid": "8c047751-031d-5113-8b80-682508f0af03",
@@ -176848,7 +175757,7 @@
    "name": "Secrets of Strixhaven Theme Decks Set of 2",
    "category": "subset",
    "subtype": "theme",
-   "kind": "box",
+   "kind": "deck",
    "released": "2026-04-24",
    "card_count": null,
    "contents": {
@@ -176978,7 +175887,7 @@
    "name": "Welcome Decks 2026 Set of 5",
    "category": "subset",
    "subtype": "welcome",
-   "kind": "box",
+   "kind": "deck",
    "released": "2026-04-24",
    "card_count": null,
    "contents": {
@@ -178321,7 +177230,7 @@
    "name": "Marvel Super Heroes Commander Decks Collector's Edition Set of 4",
    "category": "subset",
    "subtype": "commander",
-   "kind": "box",
+   "kind": "deck",
    "released": "2026-06-26",
    "card_count": null,
    "contents": {
@@ -178354,7 +177263,7 @@
    "name": "Marvel Super Heroes Commander Decks Set of 4",
    "category": "subset",
    "subtype": "commander",
-   "kind": "box",
+   "kind": "deck",
    "released": "2026-06-26",
    "card_count": null,
    "contents": {
@@ -178742,21 +177651,6 @@
    "usd": 41.25,
    "method": "market",
    "booster": "collector"
-  },
-  {
-   "uuid": "71d73a2a-c64f-5900-b052-2d2eadfc451a",
-   "set": "MSH",
-   "set_name": "Marvel Super Heroes",
-   "name": "Marvel Super Heroes Collector Booster Pack Minimal Packaging",
-   "category": "booster_pack",
-   "subtype": "collector",
-   "kind": "pack",
-   "released": "2026-06-26",
-   "card_count": null,
-   "contents": {},
-   "usd": null,
-   "method": null,
-   "on_sale": false
   },
   {
    "uuid": "82f49f59-6092-5413-a625-64bfb65cc85a",
@@ -182225,7 +181119,7 @@
    "name": "Foundations Commander Decks Set of 5",
    "category": "subset",
    "subtype": "commander",
-   "kind": "box",
+   "kind": "deck",
    "released": "2026-10-02",
    "card_count": null,
    "contents": {
@@ -183107,7 +182001,7 @@
    "name": "Star Trek Commander Decks Collector's Edition Set of 4",
    "category": "subset",
    "subtype": "commander",
-   "kind": "box",
+   "kind": "deck",
    "released": "2026-11-13",
    "card_count": null,
    "contents": {
@@ -183140,7 +182034,7 @@
    "name": "Star Trek Commander Decks Set of 4",
    "category": "subset",
    "subtype": "commander",
-   "kind": "box",
+   "kind": "deck",
    "released": "2026-11-13",
    "card_count": null,
    "contents": {

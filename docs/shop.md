@@ -20,23 +20,27 @@ Until v1.0.2 the shop sold what MTGJSON describes a **booster recipe** for: 398 
 
 ### What is on the shelves
 
-`content/sealed-products.json` (3.7 MB, committed, `as_of` 2026-12-01) is the catalogue: **4,661 products in 342 sets**, each with its set, name, category and subtype, its release date, what is inside it and what one sealed copy is worth in US dollars. 4,199 are MTGJSON sealed products, each with its uuid; the other 462 are booster recipes MTGJSON describes without selling a product for, which the shop has always been free to sell as packs.
+`content/sealed-products.json` (3.7 MB, committed, `as_of` 2026-12-01) is the catalogue: **4,611 products in 342 sets** since v1.0.4 (4,661 in v1.0.2 and v1.0.3, with the packaging twins below), each with its set, name, category and subtype, its release date, what is inside it and what one sealed copy is worth in US dollars. 4,149 are MTGJSON sealed products, each with its uuid; the other 462 are booster recipes MTGJSON describes without selling a product for, which the shop has always been free to sell as packs.
 
 | Shelf | In the catalogue | On the shelf | What it holds |
 | --- | ---: | ---: | --- |
-| Packs | 488 | 460 | A booster, a theme booster, a Jumpstart pack, a tournament pack: one pack you tear open |
-| Decks | 961 | 961 | Commander decks, planeswalker decks, starter and welcome decks, Challenger decks, Secret Lair drops with a fixed list |
-| Boxes | 1,039 | 1,034 | Booster boxes, cases, display boxes: a box of packs |
-| Bundles | 395 | 386 | Bundles and fat packs, gift editions, prerelease kits |
-| Specials | 1,778 | 1,362 | Everything else Magic has sold sealed: box sets, collectors' sets, land stations, convention and promo packs |
+| Packs | 458 | 446 | A booster, a theme booster, a Jumpstart pack: one pack you tear open |
+| Decks | 1,329 | 1,327 | Every deck (v1.0.4): Commander, planeswalker, theme, intro, starter, welcome, duel and Challenger decks, the classic Starter and Tournament Decks, the Guild Kits and the Premium Deck Series, Secret Lair drops with a fixed list, and every set, display and case of decks |
+| Boxes | 686 | 682 | Booster boxes and cases: a box of packs |
+| Bundles | 362 | 354 | Bundles and fat packs, gift editions, prerelease kits, deck builder's toolkits |
+| Specials | 1,776 | 1,360 | Everything else Magic has sold sealed: box sets, collectors' sets, land stations, convention and promo packs |
 
 All 398 products of the price list are in the catalogue, every one of them matched, so nothing the shop sold is left behind.
 
-444 of the 4,661 are **components**, not sold: a pack that exists only inside another product (the booster a box holds 36 of), or a product that hands nothing over. 4,217 are on the shelf; 99 of those wait for a price ([a product with no price is not sold](#prices)).
+442 of the 4,611 are **components**, not sold: a pack that exists only inside another product (the booster a box holds 36 of), or a product that hands nothing over. 4,169 are on the shelf; 99 of those wait for a price ([a product with no price is not sold](#prices)).
 
-**One recipe, one pack.** The 4,661 rows make **4,647 products**: fourteen sets' Collector Boosters come twice in the catalogue, as the plain pack and as its "Minimal Packaging" or "Sleeved" twin, two sealed products that open the same booster recipe. The shop finds a product by its recipe, so each pair is one pack on the shelf, and Packs holds 460 rather than 474 (found in v1.0.3, when the catalogue first reached the shop).
+**Every deck on Decks** (v1.0.4, the owner's decision of 2026-12-01: "All decks in the decks tab, even the classic ones. The goal is organization."). A deck is one MTGJSON files as a deck, a classic randomized Starter or Tournament Deck, a Guild Kit, or a Premium Deck Series box set that is nothing but a deck list; and a set, display or case that holds decks and nothing else, in every configuration it may come in (the owner chose these too). 388 products moved: 353 sets and displays from Boxes, 33 classic decks and Guild Kits from Bundles, 2 Premium Deck Series from Specials. A box set that holds deck lists among other things (the Foundations Beginner Box, Throne of Eldraine's Deluxe Collection) stays where it was, and so does a Deck Builder's Toolkit, which is not a deck.
 
-The shelf a product lands on comes from MTGJSON's `category` and `subtype` (`scripts/sealed_products.py` `KINDS`), and the file names it each row's `kind`, and a product the shop already sold keeps everything it had — its name, its market value, its price, its collation — and only gains its uuid, shelf, category and contents. 983 of the catalogue's rows are the shop's existing booster products, matched by set and booster code, then by set and name.
+**Packaging twins are left out** (v1.0.4: "You can leave out the minimal packaging or sleeved versions as long as they have the same content"). A Minimal Packaging, Sleeved or Hanger product whose plain counterpart in the same set holds the same, holds just that counterpart, or lists nothing of its own: 50 of them, 20 Commander decks in minimal packaging and 30 Collector, Set and Draft Boosters. What held one holds its plain counterpart instead (Ikoria's Hanger Pack Case: 120 Collector Boosters). The Battlebond Blister Pack, six boosters, is not a twin. In v1.0.3 fourteen of them had shared their plain pack's recipe and so its product, and the other 36 were products of their own; **a shop that holds them takes them off the shelf** (`sale_reason` "No longer in the sealed catalogue"), leaving them in the table for the packs bought of them, unless staff have set them themselves.
+
+The rules are `shelve` in `scripts/sealed_products.py`: the full run applies them, and `python -I scripts/sealed_products.py --reshelve` applies them to the committed file without downloading anything. `tests/test_shelves.py` holds the committed file to them.
+
+The shelf a product lands on comes from MTGJSON's `category` and `subtype` (`scripts/sealed_products.py` `KINDS`), with every deck on Decks since v1.0.4 (`shelve`), and the file names it each row's `kind`, and a product the shop already sold keeps everything it had — its name, its market value, its price, its collation — and only gains its uuid, shelf, category and contents. 983 of the catalogue's rows are the shop's existing booster products, matched by set and booster code, then by set and name.
 
 ### Why the shelves stayed empty after v1.0.2 (fixed in v1.0.3)
 
