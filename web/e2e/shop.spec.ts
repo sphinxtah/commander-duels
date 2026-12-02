@@ -71,6 +71,20 @@ test.describe("Leng's card shop", () => {
     await expect(
       tabs.getByRole("tab", { name: "Packs", exact: true }),
     ).toHaveAttribute("aria-selected", "true");
+    // Each tab reads its own shelf (v1.0.4: until then only Packs and Starter decks ever showed
+    // their products). The test booster is a pack: Decks does not list it, and Packs does again.
+    const booster = shelves.getByRole("listitem", { name: PRODUCT });
+    await expect(booster).toBeVisible();
+    const decksTab = tabs.getByRole("tab", { name: "Decks", exact: true });
+    await decksTab.click();
+    await expect(decksTab).toHaveAttribute("aria-selected", "true");
+    await expect(
+      shelves.getByText(/^\d+ of \d+ products? for sale\.$/),
+    ).toBeVisible();
+    await expect(booster).toHaveCount(0);
+    await tabs.getByRole("tab", { name: "Packs", exact: true }).click();
+    await expect(booster).toBeVisible();
+
     await shelves.getByLabel("Search by set name or code").fill("znr");
     const product = shelves.getByRole("listitem", { name: PRODUCT });
     // Its static price: $4.97 at 150 tokens a dollar (v1.0.1; 2,485 tokens at v1.0.0's 500).

@@ -39,7 +39,8 @@ export function WeeklySale({
         <span className={styles.saleTag}>{sale.percent}% off</span>
       </h2>
       <p className={styles.saleWhen}>
-        Until {saleEnds(sale.ends_at)}. Five other packs go on sale each week.
+        Until {saleEnds(sale.ends_at)}. Five other products go on sale each
+        week.
       </p>
       {shown.length === 0 ? (
         <p className={styles.note}>

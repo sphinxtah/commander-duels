@@ -340,6 +340,12 @@ class ShopView(Contract):
     sale: SaleInfo | None = Field(
         default=None, description="This week's sale at Leng's counter (v0.4.3)."
     )
+    sale_products: list[ProductInfo] = Field(
+        default_factory=list,
+        description="This week's sale's products still on sale, whatever shelf is asked for "
+        "(v1.0.4): Leng's counter shows them on every tab, and the week's five may be on any "
+        "shelf.",
+    )
 
 
 class DeckPurchaseRequest(Contract):
@@ -936,7 +942,15 @@ def shop(
     version, checked = latest_version(db)
     free = free_decks(principal.user)
     art = art_of(request)
-    gone = supply.sold_out(db, settings_of(request).content_dir, on_sale)
+    # The week's sale is at Leng's counter on every tab (v1.0.4): its products come whatever shelf
+    # is asked for, since the week's five may be on any of them.
+    discounted = sorted(
+        (product for product in selling_now if product.id in sale.products),
+        key=newest_first,
+        reverse=True,
+    )
+    shown = {product.id: product for product in (*on_sale, *discounted)}
+    gone = supply.sold_out(db, settings_of(request).content_dir, list(shown.values()))
     inside = {str(product.product_uuid): product for product in products if product.product_uuid}
     counted = Counter(product.shelf for product in selling_now)
     return ShopView(
@@ -957,6 +971,7 @@ def shop(
         decks=deck_offers(request, db, principal.user),
         free_decks=free,
         sale=sale.info(),
+        sale_products=[info_of(product, art, sale, gone, inside) for product in discounted],
     )
 
 

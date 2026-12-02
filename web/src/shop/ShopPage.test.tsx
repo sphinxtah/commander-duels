@@ -1,4 +1,5 @@
 import {
+  act,
   fireEvent,
   render,
   screen,
@@ -37,7 +38,7 @@ vi.mock("../game/sound/engine", () => ({
 }));
 
 // The API, answered route by route; each route keeps its last answer.
-type Answer = () => unknown;
+type Answer = (init?: { params?: { query?: { shelf?: string } } }) => unknown;
 const queues = new Map<string, Answer[]>();
 function on(route: string, ...answers: Answer[]) {
   queues.set(route, answers);
@@ -47,10 +48,10 @@ function reply(status: number, body?: unknown) {
   return response.ok ? { data: body, response } : { error: body, response };
 }
 function serve(method: string) {
-  return (async (path: string) => {
+  return (async (path: string, init?: Parameters<Answer>[0]) => {
     const queue = queues.get(`${method} ${path}`);
     if (!queue?.length) throw new Error(`No answer for ${method} ${path}`);
-    return (queue.length > 1 ? queue.shift()! : queue[0])();
+    return (queue.length > 1 ? queue.shift()! : queue[0])(init);
   }) as never;
 }
 
@@ -254,6 +255,102 @@ describe("Leng's card shop", () => {
     expect(posted[0].product).toBe("product-znr-draft");
   });
 
+  it("reads each shelf as its tab is chosen, and drops an answer a later click overtook (v1.0.4)", async () => {
+    const deck = {
+      ...shopView.products[0]!,
+      id: "product-deck",
+      name: "Zendikar Welcome Deck",
+      shelf: "deck" as const,
+    };
+    const box = {
+      ...shopView.products[0]!,
+      id: "product-box",
+      name: "Zendikar Rising Draft Booster Box",
+      shelf: "box" as const,
+    };
+    const shelves: Record<string, typeof shopView.products> = {
+      pack: shopView.products,
+      deck: [deck],
+      box: [box],
+    };
+    // The Decks shelf answers late the second time it is asked, after Boxes has answered.
+    let slowDecks: ((value: unknown) => void) | undefined;
+    let decksAsked = 0;
+    const asked: string[] = [];
+    on("GET /api/v1/shop", (init) => {
+      const wanted = init?.params?.query?.shelf ?? "pack";
+      asked.push(wanted);
+      const answer = reply(200, {
+        ...shopView,
+        shelf: wanted,
+        products: shelves[wanted] ?? [],
+      });
+      if (wanted === "deck" && ++decksAsked === 2)
+        return new Promise((resolve) => (slowDecks = () => resolve(answer)));
+      return answer;
+    });
+    render(<ShopPage me={player} heading={createRef()} onSetup={vi.fn()} />);
+    expect(await screen.findByText(/3 of 3 products for sale/)).toBeVisible();
+    const tab = (name: string) => screen.getByRole("tab", { name });
+
+    fireEvent.click(tab("Decks"));
+    expect(await screen.findByText("1 of 1 product for sale.")).toBeVisible();
+    expect(shelf("Zendikar Welcome Deck")).toBeInTheDocument();
+    expect(screen.queryByText("Reality Fracture Play Booster")).toBeNull();
+    expect(tab("Decks")).toHaveAttribute("aria-selected", "true");
+    expect(asked.at(-1)).toBe("deck");
+
+    fireEvent.click(tab("Packs"));
+    expect(await screen.findByText(/3 of 3 products for sale/)).toBeVisible();
+
+    // Decks, then Boxes before Decks answers: the late answer for Decks is dropped.
+    fireEvent.click(tab("Decks"));
+    expect(await screen.findByText("Reading the Decks shelf…")).toBeVisible();
+    // The shelf left is not shown under the new tab's name.
+    expect(screen.queryByText("Reality Fracture Play Booster")).toBeNull();
+    fireEvent.click(tab("Boxes"));
+    expect(
+      await screen.findByRole("listitem", {
+        name: "Zendikar Rising Draft Booster Box",
+      }),
+    ).toBeInTheDocument();
+    await act(async () => slowDecks?.(undefined));
+    expect(shelf("Zendikar Rising Draft Booster Box")).toBeInTheDocument();
+    expect(screen.queryByText("Zendikar Welcome Deck")).toBeNull();
+    expect(tab("Boxes")).toHaveAttribute("aria-selected", "true");
+  });
+
+  it("keeps the week's sale at the counter whatever the tab (v1.0.4)", async () => {
+    const deck = {
+      ...shopView.products[0]!,
+      id: "product-deck",
+      name: "Zendikar Welcome Deck",
+      shelf: "deck" as const,
+      sale_price: 304,
+    };
+    on("GET /api/v1/shop", () =>
+      reply(200, {
+        ...shopView,
+        sale: {
+          percent: 20,
+          starts_at: "2026-10-18T07:00:00Z",
+          ends_at: "2026-10-25T07:00:00Z",
+          products: ["product-deck"],
+        },
+        sale_products: [deck],
+      }),
+    );
+    render(<ShopPage me={player} heading={createRef()} onSetup={vi.fn()} />);
+    const sale = await screen.findByRole("region", {
+      name: "This week's sale 20% off",
+    });
+    // On the Packs tab, a deck on the week's sale is at the counter all the same.
+    expect(
+      within(sale).getByRole("listitem", { name: "Zendikar Welcome Deck" }),
+    ).toBeInTheDocument();
+    expect(within(sale).queryByText(/Nothing on sale this week/)).toBeNull();
+  });
+
   it("shows the weekly sale at the counter, and sells its packs for less (v0.4.3)", async () => {
     const onSale = shopView.products.map((product) =>
       product.id === "product-znr-draft"
@@ -270,6 +367,9 @@ describe("Leng's card shop", () => {
           ends_at: "2026-10-25T07:00:00Z",
           products: ["product-znr-draft"],
         },
+        sale_products: onSale.filter(
+          (product) => product.id === "product-znr-draft",
+        ),
       }),
     );
     render(<ShopPage me={player} heading={createRef()} onSetup={vi.fn()} />);

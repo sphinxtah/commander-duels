@@ -21,10 +21,10 @@ from sqlalchemy.orm import Session
 from test_games import SERVICE_TOKEN, SYSOP_ADDRESS
 from test_shop import Account, buy, engine, funded, url  # noqa: F401
 
-from api import products
+from api import products, sales
 from api.config import Settings
 from api.main import create_app
-from api.models import Pack, ShopProduct
+from api.models import Pack, ShopProduct, WeeklySale
 from catalog import boosters
 
 CONTENT = Path(__file__).resolve().parent.parent / "content"
@@ -288,6 +288,33 @@ def test_a_box_and_a_case_are_opened_out_as_they_are_bought(client):
     held = ada.get("/api/v1/shop").json()["inventory"][0]
     assert held["openable"] is True
     assert ada.send("POST", f"/api/v1/shop/packs/{held['next_pack']}/open").status_code == 200
+
+
+def test_the_weeks_sale_comes_on_every_tab(client):
+    """v1.0.4: the week's five may be on any shelf, and Leng's counter shows them on every tab,
+    so the shop sends them whatever shelf is asked for."""
+    ada = funded(client, "ada-sale-tabs", 1_000)
+
+    def put_on_sale(ids: list[str]) -> None:
+        with Session(client.app.state.database) as db:  # type: ignore[attr-defined]
+            db.scalars(select(WeeklySale)).one().product_ids = ids
+            db.commit()
+
+    with Session(client.app.state.database) as db:  # type: ignore[attr-defined]
+        deck_id = str(row(db, DECK).id)
+    put_on_sale([deck_id])
+    try:
+        packs = ada.get("/api/v1/shop", shelf="pack").json()
+        assert deck_id not in {product["id"] for product in packs["products"]}
+        assert packs["sale"]["products"] == [deck_id]
+        [held] = packs["sale_products"]
+        assert (held["id"], held["shelf"]) == (deck_id, "deck")
+        assert held["sale_price"] == sales.sale_price(held["price"])
+        decks = ada.get("/api/v1/shop", shelf="deck").json()
+        assert [product["id"] for product in decks["sale_products"]] == [deck_id]
+        assert deck_id in {product["id"] for product in decks["products"]}
+    finally:
+        put_on_sale([])
 
 
 def test_administration_lists_the_whole_catalogue(client):

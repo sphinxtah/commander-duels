@@ -56,6 +56,11 @@ import styles from "./shop.module.css";
  * decks, which are the game's and not MTGJSON's. */
 type Tab = Shelf | "starters";
 
+/** A shelf's name as its tab says it, for a sentence ("Reading the Decks shelf…"). */
+function shelfName(view: ShopView, shelf: Shelf): string {
+  return view.shelves?.find((item) => item.id === shelf)?.name ?? shelf;
+}
+
 function day(value: string | null | undefined): string {
   if (!value) return "—";
   return new Date(`${value.slice(0, 10)}T12:00:00Z`).toLocaleDateString(
@@ -177,19 +182,27 @@ export function ShopPage({
   // The purchase being confirmed keeps its key until it succeeds, so "Try again" buys once.
   const key = useRef("");
 
-  // Leng sells thousands of products since v1.0.2, so one tab is read at a time.
+  // Leng sells thousands of products since v1.0.2, so one tab is read at a time. Until v1.0.4
+  // the reading kept the first tab it was made for, so a tab could be chosen and its shelf never
+  // came: `load` is made again for each tab, and the effect below reads the new one.
   const asked: Shelf = shelf === "starters" ? "pack" : shelf;
+  // The shelf asked for last. An answer for another, overtaken by a later click, is dropped.
+  const wanted = useRef<Shelf>(asked);
+  useEffect(() => {
+    wanted.current = asked;
+  }, [asked]);
   const load = useCallback(async () => {
     const [shop, opened] = await Promise.all([
       client.GET("/api/v1/shop", { params: { query: { shelf: asked } } }),
       client.GET("/api/v1/shop/openings"),
     ]);
+    if (wanted.current !== asked) return;
     if (shop.data) {
       setView(shop.data);
       setError("");
     } else setError(describe(shop.error));
     if (opened.data) setHistory(opened.data);
-  }, []);
+  }, [asked]);
   // Choosing the free starter decks (in the setup wizard, over this page) prices the others.
   useEffect(() => {
     void load();
@@ -202,7 +215,10 @@ export function ShopPage({
     if (buying) dialog.current?.showModal?.();
   }, [buying]);
 
-  const products = useMemo(() => view?.products ?? [], [view]);
+  // The shelf on show is the one asked for: while another tab's answer is still on the page, its
+  // products are not shown under this tab's name.
+  const current = view && view.shelf === asked ? view : undefined;
+  const products = useMemo(() => current?.products ?? [], [current]);
   const shown = useMemo(() => filtered(products, filters), [products, filters]);
   const groups = byEra(shown, view?.eras ?? [], filters.sort);
   const years = useMemo(() => yearsOf(products), [products]);
@@ -341,7 +357,7 @@ export function ShopPage({
           {/* The weekly sale (v0.4.3), where a note on earning tokens was. */}
           <WeeklySale
             sale={view?.sale}
-            products={products}
+            products={view?.sale_products ?? []}
             balance={balance}
             onBuy={choose}
           />
@@ -506,9 +522,11 @@ export function ShopPage({
               </label>
             </div>
             <p className={styles.note} aria-live="polite">
-              {view
-                ? `${shown.length} of ${products.length} ${products.length === 1 ? "product" : "products"} for sale.`
-                : "Loading the shelves…"}
+              {!view
+                ? "Loading the shelves…"
+                : !current
+                  ? `Reading the ${shelfName(view, asked)} shelf…`
+                  : `${shown.length} of ${products.length} ${products.length === 1 ? "product" : "products"} for sale.`}
             </p>
             {groups.map(({ era, products: group }) => (
               <section

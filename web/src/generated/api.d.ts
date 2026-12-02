@@ -11549,6 +11549,11 @@ export interface components {
             /** @description This week's sale at Leng's counter (v0.4.3). */
             sale?: components["schemas"]["SaleInfo"] | null;
             /**
+             * Sale Products
+             * @description This week's sale's products still on sale, whatever shelf is asked for (v1.0.4): Leng's counter shows them on every tab, and the week's five may be on any shelf.
+             */
+            sale_products?: components["schemas"]["ProductInfo"][];
+            /**
              * Shelf
              * @description Which tab these products are on (v1.0.2).
              * @default pack
