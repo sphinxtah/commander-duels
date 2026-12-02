@@ -61,6 +61,11 @@ class AuthConfig(Contract):
         description="Whether a first Google sign-in creates an account (v1.0.2). The sign-in "
         "page says so when it does not. Approval is gone: an account is active at once.",
     )
+    draining: bool = Field(
+        default=False,
+        description="Whether drain mode is on (v1.0.3): no sign-in at all but SysOp's and "
+        "administrators'. The sign-in page says so under the button, which stays for them.",
+    )
 
 
 class Bootstrap(Contract):
@@ -350,6 +355,27 @@ class SignupSettings(Contract):
 
 class SignupChange(Contract):
     open: bool
+    reason: Annotated[StoredText, Field(min_length=1, max_length=200)]
+
+
+class DrainSettings(Contract):
+    """Whether the server is draining (v1.0.3): nobody signs in but SysOp and administrators,
+    while every session already open stays live until it signs out or expires."""
+
+    draining: bool = Field(description="No sign-in but SysOp's and administrators' while on.")
+    updated_at: datetime | None = None
+    updated_by: str | None = Field(default=None, description="The handle of who last set it.")
+    signed_in: int = Field(
+        description="Accounts with a session still open, SysOp's and administrators' among them: "
+        "how far the drain has come."
+    )
+    online: int = Field(
+        description="Accounts with the app open now (checked in within the last 90 seconds)."
+    )
+
+
+class DrainChange(Contract):
+    draining: bool
     reason: Annotated[StoredText, Field(min_length=1, max_length=200)]
 
 

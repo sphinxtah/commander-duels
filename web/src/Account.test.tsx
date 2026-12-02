@@ -26,6 +26,7 @@ import {
   setCsrfToken,
   type Me,
 } from "./api";
+import { DRAIN_SIGN_IN, DRAIN_SIGN_OUT } from "./shell/drain";
 import {
   planeswalkerCards,
   progress,
@@ -100,23 +101,34 @@ function account(overrides: Partial<Me> = {}): Me {
     ...overrides,
   };
 }
-const google = { google_client_id: "client", signups_open: true } as const;
+const google = {
+  google_client_id: "client",
+  signups_open: true,
+  draining: false,
+} as const;
 
 /** Sign out as the account's menu on the top bar has it (shell/TopBar.tsx, since v0.6.1). */
 function MenuSignOut({
   me,
   onChange,
   onSignedOut,
+  draining = false,
 }: {
   me: Me;
   onChange: (me: Me) => void;
   onSignedOut: (notice: string) => void;
+  draining?: boolean;
 }) {
-  const { message, busy, signOut } = useSignOut(me, onChange, onSignedOut);
+  const { message, busy, signOut, warned } = useSignOut(
+    me,
+    onChange,
+    onSignedOut,
+    draining,
+  );
   return (
     <>
       <button aria-disabled={busy} onClick={() => void signOut(false)}>
-        Sign out
+        {warned === false ? "Sign out anyway" : "Sign out"}
       </button>
       {message && <p role="alert">{message}</p>}
     </>
@@ -138,12 +150,15 @@ function Page({
   unavailable = false,
   onRetry = () => {},
   seen,
+  draining = false,
 }: {
   initial: Me | null;
   auth: Parameters<typeof SignIn>[0]["auth"];
   unavailable?: boolean;
   onRetry?: () => void;
   seen?: (me: Me | null) => void;
+  /** Whether the server drains (v1.0.3), as App learns it from the check-in. */
+  draining?: boolean;
 }) {
   const [me, setMe] = useState<Me | null>(initial);
   const [notice, setNotice] = useState("");
@@ -186,13 +201,19 @@ function Page({
     );
   return (
     <>
-      <MenuSignOut me={me} onChange={change} onSignedOut={signedOut} />
+      <MenuSignOut
+        me={me}
+        onChange={change}
+        onSignedOut={signedOut}
+        draining={draining}
+      />
       <Account
         me={me}
         onChange={change}
         onSignedOut={signedOut}
         onSetup={() => setSetup("current")}
         heading={createRef()}
+        draining={draining}
       />
       <SetupWizard
         me={me}
@@ -271,6 +292,55 @@ afterEach(() => {
 });
 
 describe("signing out", () => {
+  it("asks a player twice while the server drains (v1.0.3)", async () => {
+    on("POST /api/v1/auth/logout", () => reply(204));
+    const seen = vi.fn();
+    render(<Page initial={account()} auth={google} seen={seen} draining />);
+    fireEvent.click(screen.getByRole("button", { name: "Sign out" }));
+    // The first press only warns: the way back is shut while the server drains.
+    expect(await screen.findByRole("alert")).toHaveTextContent(DRAIN_SIGN_OUT);
+    expect(calls.map((call) => call.route)).not.toContain(
+      "POST /api/v1/auth/logout",
+    );
+    expect(seen).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Sign out anyway" }));
+    await waitFor(() => expect(seen).toHaveBeenCalledWith(null));
+  });
+
+  it("warns for Sign out everywhere on its own (v1.0.3)", async () => {
+    on("POST /api/v1/auth/logout-all", () => reply(204));
+    const seen = vi.fn();
+    render(<Page initial={account()} auth={google} seen={seen} draining />);
+    tab("Sign-ins");
+    fireEvent.click(
+      screen.getByRole("button", { name: "Sign out everywhere" }),
+    );
+    expect(await screen.findByText(DRAIN_SIGN_OUT)).toBeInTheDocument();
+    fireEvent.click(
+      screen.getByRole("button", { name: "Sign out everywhere anyway" }),
+    );
+    await waitFor(() => expect(seen).toHaveBeenCalledWith(null));
+    expect(calls.map((call) => call.route)).toContain(
+      "POST /api/v1/auth/logout-all",
+    );
+  });
+
+  it("never asks an administrator twice, who still signs in (v1.0.3)", async () => {
+    on("POST /api/v1/auth/logout", () => reply(204));
+    const seen = vi.fn();
+    render(
+      <Page
+        initial={account({ roles: ["player", "administrator"] })}
+        auth={google}
+        seen={seen}
+        draining
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Sign out" }));
+    await waitFor(() => expect(seen).toHaveBeenCalledWith(null));
+    expect(screen.queryByText(DRAIN_SIGN_OUT)).not.toBeInTheDocument();
+  });
+
   it("keeps the account when the server refuses, and says why", async () => {
     // A 502 from the proxy while the API restarts: nothing was signed out.
     on("POST /api/v1/auth/logout-all", () => reply(502));
@@ -826,7 +896,7 @@ describe("the signed-out screen", () => {
     render(
       <Page
         initial={null}
-        auth={{ google_client_id: null, signups_open: true }}
+        auth={{ google_client_id: null, signups_open: true, draining: false }}
       />,
     );
     expect(screen.getByText(/not set up on this server/)).toBeInTheDocument();
@@ -841,10 +911,33 @@ describe("the signed-out screen", () => {
     render(
       <Page
         initial={null}
-        auth={{ google_client_id: "client", signups_open: false }}
+        auth={{
+          google_client_id: "client",
+          signups_open: false,
+          draining: false,
+        }}
       />,
     );
     expect(screen.getByText(/not taking new players/)).toBeInTheDocument();
+    expect(screen.getByText("terms of use")).toBeInTheDocument();
+  });
+
+  it("says when the server drains, in place of the doors' words (v1.0.3)", () => {
+    render(
+      <Page
+        initial={null}
+        auth={{
+          google_client_id: "client",
+          signups_open: false,
+          draining: true,
+        }}
+      />,
+    );
+    expect(screen.getByText(DRAIN_SIGN_IN)).toBeInTheDocument();
+    expect(
+      screen.queryByText(/not taking new players/),
+    ).not.toBeInTheDocument();
+    // The button stays, for the administrators who still sign in.
     expect(screen.getByText("terms of use")).toBeInTheDocument();
   });
 });

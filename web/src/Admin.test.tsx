@@ -18,6 +18,7 @@ import {
 } from "vitest";
 import { Admin, SysopSignIn } from "./Admin";
 import { CardImageError, fitCardImage } from "./admin/cardImage";
+import { DRAIN_REFRESH_MS } from "./admin/Signups";
 import { customCard, progress, roster } from "./alliance/fixtures";
 import {
   client,
@@ -128,6 +129,13 @@ function event(id: string, action: string): AuditEntry {
 }
 const unavailable = "The application service is unavailable. Try again.";
 const USERS = "GET /api/v1/admin/users";
+const DRAIN_OFF = {
+  draining: false,
+  updated_at: null,
+  updated_by: null,
+  signed_in: 41,
+  online: 7,
+};
 const AUDIT = "GET /api/v1/admin/audit";
 
 beforeAll(() => {
@@ -151,6 +159,8 @@ beforeEach(() => {
   on("GET /api/v1/admin/signups", () =>
     reply(200, { open: true, updated_at: null, updated_by: null }),
   );
+  // And the drain mode panel beside it (v1.0.3).
+  on("GET /api/v1/admin/drain", () => reply(200, DRAIN_OFF));
 });
 afterEach(() => {
   vi.restoreAllMocks();
@@ -314,6 +324,74 @@ describe("email addresses", () => {
     expect(within(ann).queryAllByRole("button")).toHaveLength(0);
     // The switch that closes the doors is not a moderator's either.
     expect(screen.queryByRole("button", { name: /new signups/i })).toBeNull();
+    // Nor is drain mode (v1.0.3).
+    expect(screen.queryByRole("button", { name: /drain mode/i })).toBeNull();
+    expect(calls).not.toContain("GET /api/v1/admin/drain");
+  });
+
+  it("turn drain mode on and off, and count who is still in (v1.0.3)", async () => {
+    on(USERS, () => page([]));
+    render(<Admin me={administrator} heading={createRef()} />);
+    const panel = await screen.findByRole("region", { name: "Drain mode" });
+    expect(panel).toHaveTextContent("Off.");
+    await waitFor(() =>
+      expect(panel).toHaveTextContent(
+        "41 accounts signed in, 7 with the app open now.",
+      ),
+    );
+    on("PUT /api/v1/admin/drain", () =>
+      reply(200, {
+        ...DRAIN_OFF,
+        draining: true,
+        updated_at: "2026-12-01T23:00:00Z",
+        updated_by: "sysop",
+      }),
+    );
+    fireEvent.click(
+      within(panel).getByRole("button", { name: "Turn on drain mode" }),
+    );
+    await waitFor(() =>
+      expect(within(panel).getByRole("status")).toHaveTextContent(
+        "Drain mode is on.",
+      ),
+    );
+    expect(vi.mocked(client.PUT)).toHaveBeenCalledWith("/api/v1/admin/drain", {
+      body: { draining: true, reason: "Turned on from Administration" },
+    });
+    expect(panel).toHaveTextContent("On. Nobody but SysOp and administrators");
+    expect(panel).toHaveTextContent("by sysop");
+    // The signups switch is its own: drain asked nothing of it.
+    expect(calls).not.toContain("PUT /api/v1/admin/signups");
+    on("PUT /api/v1/admin/drain", () => reply(200, DRAIN_OFF));
+    fireEvent.click(
+      within(panel).getByRole("button", { name: "Turn off drain mode" }),
+    );
+    await waitFor(() =>
+      expect(within(panel).getByRole("status")).toHaveTextContent(
+        "Drain mode is off.",
+      ),
+    );
+  });
+
+  it("ask again every half minute while the server drains (v1.0.3)", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      on(USERS, () => page([]));
+      on("GET /api/v1/admin/drain", () =>
+        reply(200, { ...DRAIN_OFF, draining: true }),
+      );
+      render(<Admin me={administrator} heading={createRef()} />);
+      await screen.findByRole("button", { name: "Turn off drain mode" });
+      const asked = () =>
+        calls.filter((call) => call === "GET /api/v1/admin/drain").length;
+      const before = asked();
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(DRAIN_REFRESH_MS);
+      });
+      expect(asked()).toBe(before + 1);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("let an administrator suspend an account, and lift it (v1.0.2)", async () => {

@@ -175,6 +175,7 @@ export function TopBar({
           online={online}
           onChange={onChange}
           onSignedOut={onSignedOut}
+          draining={social.draining}
         />
       </div>
     </header>
@@ -196,6 +197,7 @@ function AccountMenu({
   online,
   onChange,
   onSignedOut,
+  draining,
 }: {
   me: Me;
   shown: Page;
@@ -205,8 +207,15 @@ function AccountMenu({
   online: boolean;
   onChange: (me: Me) => void;
   onSignedOut: (notice: string) => void;
+  /** Whether the server drains (v1.0.3): Sign out then asks twice. */
+  draining: boolean;
 }) {
-  const { message, busy, signOut } = useSignOut(me, onChange, onSignedOut);
+  const { message, busy, signOut, warned } = useSignOut(
+    me,
+    onChange,
+    onSignedOut,
+    draining,
+  );
   const [open, setOpen] = useState(false);
   const [reporting, setReporting] = useState(false);
   const box = useRef<HTMLDivElement>(null);
@@ -354,7 +363,7 @@ function AccountMenu({
           aria-disabled={busy}
           onClick={() => void signOut(false)}
         >
-          Sign out
+          {warned === false ? "Sign out anyway" : "Sign out"}
         </button>
         {message && (
           <p role="alert" className={styles.menuError}>

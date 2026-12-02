@@ -27,11 +27,17 @@ export type Social = {
   dismiss: (id: string) => void;
   /** Checks in now, as after reading notifications elsewhere. */
   checkIn: () => void;
+  /** Whether the server drains (v1.0.3), as the last check-in said; the bootstrap's before it. */
+  draining: boolean;
 };
 
-export function useSocial(me: Me | null | undefined): Social {
+export function useSocial(
+  me: Me | null | undefined,
+  drainingAtLoad = false,
+): Social {
   const account = me?.status === "active" ? me.id : null;
   const [unread, setUnread] = useState(0);
+  const [draining, setDraining] = useState<boolean | null>(null);
   const [messagesUnread, setMessagesUnread] = useState<number | null>(null);
   const [toasts, setToasts] = useState<NotificationItem[]>([]);
   const ask = useRef<() => void>(() => undefined);
@@ -39,6 +45,7 @@ export function useSocial(me: Me | null | undefined): Social {
     setUnread(0);
     setMessagesUnread(null);
     setToasts([]);
+    setDraining(null);
     if (!account) return;
     let active = true;
     let lastInput = Date.now();
@@ -64,6 +71,7 @@ export function useSocial(me: Me | null | undefined): Social {
         if (active && data) {
           setUnread(data.unread);
           setMessagesUnread(data.messages_unread ?? 0);
+          setDraining(data.draining ?? false);
           // New messages pop up from the chat's own connection, at once (chat/chat.ts).
           const fresh = data.fresh.filter((item) => item.kind !== "message");
           if (since !== undefined && fresh.length > 0)
@@ -120,5 +128,6 @@ export function useSocial(me: Me | null | undefined): Social {
     toasts: account ? toasts : [],
     dismiss,
     checkIn,
+    draining: (account ? draining : null) ?? drainingAtLoad,
   };
 }

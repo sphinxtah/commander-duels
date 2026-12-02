@@ -403,8 +403,14 @@ describe("the player search (v0.4.3)", () => {
 describe("the app's check-in (v0.4.3)", () => {
   const me = { id: ADA, status: "active" } as Me;
   let shown: Social | undefined;
-  function Probe({ who }: { who: Me | null }) {
-    shown = useSocial(who);
+  function Probe({
+    who,
+    drainingAtLoad,
+  }: {
+    who: Me | null;
+    drainingAtLoad?: boolean;
+  }) {
+    shown = useSocial(who, drainingAtLoad);
     return null;
   }
 
@@ -451,6 +457,39 @@ describe("the app's check-in (v0.4.3)", () => {
     expect(posts().at(-1)!.init).toMatchObject({ body: { idle: false } });
   });
 
+  it("learns from each check-in whether the server drains (v1.0.3)", async () => {
+    vi.useFakeTimers();
+    on(
+      "POST /api/v1/presence",
+      () =>
+        reply(200, {
+          unread: 0,
+          newest: null,
+          fresh: [],
+          draining: true,
+        }),
+      () =>
+        reply(200, {
+          unread: 0,
+          newest: null,
+          fresh: [],
+          draining: false,
+        }),
+    );
+    // Before the first answer, what the bootstrap said.
+    render(<Probe who={me} drainingAtLoad={false} />);
+    expect(shown!.draining).toBe(false);
+    await later(0);
+    expect(shown!.draining).toBe(true);
+    await later(CHECK_IN_MS);
+    expect(shown!.draining).toBe(false);
+  });
+
+  it("keeps the bootstrap's word for an account that is not signed in (v1.0.3)", () => {
+    render(<Probe who={null} drainingAtLoad />);
+    expect(shown!.draining).toBe(true);
+  });
+
   it("stays quiet for an account that is not active", async () => {
     vi.useFakeTimers();
     render(<Probe who={{ ...me, status: "pending" } as Me} />);
@@ -469,6 +508,7 @@ describe("the notification bell (v0.4.3)", () => {
       toasts: [],
       dismiss: vi.fn(),
       checkIn: vi.fn(),
+      draining: false,
       ...overrides,
     };
   }

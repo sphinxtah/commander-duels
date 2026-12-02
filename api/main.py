@@ -72,7 +72,7 @@ from api.schemas import (
     Health,
     Readiness,
 )
-from api.signups import signups_open
+from api.signups import draining, signups_open
 from api.version import APP_VERSION
 
 
@@ -330,6 +330,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             auth=AuthConfig(
                 google_client_id=config.google_client_id or None,
                 signups_open=signups_open(db, config),
+                draining=draining(db),
             ),
         )
 

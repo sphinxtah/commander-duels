@@ -1,5 +1,10 @@
 import { test, expect, type Locator, type Page } from "@playwright/test";
 import { standIn } from "./accounts";
+import {
+  DRAIN_NOTICE,
+  DRAIN_SIGN_IN,
+  DRAIN_SIGN_OUT,
+} from "../src/shell/drain";
 
 // SysOp's password, set before the run with `python -m api.cli sysop-password --stdin`.
 const sysopPassword = process.env.CD_E2E_SYSOP_PASSWORD;
@@ -325,6 +330,14 @@ test("SysOp signs in at its entrance under the mark, administers and sees its ow
     path: testInfo.outputPath("admin-accounts.png"),
     fullPage: true,
   });
+  // Drain mode sits beside the signups switch (v1.0.3). It is only looked at: the journeys
+  // share one installation, and turning it on would show its notice on every other page.
+  const drain = page.getByRole("region", { name: "Drain mode" });
+  await expect(drain).toContainText("Off.");
+  await expect(drain).toContainText(/signed in, \d+ with the app open now\./);
+  await expect(
+    drain.getByRole("button", { name: "Turn on drain mode" }),
+  ).toBeVisible();
   await page.getByRole("tab", { name: "Audit log" }).click();
   const signIn = page
     .getByRole("row")
@@ -466,6 +479,82 @@ test("a suspended account sees only its suspension, and its end opens the app wh
     page.getByRole("search", { name: "Find players" }),
   ).toBeVisible();
   await expect(page).toHaveURL(/#settings$/);
+});
+
+test("while the server drains the sign-in says so, and a player is asked twice to sign out", async ({
+  page,
+}, testInfo) => {
+  // The server's own answers, but draining (v1.0.3): turning drain on for real would reach
+  // every journey running beside this one.
+  await page.route("**/api/v1/bootstrap", async (route) => {
+    const response = await route.fetch();
+    const body = (await response.json()) as { auth: Record<string, unknown> };
+    await route.fulfill({
+      response,
+      json: { ...body, auth: { ...body.auth, draining: true } },
+    });
+  });
+  await page.goto("/#play");
+  await expectLanding(page);
+  const words = page.getByText(DRAIN_SIGN_IN);
+  await expect(words).toBeVisible();
+  expect((await words.boundingBox())!.y).toBeGreaterThan(
+    (await googleButton(page).boundingBox())!.y,
+  );
+  await expect(page.getByText(/not taking new players/)).toHaveCount(0);
+  for (const [width, height] of [
+    [1920, 1080],
+    [390, 844],
+  ]) {
+    await page.setViewportSize({ width, height });
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
+    await page.screenshot({
+      path: testInfo.outputPath(`drain-sign-in-${width}.png`),
+    });
+  }
+
+  // A player already signed in keeps playing, and is told what signing out would cost.
+  await standIn(page);
+  await page.route("**/api/v1/presence", (route) =>
+    route.fulfill({
+      json: { unread: 0, newest: null, fresh: [], draining: true },
+    }),
+  );
+  await page.route("**/api/v1/auth/logout", (route) =>
+    route.fulfill({ status: 204 }),
+  );
+  // A new load, not a new hash: the page asks for its account again.
+  await page.goto("/?signed-in#settings");
+  await expect(
+    page.getByRole("heading", { name: "Make yourself at home." }),
+  ).toBeVisible();
+  await expect(page.getByText(DRAIN_NOTICE)).toBeVisible();
+  for (const [width, height] of [
+    [1366, 900],
+    [390, 844],
+  ]) {
+    await page.setViewportSize({ width, height });
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
+    await page.screenshot({
+      path: testInfo.outputPath(`drain-notice-${width}.png`),
+    });
+  }
+  await page.setViewportSize({ width: 1366, height: 900 });
+  await page.getByRole("button", { name: /^Your account/ }).click();
+  await page.getByRole("button", { name: "Sign out", exact: true }).click();
+  await expect(page.getByText(DRAIN_SIGN_OUT)).toBeVisible();
+  await page.screenshot({ path: testInfo.outputPath("drain-sign-out.png") });
+  await page.getByRole("button", { name: "Sign out anyway" }).click();
+  await expectLanding(page);
+  await expect(page.getByText("You signed out.")).toBeVisible();
 });
 
 test("an account that is not active says so, and signs out to the landing page", async ({

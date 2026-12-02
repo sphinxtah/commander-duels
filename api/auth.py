@@ -56,7 +56,7 @@ from api.schemas import (
     SysopLogin,
     SysopPasswordChange,
 )
-from api.signups import signups_open
+from api.signups import DRAIN_WORDS, drain_exempt, draining, signups_open
 
 router = APIRouter(prefix="/api/v1")
 CHALLENGE_LIFETIME = timedelta(minutes=10)
@@ -227,10 +227,18 @@ def google_sign_in(
     )
     email = claims.get("email") if isinstance(claims.get("email"), str) else None
     created = identity is None
-    if identity is None:
+    existing = None if identity is None else db.get_one(User, identity.user_id)
+    # Drain mode (v1.0.3): nobody signs in, not even an account that exists, but SysOp and
+    # administrators, who turn it off. Sessions already open are untouched (nothing here ends
+    # one), and the challenge stays spent, as every attempt's does. Not audited: drain is for a
+    # flood, and a refused sign-in per attempt would flood the trail with it.
+    if draining(db) and not drain_exempt(db, existing):
+        db.commit()
+        raise ApiError(403, "sign_ins_paused", DRAIN_WORDS)
+    if identity is None or existing is None:
         user, identity = new_account(db, request, subject, claims, now)
     else:
-        user = db.get_one(User, identity.user_id)
+        user = existing
     # The subject is the identity; a changed email address only updates the private record.
     identity.email = email[:320] if email else None
     identity.email_verified = claims.get("email_verified") is True

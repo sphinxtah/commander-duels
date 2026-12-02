@@ -76,6 +76,7 @@ from api.models import (
 from api.progression import TierInfo, tier_info
 from api.roster import tier_of
 from api.schemas import Avatar, Contract, GameFormatId, TableFormatId, without_nul
+from api.signups import draining
 
 router = APIRouter(prefix="/api/v1", responses=INPUT_ERRORS)
 
@@ -359,6 +360,12 @@ class CheckedIn(Contract):
     newest: datetime | None = Field(description="The newest notification's time, if any.")
     fresh: list[NotificationItem] = Field(
         description="Unread notifications newer than the check-in's since, newest first."
+    )
+    draining: bool = Field(
+        default=False,
+        description="Whether drain mode is on (v1.0.3): nobody but SysOp and administrators signs "
+        "in, and an account that signs out cannot sign back in until it ends. Sessions already "
+        "open are untouched. The app warns its player with it.",
     )
 
 
@@ -1411,6 +1418,7 @@ def check_in(body: CheckIn, principal: Active, db: Db) -> CheckedIn:
         messages_unread=unread_total(db, user.id),
         newest=newest,
         fresh=fresh,
+        draining=draining(db),
     )
 
 

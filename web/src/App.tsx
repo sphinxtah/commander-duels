@@ -23,6 +23,7 @@ import { FriendsPage } from "./social/FriendsPage";
 import { NotificationsPage } from "./social/Notifications";
 import { PlayerPage } from "./social/PlayerPage";
 import { useSocial } from "./social/presence";
+import { DRAIN_NOTICE, DRAIN_STAFF_NOTICE, drainExempt } from "./shell/drain";
 import { PLAYER_ROUTE } from "./social/social";
 import {
   answerTimeout,
@@ -283,7 +284,7 @@ export function App() {
   const waiting = countsTotal(counts);
   // The app's check-in, on every screen of an active account, the table's too (v0.4.3): presence
   // for friends, and the bell's count. Unread notifications join the tab title's count.
-  const social = useSocial(me);
+  const social = useSocial(me, bootstrap?.auth.draining);
   useCountTitle(waiting + social.unread);
   // Chat between friends (v0.4.4): its live connection, the unread count, the chat bar's windows
   // and friends list (v0.5.1), on every screen, the table's too, and the messages that pop up
@@ -710,6 +711,13 @@ export function App() {
           tabIndex={-1}
         >
           {shown !== "Home" && <PageBand page={shown} />}
+          {/* Drain mode (v1.0.3): a player is told before signing out that the way back is shut;
+            SysOp and administrators, who still sign in, are told that it is on. */}
+          {social.draining && (
+            <p className={styles.handleNotice} role="status">
+              {drainExempt(me) ? DRAIN_STAFF_NOTICE : DRAIN_NOTICE}
+            </p>
+          )}
           {/* Until the account has its handle and its two starter decks (v0.3.1), every page but
             Profile, which has its own, points to the setup wizard (v0.4.2). */}
           {onboarding(me) && page !== "Profile" && (
@@ -731,6 +739,7 @@ export function App() {
             {page === "Profile" ? (
               <Account
                 me={me}
+                draining={social.draining}
                 onChange={accountChanged}
                 onSetup={() => setSetup("current")}
                 onSignedOut={signedOut}

@@ -265,6 +265,32 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/drain": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Drain Settings
+         * @description Whether the server is draining (v1.0.3), and how far it has come.
+         */
+        get: operations["drain_settings_api_v1_admin_drain_get"];
+        /**
+         * Change Drain
+         * @description Drain mode (v1.0.3, the owner's request): no sign-in at all but SysOp's and
+         *     administrators', while every session already open stays live until it signs out or expires.
+         *     Turning it off opens the server again and leaves the signups switch as it was. Audited.
+         */
+        put: operations["change_drain_api_v1_admin_drain_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/economy": {
         parameters: {
             query?: never;
@@ -5239,6 +5265,12 @@ export interface components {
          * @description What the browser needs to offer sign-in. The Google client ID is public by design.
          */
         AuthConfig: {
+            /**
+             * Draining
+             * @description Whether drain mode is on (v1.0.3): no sign-in at all but SysOp's and administrators'. The sign-in page says so under the button, which stays for them.
+             * @default false
+             */
+            draining: boolean;
             /** Google Client Id */
             google_client_id: string | null;
             /**
@@ -5375,7 +5407,7 @@ export interface components {
             protocol_version: 1;
             /**
              * Version
-             * @default 1.0.2
+             * @default 1.0.3
              */
             version: string;
         };
@@ -6098,6 +6130,12 @@ export interface components {
         };
         /** CheckedIn */
         CheckedIn: {
+            /**
+             * Draining
+             * @description Whether drain mode is on (v1.0.3): nobody but SysOp and administrators signs in, and an account that signs out cannot sign back in until it ends. Sessions already open are untouched. The app warns its player with it.
+             * @default false
+             */
+            draining: boolean;
             /**
              * Fresh
              * @description Unread notifications newer than the check-in's since, newest first.
@@ -7073,6 +7111,42 @@ export interface components {
             /** Version */
             version: number;
         };
+        /** DrainChange */
+        DrainChange: {
+            /** Draining */
+            draining: boolean;
+            /** Reason */
+            reason: string;
+        };
+        /**
+         * DrainSettings
+         * @description Whether the server is draining (v1.0.3): nobody signs in but SysOp and administrators,
+         *     while every session already open stays live until it signs out or expires.
+         */
+        DrainSettings: {
+            /**
+             * Draining
+             * @description No sign-in but SysOp's and administrators' while on.
+             */
+            draining: boolean;
+            /**
+             * Online
+             * @description Accounts with the app open now (checked in within the last 90 seconds).
+             */
+            online: number;
+            /**
+             * Signed In
+             * @description Accounts with a session still open, SysOp's and administrators' among them: how far the drain has come.
+             */
+            signed_in: number;
+            /** Updated At */
+            updated_at?: string | null;
+            /**
+             * Updated By
+             * @description The handle of who last set it.
+             */
+            updated_by?: string | null;
+        };
         /** EarnedBadge */
         EarnedBadge: {
             /**
@@ -7736,7 +7810,7 @@ export interface components {
             status: "ok";
             /**
              * Version
-             * @default 1.0.2
+             * @default 1.0.3
              */
             version: string;
         };
@@ -14575,6 +14649,185 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    drain_settings_api_v1_admin_drain_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DrainSettings"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    change_drain_api_v1_admin_drain_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DrainChange"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DrainSettings"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
             /** @description Too Many Requests */

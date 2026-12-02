@@ -32,6 +32,7 @@ import {
 import { useStanding } from "./alliance/useStanding";
 import { TierBadge } from "./alliance/TierBadge";
 import { loadGoogle } from "./google";
+import { DRAIN_SIGN_IN, DRAIN_SIGN_OUT, drainExempt } from "./shell/drain";
 import styles from "./Account.module.css";
 import { PrivacySettings } from "./social/PrivacySettings";
 import { AchievementsPanel } from "./records/AchievementsPanel";
@@ -301,11 +302,18 @@ export function SignIn({
           </p>
           {/* The doors are closed (v1.0.2): say so before the press, not after it. Everyone who
               already has an account still signs in here, so the button stays. */}
-          {!auth.signups_open && (
-            <p className={styles.fine}>
-              Commander Duels is not taking new players just now. Sign in if you
-              already have an account, and try again another day if you do not.
-            </p>
+          {/* Drain mode (v1.0.3) shuts every door, the one above included: its words stand
+              alone. The button stays for administrators, who still sign in. */}
+          {auth.draining ? (
+            <p className={styles.fine}>{DRAIN_SIGN_IN}</p>
+          ) : (
+            !auth.signups_open && (
+              <p className={styles.fine}>
+                Commander Duels is not taking new players just now. Sign in if
+                you already have an account, and try again another day if you do
+                not.
+              </p>
+            )
           )}
         </>
       ) : (
@@ -482,13 +490,20 @@ function ProfileForm({ me, onChange }: { me: Me; onChange: (me: Me) => void }) {
  * top bar (since v0.6.1; on Profile before), Sign out everywhere on Profile's Sign-ins tab, and
  * both on the page an account waits on for approval. The page shows the signed-out screen only once the server confirms: a
  * refused sign-out leaves the session alive, and saying otherwise would be false comfort.
+ *
+ * While the server drains (v1.0.3) a player's first press only warns that the way back is shut,
+ * and the next press of the same button signs out; SysOp and administrators, who still sign in,
+ * are not asked.
  */
 export function useSignOut(
   me: Me,
   onChange: (me: Me) => void,
   onSignedOut: (notice: string) => void,
+  draining = false,
 ) {
   const [message, setMessage] = useState("");
+  // Which sign-out the drain's warning was shown for: the next press of it goes ahead.
+  const [warned, setWarned] = useState<boolean | null>(null);
   // One sign-out at a time. A second click's request would find this session already ended,
   // and its 401 would wrongly say the other sessions could not be ended.
   const [busy, setBusy] = useState(false);
@@ -508,6 +523,12 @@ export function useSignOut(
   );
   async function signOut(everywhere: boolean) {
     if (signingOut.current) return;
+    if (draining && !drainExempt(me) && warned !== everywhere) {
+      setWarned(everywhere);
+      setMessage(DRAIN_SIGN_OUT);
+      return;
+    }
+    setWarned(null);
     signingOut.current = true;
     setBusy(true);
     setMessage("");
@@ -553,23 +574,36 @@ export function useSignOut(
       setBusy(false);
     }
   }
-  return { message, setMessage, busy, signingOut, ended, signedOut, signOut };
+  return {
+    message,
+    setMessage,
+    busy,
+    signingOut,
+    ended,
+    signedOut,
+    signOut,
+    // The press that would sign out anyway, for its button's words.
+    warned: draining ? warned : null,
+  };
 }
 
 function Sessions({
   me,
   onChange,
   onSignedOut,
+  draining,
 }: {
   me: Me;
   onChange: (me: Me) => void;
+  draining: boolean;
   onSignedOut: (notice: string) => void;
 }) {
   const [sessions, setSessions] = useState<SessionSummary[]>();
-  const { message, setMessage, busy, signedOut, signOut } = useSignOut(
+  const { message, setMessage, busy, signedOut, signOut, warned } = useSignOut(
     me,
     onChange,
     onSignedOut,
+    draining,
   );
   async function load() {
     try {
@@ -643,7 +677,9 @@ function Sessions({
           aria-disabled={busy}
           onClick={() => void signOut(true)}
         >
-          Sign out everywhere
+          {warned === true
+            ? "Sign out everywhere anyway"
+            : "Sign out everywhere"}
         </button>
       </div>
     </section>
@@ -896,8 +932,11 @@ export function Account({
   onSignedOut,
   onSetup,
   heading,
+  draining = false,
 }: {
   me: Me;
+  /** Whether the server drains (v1.0.3): signing out then asks twice. */
+  draining?: boolean;
   onChange: (me: Me) => void;
   /** This browser's session ended; the notice is what the sign-in page then says. */
   onSignedOut: (notice: string) => void;
@@ -1088,7 +1127,12 @@ export function Account({
         {shownTab === "privacy" && <PrivacySettings />}
         {shownTab === "signins" && (
           <>
-            <Sessions me={me} onChange={onChange} onSignedOut={onSignedOut} />
+            <Sessions
+              me={me}
+              onChange={onChange}
+              onSignedOut={onSignedOut}
+              draining={draining}
+            />
             {me.kind === "sysop" && (
               <section className={styles.panel}>
                 <SysopPassword onChange={onChange} />

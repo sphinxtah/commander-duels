@@ -1504,6 +1504,12 @@
         "additionalProperties": false,
         "description": "What the browser needs to offer sign-in. The Google client ID is public by design.",
         "properties": {
+          "draining": {
+            "default": false,
+            "description": "Whether drain mode is on (v1.0.3): no sign-in at all but SysOp's and administrators'. The sign-in page says so under the button, which stays for them.",
+            "title": "Draining",
+            "type": "boolean"
+          },
           "google_client_id": {
             "anyOf": [
               {
@@ -1805,7 +1811,7 @@
             "type": "integer"
           },
           "version": {
-            "default": "1.0.2",
+            "default": "1.0.3",
             "title": "Version",
             "type": "string"
           }
@@ -3707,6 +3713,12 @@
       "CheckedIn": {
         "additionalProperties": false,
         "properties": {
+          "draining": {
+            "default": false,
+            "description": "Whether drain mode is on (v1.0.3): nobody but SysOp and administrators signs in, and an account that signs out cannot sign back in until it ends. Sessions already open are untouched. The app warns its player with it.",
+            "title": "Draining",
+            "type": "boolean"
+          },
           "fresh": {
             "description": "Unread notifications newer than the check-in's since, newest first.",
             "items": {
@@ -5922,6 +5934,79 @@
         "title": "DraftSaved",
         "type": "object"
       },
+      "DrainChange": {
+        "additionalProperties": false,
+        "properties": {
+          "draining": {
+            "title": "Draining",
+            "type": "boolean"
+          },
+          "reason": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "draining",
+          "reason"
+        ],
+        "title": "DrainChange",
+        "type": "object"
+      },
+      "DrainSettings": {
+        "additionalProperties": false,
+        "description": "Whether the server is draining (v1.0.3): nobody signs in but SysOp and administrators,\nwhile every session already open stays live until it signs out or expires.",
+        "properties": {
+          "draining": {
+            "description": "No sign-in but SysOp's and administrators' while on.",
+            "title": "Draining",
+            "type": "boolean"
+          },
+          "online": {
+            "description": "Accounts with the app open now (checked in within the last 90 seconds).",
+            "title": "Online",
+            "type": "integer"
+          },
+          "signed_in": {
+            "description": "Accounts with a session still open, SysOp's and administrators' among them: how far the drain has come.",
+            "title": "Signed In",
+            "type": "integer"
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At"
+          },
+          "updated_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The handle of who last set it.",
+            "title": "Updated By"
+          }
+        },
+        "required": [
+          "draining",
+          "signed_in",
+          "online"
+        ],
+        "title": "DrainSettings",
+        "type": "object"
+      },
       "EarnedBadge": {
         "additionalProperties": false,
         "properties": {
@@ -7432,7 +7517,7 @@
             "type": "string"
           },
           "version": {
-            "default": "1.0.2",
+            "default": "1.0.3",
             "title": "Version",
             "type": "string"
           }
@@ -20053,7 +20138,7 @@
   },
   "info": {
     "title": "Commander Duels",
-    "version": "1.0.2"
+    "version": "1.0.3"
   },
   "openapi": "3.1.0",
   "paths": {
@@ -21665,6 +21750,202 @@
           }
         },
         "summary": "Remove"
+      }
+    },
+    "/api/v1/admin/drain": {
+      "get": {
+        "description": "Whether the server is draining (v1.0.3), and how far it has come.",
+        "operationId": "drain_settings_api_v1_admin_drain_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DrainSettings"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Drain Settings"
+      },
+      "put": {
+        "description": "Drain mode (v1.0.3, the owner's request): no sign-in at all but SysOp's and\nadministrators', while every session already open stays live until it signs out or expires.\nTurning it off opens the server again and leaves the signups switch as it was. Audited.",
+        "operationId": "change_drain_api_v1_admin_drain_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DrainChange"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DrainSettings"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Change Drain"
       }
     },
     "/api/v1/admin/economy": {

@@ -206,7 +206,16 @@ describe("resetting from the accounts list", () => {
     vi.spyOn(client, "GET").mockImplementation((async (path: string) =>
       path === "/api/v1/planeswalkers"
         ? reply(200, [])
-        : reply(200, { items: users, next_cursor: null })) as never);
+        : // The Accounts tab's drain mode panel asks as it mounts (v1.0.3).
+          path === "/api/v1/admin/drain"
+          ? reply(200, {
+              draining: false,
+              updated_at: null,
+              updated_by: null,
+              signed_in: 2,
+              online: 1,
+            })
+          : reply(200, { items: users, next_cursor: null })) as never);
   }
 
   it("is SysOp's and an administrator's, and shows the account new again", async () => {

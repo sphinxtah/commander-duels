@@ -20,7 +20,7 @@ import { Chats } from "./admin/Chats";
 import { pendingWords, unpricedWords, unreadWords } from "./admin/counts";
 import { CustomCards } from "./admin/CustomCards";
 import { DeleteAccount } from "./admin/DeleteAccount";
-import { Signups } from "./admin/Signups";
+import { DrainMode, Signups } from "./admin/Signups";
 import { SuspendAccount } from "./admin/SuspendAccount";
 import { Reports } from "./admin/Reports";
 import { ResetAccount, resetWords } from "./admin/ResetAccount";
@@ -242,6 +242,7 @@ function Users({
     <section className={styles.panel} aria-labelledby="users-title">
       <h2 id="users-title">Accounts</h2>
       {manage && <Signups />}
+      {manage && <DrainMode />}
       {/* The way to the requests that wait (v0.4.1), unless they are shown already. */}
       {pending ? (
         <p className={admin.shortcut}>

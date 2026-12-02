@@ -26,6 +26,11 @@ import {
   type Format,
   type Me,
 } from "./api";
+import {
+  DRAIN_NOTICE,
+  DRAIN_SIGN_OUT,
+  DRAIN_STAFF_NOTICE,
+} from "./shell/drain";
 import { progress, roster, starterDecks } from "./alliance/fixtures";
 import { achievements, history, questBoards, stats } from "./records/fixtures";
 import { exitTableFullscreen } from "./app/fullscreen";
@@ -119,7 +124,7 @@ const bootstrap: Bootstrap = {
       reason: "Requires catalog identities and construction validation.",
     },
   ],
-  auth: { google_client_id: "client", signups_open: true },
+  auth: { google_client_id: "client", signups_open: true, draining: false },
 };
 const formats: Format[] = [
   {
@@ -873,6 +878,40 @@ describe("the account", () => {
     expect(window.location.hash).toBe("#profile");
     // Profile went with the session: focus moves to the sign-in, not to <body>.
     expect(document.activeElement).toBe(signIn);
+  });
+
+  it("is told on every page while the server drains, and asked twice to sign out (v1.0.3)", async () => {
+    on("GET /api/v1/me", () => reply(200, alice));
+    on("POST /api/v1/presence", () =>
+      reply(200, { unread: 0, newest: null, fresh: [], draining: true }),
+    );
+    on("POST /api/v1/auth/logout", () => reply(204));
+    window.location.hash = "#settings";
+    render(<App />);
+    await screen.findByRole("heading", { name: "Make yourself at home." });
+    expect(await screen.findByText(DRAIN_NOTICE)).toBeInTheDocument();
+    fireEvent.click(
+      screen.getByRole("button", { name: "Your account: alice" }),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Sign out" }));
+    expect(await screen.findByText(DRAIN_SIGN_OUT)).toBeInTheDocument();
+    expect(count("POST /api/v1/auth/logout")).toBe(0);
+    fireEvent.click(screen.getByRole("button", { name: "Sign out anyway" }));
+    await screen.findByRole("heading", { name: "Sign in" });
+    expect(count("POST /api/v1/auth/logout")).toBe(1);
+  });
+
+  it("tells an administrator that drain mode is on (v1.0.3)", async () => {
+    on("GET /api/v1/me", () =>
+      reply(200, { ...alice, roles: ["player", "administrator"] }),
+    );
+    on("POST /api/v1/presence", () =>
+      reply(200, { unread: 0, newest: null, fresh: [], draining: true }),
+    );
+    window.location.hash = "#settings";
+    render(<App />);
+    expect(await screen.findByText(DRAIN_STAFF_NOTICE)).toBeInTheDocument();
+    expect(screen.queryByText(DRAIN_NOTICE)).not.toBeInTheDocument();
   });
 
   it("signing out from the account's menu moves focus to the sign-in (v0.6.1)", async () => {

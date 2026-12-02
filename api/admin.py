@@ -18,7 +18,7 @@ from typing import Annotated, cast
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, Request
-from sqlalchemy import ColumnElement, Select, and_, delete, or_, select
+from sqlalchemy import ColumnElement, Select, and_, delete, func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from starlette.concurrency import run_in_threadpool
@@ -45,7 +45,7 @@ from api.identity import (
     verified_email_of,
 )
 from api.matches import concede_seat
-from api.models import AuditEvent, ExternalIdentity, RoleGrant, SiteSetting, User
+from api.models import AuditEvent, ExternalIdentity, RoleGrant, SiteSetting, User, UserSession
 from api.progression import admin_progress
 from api.resets import reset_account
 from api.roster import roster_of
@@ -58,6 +58,8 @@ from api.schemas import (
     AuditEntry,
     AuditPage,
     BanRequest,
+    DrainChange,
+    DrainSettings,
     GrantableRole,
     Role,
     SignupChange,
@@ -66,7 +68,7 @@ from api.schemas import (
     StoredText,
     UserPage,
 )
-from api.signups import set_signups, signups_open
+from api.signups import DRAIN, draining, set_drain, set_signups, signups_open
 
 router = APIRouter(prefix="/api/v1/admin", responses=ERRORS)
 CanReadUsers = Annotated[Principal, Depends(require_permission("admin.users.read"))]
@@ -412,6 +414,55 @@ def change_signups(
         )
         db.commit()
     return signup_settings(request, principal, db)
+
+
+@router.get("/drain", response_model=DrainSettings)
+def drain_settings(principal: CanManageUsers, db: Db) -> DrainSettings:
+    """Whether the server is draining (v1.0.3), and how far it has come."""
+    # Imported here: api.social imports this module.
+    from api.social import OFFLINE_AFTER
+
+    found = db.get(SiteSetting, DRAIN)
+    who = db.get(User, found.updated_by) if found and found.updated_by else None
+    now = utcnow()
+    signed_in = db.scalar(
+        select(func.count(func.distinct(UserSession.user_id))).where(
+            UserSession.revoked_at.is_(None),
+            UserSession.idle_expires_at > now,
+            UserSession.absolute_expires_at > now,
+        )
+    )
+    online = db.scalar(
+        select(func.count()).select_from(User).where(User.presence_at > now - OFFLINE_AFTER)
+    )
+    return DrainSettings(
+        draining=draining(db),
+        updated_at=found.updated_at if found else None,
+        updated_by=who.handle if who else None,
+        signed_in=signed_in or 0,
+        online=online or 0,
+    )
+
+
+@router.put("/drain", response_model=DrainSettings)
+def change_drain(
+    body: DrainChange, request: Request, principal: CanManageUsers, db: Db
+) -> DrainSettings:
+    """Drain mode (v1.0.3, the owner's request): no sign-in at all but SysOp's and
+    administrators', while every session already open stays live until it signs out or expires.
+    Turning it off opens the server again and leaves the signups switch as it was. Audited."""
+    before = draining(db)
+    if before != body.draining:
+        set_drain(db, body.draining, principal.user.id, utcnow())
+        audit(
+            db,
+            request,
+            "admin.drain_changed",
+            actor_id=principal.user.id,
+            details={"from": before, "to": body.draining, "reason": body.reason},
+        )
+        db.commit()
+    return drain_settings(principal, db)
 
 
 @router.post("/users/{user_id}/sign-out", response_model=AdminUser)

@@ -181,7 +181,11 @@ def live_sessions(app: FastAPI) -> int:
 def test_google_sign_in_creates_one_account_with_a_private_session(app: FastAPI) -> None:
     client = browser(app)
     bootstrap = client.get("/api/v1/bootstrap").json()
-    assert bootstrap["auth"] == {"google_client_id": CLIENT_ID, "signups_open": True}
+    assert bootstrap["auth"] == {
+        "google_client_id": CLIENT_ID,
+        "signups_open": True,
+        "draining": False,
+    }
     assert bootstrap["capabilities"][0] == {
         "id": "authentication",
         "name": "Google sign-in",
@@ -471,6 +475,85 @@ def test_the_doors_are_open_and_staff_shut_them(database: str, certs: Certs) -> 
         with Session(create_engine(database)) as db:
             actions = set(db.scalars(select(AuditEvent.action)))
         assert "admin.signups_changed" in actions
+
+
+def test_drain_mode_lets_nobody_in_but_sysop_and_administrators(
+    database: str, certs: Certs
+) -> None:
+    """v1.0.3 (the owner, 2026-12-01): drain mode turns away every sign-in, an account that
+    exists too, while every session already open stays live until it signs out. SysOp and
+    administrators still sign in, to turn it off; moderators do not. It is its own switch:
+    turning it off leaves the signups switch as it was."""
+    app = build(database, certs)
+    set_sysop_password(database, PASSWORD)
+    with TestClient(app, base_url="https://testserver"):
+        start(app)
+        root = sysop(app)
+        ada_id = sign_in(browser(app), sub="7001", name="Ada").json()["id"]
+        cleo_id = sign_in(browser(app), sub="7003", name="Cleo").json()["id"]
+        assert root.put(f"/api/v1/admin/users/{ada_id}/roles/administrator").status_code == 200
+        assert root.put(f"/api/v1/admin/users/{cleo_id}/roles/moderator").status_code == 200
+        bea = browser(app)
+        assert sign_in(bea, sub="7002", name="Bea").status_code == 200
+
+        before = root.get("/api/v1/admin/drain").json()
+        assert before["draining"] is False and before["updated_by"] is None
+        assert before["signed_in"] >= 4
+        assert browser(app).get("/api/v1/bootstrap").json()["auth"]["draining"] is False
+        assert bea.post("/api/v1/presence", json={"idle": False}).json()["draining"] is False
+        # A player cannot drain the server.
+        refused = bea.put("/api/v1/admin/drain", json={"draining": True, "reason": "Mine"})
+        assert refused.status_code == 403
+        # The signups switch is set first, to show that drain leaves it alone.
+        root.put("/api/v1/admin/signups", json={"open": False, "reason": "Too busy"})
+
+        on = root.put("/api/v1/admin/drain", json={"draining": True, "reason": "Flooded"})
+        assert (on.status_code, on.json()["draining"], on.json()["updated_by"]) == (
+            200,
+            True,
+            "sysop",
+        )
+        assert browser(app).get("/api/v1/bootstrap").json()["auth"]["draining"] is True
+        # The session Bea already had is untouched, and its check-in says the server drains.
+        assert bea.get("/api/v1/me").json()["status"] == "active"
+        assert bea.post("/api/v1/presence", json={"idle": False}).json()["draining"] is True
+        sessions = live_sessions(app)
+        users = count(app, User)
+        # Bea from another browser, a moderator and a newcomer are all turned away, with words a
+        # player can read; no session and no account is made.
+        for sub in ("7002", "7003", "7999"):
+            turned = sign_in(browser(app), sub=sub)
+            assert (turned.status_code, turned.json()["code"]) == (403, "sign_ins_paused")
+            assert "not taking sign-ins" in turned.json()["message"]
+        assert (live_sessions(app), count(app, User)) == (sessions, users)
+        assert bea.get("/api/v1/me").status_code == 200
+        # An administrator and SysOp still sign in.
+        assert sign_in(browser(app), sub="7001").json()["roles"] == ["player", "administrator"]
+        sysop(app)
+        # Signing out is for good while it lasts: Bea's way back is shut.
+        assert bea.post("/api/v1/auth/logout").status_code == 204
+        assert sign_in(browser(app), sub="7002").json()["code"] == "sign_ins_paused"
+        # Unchanged twice over: no audit row, no second change.
+        again = root.put("/api/v1/admin/drain", json={"draining": True, "reason": "Still"})
+        assert again.json()["draining"] is True
+
+        off = root.put("/api/v1/admin/drain", json={"draining": False, "reason": "Room again"})
+        assert off.json()["draining"] is False
+        assert browser(app).get("/api/v1/bootstrap").json()["auth"]["draining"] is False
+        assert sign_in(browser(app), sub="7002").json()["status"] == "active"
+        assert sign_in(browser(app), sub="7003").status_code == 200
+        # The signups switch is still closed: a newcomer meets that door now.
+        assert root.get("/api/v1/admin/signups").json()["open"] is False
+        assert sign_in(browser(app), sub="7999").json()["code"] == "signups_closed"
+        with Session(create_engine(database)) as db:
+            changes = db.scalars(
+                select(AuditEvent).where(AuditEvent.action == "admin.drain_changed")
+            ).all()
+            assert [(c.details["from"], c.details["to"]) for c in changes] == [
+                (False, True),
+                (True, False),
+            ]
+            assert changes[0].details["reason"] == "Flooded"
 
 
 def test_an_account_is_suspended_for_a_time_or_for_good(

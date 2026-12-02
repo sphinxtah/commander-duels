@@ -53,6 +53,19 @@ The owner's request of 2026-12-01: anyone joins without approval, and SysOp and 
 - **Suspending an account.** SysOp and administrators (`admin.users.manage`), in Administration → Accounts → Suspend, for a day, three, seven, thirty, or with no end, each with a reason kept in the audit trail and shown to the player. SysOp and administrators only; SysOp cannot be suspended. It takes effect at once: every session is revoked, the seat in a running game concedes, and live auctions end with their cards back and every bid returned. What the account owns is untouched.
 - **A suspension with an end lifts itself** the moment it passes: nothing has to run, and the player's own page opens the site as soon as it checks. "Lift suspension" ends one early.
 
+### Drain mode (v1.0.3)
+
+The owner's request of 2026-12-01: "don't allow signins but allow existing connections to stay active until they logout. When drain mode is toggled off, the server opens back up." The signups switch above only turns away a *first* sign-in; drain mode turns away every one.
+
+- **Who decides.** SysOp and administrators (`admin.users.manage`), in Administration → Accounts → Drain mode, beside New signups: "Turn on drain mode" and "Turn off drain mode". It is a site setting of its own (`signins.drain`, off when it was never set), so it takes effect at once across every process and survives a restart. Each change is audited (`admin.drain_changed`, with `from`, `to` and the reason).
+- **What it does.** Every Google sign-in is refused (`403 sign_ins_paused`: "Commander Duels is not taking sign-ins just now. Players already signed in keep playing. Try again later."), an account that exists as much as a newcomer, and a player signing in again from a second browser too. The challenge is spent, as every attempt's is; the refusal is not audited, since drain is for a flood.
+- **Who still signs in.** SysOp and administrators, so whoever can turn drain off can always get back in to do it (the owner's choice). Moderators are refused like players. SysOp's own sign-in, at its entrance, is untouched.
+- **What it leaves alone.** Every session already open: nothing is revoked, sessions keep their idle and absolute limits (a player's is 14 days idle), and games, tables, queues and auctions run on. Drain does not stop a signed-in player from starting a game (the owner's choice: sign-ins only). A ban still revokes sessions while it is on.
+- **Independent of the signups switch** (the owner's choice). Drain refuses every sign-in whatever that switch says; turning drain off opens the server again and leaves new signups however they were set, so a newcomer meets that door next.
+- **What players see.** The bootstrap carries it (`auth.draining`), so the sign-in page says the words above under the Google button, which stays for administrators; they stand in for the signups switch's words while both are set. Every check-in answers it too (`draining`, every 30 seconds), so a signed-in player sees within half a minute a notice over every page: "Sign-ins are paused while the server catches up. You stay signed in and can keep playing, but if you sign out you cannot sign back in until they reopen." SysOp and administrators read instead that drain mode is on. The game's screen shows nothing.
+- **Signing out asks twice.** While it is on, a player's first press of Sign out (the account's menu) or Sign out everywhere (Profile → Sign-ins) only warns that the way back is shut, and the button reads "Sign out anyway"; the next press signs out. SysOp and administrators are not asked.
+- **Watching it drain.** The panel counts the accounts with a session still open and those with the app open now (a check-in within 90 seconds), and asks again every 30 seconds while drain is on.
+
 
 ## The public pages (v0.4.1)
 
@@ -291,7 +304,7 @@ Actions recorded:
 - **Sessions:** `auth.logout`, `auth.logout_all` and `auth.session_revoked`.
 - **SysOp:** `auth.sysop_login`, `auth.sysop_login_failed`, `auth.sysop_logout`, `account.sysop_password_changed` and `account.sysop_password_set` (from the console).
 - **Profile:** `profile.updated`.
-- **Administration:** `admin.user_status_changed`, `admin.role_granted`, `admin.role_revoked`, `admin.sessions_revoked`, since v0.4.1 `admin.user_deleted`, since v0.4.5 `admin.user_reset` ([resetting an account](#resetting-an-account-v045)) and since v1.0.2 `admin.user_banned` (with the reason and the end, and what the ban ended: sessions, auctions, a seat), `admin.user_unbanned` and `admin.signups_changed` (`from`, `to` and the reason).
+- **Administration:** `admin.user_status_changed`, `admin.role_granted`, `admin.role_revoked`, `admin.sessions_revoked`, since v0.4.1 `admin.user_deleted`, since v0.4.5 `admin.user_reset` ([resetting an account](#resetting-an-account-v045)) and since v1.0.2 `admin.user_banned` (with the reason and the end, and what the ban ended: sessions, auctions, a seat), `admin.user_unbanned` and `admin.signups_changed` (`from`, `to` and the reason), and since v1.0.3 `admin.drain_changed` (the same three).
 - **Problem reports** (v0.4.1): `admin.report_status_changed`, with the report's ID and the statuses `from` and `to`; its account is the reporter ([problem reports](reports.md#statuses)).
 - **The system** (v0.4.1, no actor): `account.unapproved_deleted`.
 

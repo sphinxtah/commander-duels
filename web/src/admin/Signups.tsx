@@ -78,3 +78,97 @@ export function Signups({ onChanged }: { onChanged?: () => void }) {
     </section>
   );
 }
+
+// Drain mode (v1.0.3, the owner's request of 2026-12-01): the second switch, apart from the one
+// above. While it is on nobody signs in at all, an account that exists too, but SysOp and
+// administrators; every session already open stays live until it signs out or expires. Turning
+// it off opens the server again and leaves new signups as they were set. While it is on the panel
+// asks again every half minute, so staff watch the server drain.
+
+type Drain = components["schemas"]["DrainSettings"];
+
+export const DRAIN_REFRESH_MS = 30_000;
+
+function accounts(count: number) {
+  return `${count.toLocaleString()} ${count === 1 ? "account" : "accounts"}`;
+}
+
+export function DrainMode() {
+  const [settings, setSettings] = useState<Drain>();
+  const [message, setMessage] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  const load = useCallback(async () => {
+    const { data, error } = await client.GET("/api/v1/admin/drain");
+    if (data) setSettings(data);
+    else setMessage(describe(error));
+  }, []);
+  useEffect(() => {
+    void load();
+  }, [load]);
+  const draining = settings?.draining ?? false;
+  useEffect(() => {
+    if (!draining) return;
+    const timer = window.setInterval(() => void load(), DRAIN_REFRESH_MS);
+    return () => window.clearInterval(timer);
+  }, [draining, load]);
+
+  async function set(on: boolean) {
+    if (busy) return;
+    setBusy(true);
+    const { data, error } = await client.PUT("/api/v1/admin/drain", {
+      body: {
+        draining: on,
+        reason: on
+          ? "Turned on from Administration"
+          : "Turned off from Administration",
+      },
+    });
+    setBusy(false);
+    if (data) {
+      setSettings(data);
+      setMessage(
+        on
+          ? "Drain mode is on. Nobody but SysOp and administrators can sign in; everyone signed in keeps playing."
+          : "Drain mode is off. Everyone with an account can sign in again.",
+      );
+    } else setMessage(describe(error));
+  }
+
+  return (
+    <section className={styles.panel} aria-label="Drain mode">
+      <h3>Drain mode</h3>
+      <p className={styles.fine}>
+        {draining
+          ? "On. Nobody but SysOp and administrators can sign in, not even a player with an account. Everyone already signed in keeps playing until they sign out or their session ends."
+          : "Off. Turn it on to stop every sign-in but SysOp's and administrators', while everyone already signed in keeps playing. New signups stay as they are set above."}
+      </p>
+      {settings && (
+        <p className={styles.fine} data-drain-counts="">
+          {accounts(settings.signed_in)} signed in,{" "}
+          {settings.online.toLocaleString()} with the app open now.
+        </p>
+      )}
+      {settings?.updated_at && (
+        <p className={styles.fine}>
+          Last changed {new Date(settings.updated_at).toLocaleString()}
+          {settings.updated_by ? ` by ${settings.updated_by}` : ""}.
+        </p>
+      )}
+      {message && (
+        <p role="status" className={styles.fine}>
+          {message}
+        </p>
+      )}
+      <div className={styles.actions}>
+        <button
+          className={draining ? shell.primary : styles.danger}
+          aria-disabled={busy}
+          onClick={() => void set(!draining)}
+        >
+          {draining ? "Turn off drain mode" : "Turn on drain mode"}
+        </button>
+      </div>
+    </section>
+  );
+}
