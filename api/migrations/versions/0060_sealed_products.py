@@ -56,16 +56,22 @@ def upgrade() -> None:
 
 def downgrade() -> None:
     # The products this version added are not the older version's; its booster name cannot be
-    # null, and it knows nothing of a deck or a box.
-    mine = "SELECT id FROM shop_products WHERE booster IS NULL"
-    op.execute(
-        "DELETE FROM pack_openings WHERE pack_id IN "
-        f"(SELECT id FROM packs WHERE product_id IN ({mine}))"
+    # null, and it knows nothing of a deck or a box. Since v1.0.3 they are found by their origin:
+    # the catalogue's packs have booster names too (a Secret Lair drop's bonus pack), and left
+    # behind they broke the older origin check below. What their openings hold goes with them;
+    # a deck a player kept from one stays the player's, without its opening.
+    mine = "SELECT id FROM shop_products WHERE origin = 'sealed' OR booster IS NULL"
+    opened = (
+        f"SELECT id FROM pack_openings WHERE product_id IN ({mine}) "
+        f"OR pack_id IN (SELECT id FROM packs WHERE product_id IN ({mine}))"
     )
+    op.execute(f"UPDATE decks SET opening_id = NULL WHERE opening_id IN ({opened})")
+    op.execute(f"DELETE FROM pack_cards WHERE opening_id IN ({opened})")
+    op.execute(f"DELETE FROM pack_openings WHERE id IN ({opened})")
     op.execute(f"DELETE FROM packs WHERE product_id IN ({mine})")
     op.execute(f"DELETE FROM shop_price_changes WHERE product_id IN ({mine})")
     op.execute(f"DELETE FROM booster_collations WHERE product_id IN ({mine})")
-    op.execute("DELETE FROM shop_products WHERE booster IS NULL")
+    op.execute(f"DELETE FROM shop_products WHERE id IN ({mine})")
     with op.batch_alter_table("shop_products") as batch:
         batch.drop_constraint("uq_shop_products_product_uuid", type_="unique")
         batch.drop_constraint("ck_shop_products_shelf", type_="check")

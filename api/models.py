@@ -1469,9 +1469,10 @@ class ShopProduct(Base):
     )
     id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
     # MTGJSON's set code and booster name, exactly as given. The booster name is null for a
-    # product that is not a single booster pack (v1.0.2): a deck, a box, a bundle, a drop.
+    # product that is not a single booster pack (v1.0.2): a deck, a box, a bundle, a drop. Up to
+    # 128 characters since v1.0.3: a Secret Lair bonus pack's name runs to 80.
     set_code: Mapped[str] = mapped_column(String(16))
-    booster: Mapped[str | None] = mapped_column(String(48))
+    booster: Mapped[str | None] = mapped_column(String(128))
     set_name: Mapped[str] = mapped_column(Text)
     name: Mapped[str] = mapped_column(Text)
     released: Mapped[date | None] = mapped_column(Date)

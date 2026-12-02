@@ -61,6 +61,24 @@ jobs:
           retention-days: 14
       # The engine image is built (with its XMage cache) by the engine job.
       - run: docker compose config --quiet && docker compose build migrate api worker web
+      # Every content file the API, the worker and the migrations read is in the API's image, and
+      # the sealed catalogue gives the shop its products there (v1.0.3): v1.0.2's image lacked the
+      # catalogue, the live shop sold only packs, and every test, run from the source tree, passed.
+      # The names are the sources' own (scripts/content_files.py).
+      - name: The API image's content
+        run: |
+          docker compose run --rm --no-deps -T --entrypoint python api - $(python3 scripts/content_files.py) <<'EOF'
+          import os, sys
+          from api.products import sealed_list
+          folder = os.environ["CD_CONTENT_DIR"]
+          missing = [name for name in sys.argv[1:] if not os.path.isfile(os.path.join(folder, name))]
+          if missing:
+              sys.exit(f"Not in the API image: {', '.join(missing)}")
+          catalogue = sealed_list(folder)
+          if catalogue is None or len(catalogue.rows) < 4000:
+              sys.exit("The API image's sealed catalogue gives the shop no products")
+          print(f"{len(sys.argv) - 1} content files; {len(catalogue.rows)} sealed products")
+          EOF
       # The live site's Compose file, with every required setting of env.example filled in.
       - name: Production Compose file
         run: |

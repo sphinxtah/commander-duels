@@ -24,7 +24,7 @@ Until v1.0.2 the shop sold what MTGJSON describes a **booster recipe** for: 398 
 
 | Shelf | In the catalogue | On the shelf | What it holds |
 | --- | ---: | ---: | --- |
-| Packs | 488 | 474 | A booster, a theme booster, a Jumpstart pack, a tournament pack: one pack you tear open |
+| Packs | 488 | 460 | A booster, a theme booster, a Jumpstart pack, a tournament pack: one pack you tear open |
 | Decks | 961 | 961 | Commander decks, planeswalker decks, starter and welcome decks, Challenger decks, Secret Lair drops with a fixed list |
 | Boxes | 1,039 | 1,034 | Booster boxes, cases, display boxes: a box of packs |
 | Bundles | 395 | 386 | Bundles and fat packs, gift editions, prerelease kits |
@@ -34,7 +34,21 @@ All 398 products of the price list are in the catalogue, every one of them match
 
 444 of the 4,661 are **components**, not sold: a pack that exists only inside another product (the booster a box holds 36 of), or a product that hands nothing over. 4,217 are on the shelf; 99 of those wait for a price ([a product with no price is not sold](#prices)).
 
-The shelf a product lands on comes from MTGJSON's `category` and `subtype` (`scripts/sealed_products.py` `KINDS`), and a product the shop already sold keeps everything it had — its name, its market value, its price, its collation — and only gains its uuid, shelf, category and contents. 983 of the catalogue's rows are the shop's existing booster products, matched by set and booster code, then by set and name.
+**One recipe, one pack.** The 4,661 rows make **4,647 products**: fourteen sets' Collector Boosters come twice in the catalogue, as the plain pack and as its "Minimal Packaging" or "Sleeved" twin, two sealed products that open the same booster recipe. The shop finds a product by its recipe, so each pair is one pack on the shelf, and Packs holds 460 rather than 474 (found in v1.0.3, when the catalogue first reached the shop).
+
+The shelf a product lands on comes from MTGJSON's `category` and `subtype` (`scripts/sealed_products.py` `KINDS`), and the file names it each row's `kind`, and a product the shop already sold keeps everything it had — its name, its market value, its price, its collation — and only gains its uuid, shelf, category and contents. 983 of the catalogue's rows are the shop's existing booster products, matched by set and booster code, then by set and name.
+
+### Why the shelves stayed empty after v1.0.2 (fixed in v1.0.3)
+
+v1.0.2 was released with the catalogue in the repository and none of it in the shop: the live site showed Packs 404 (the price list's 398 and the six land packs) and nothing on the other shelves, and the booster data job counted the same 398 products as before. Three faults, each enough on its own, none seen by v1.0.2's checks, which ran from the source tree on a six-product catalogue of their own:
+
+1. **The image had no catalogue.** `api/Dockerfile` copies `content/` file by file, and `sealed-products.json` was not in its list, so the API and the worker read an installation with no catalogue and quietly sold only the price list.
+2. **The catalogue was read under the wrong name.** `scripts/sealed_products.py` writes each row's shelf as `kind`; the loader (`api/products.py` `sealed_list_at`) looked for `shelf`, found none, and passed over every row.
+3. **A booster name did not fit.** `shop_products.booster` was 48 characters, and a Secret Lair drop's bonus pack is named in up to 80 (`bonus-secret-lair-x-dungeons-and-dragons-death-is-in-the-eyes-of-the-beholder-ii`). Adding the catalogue failed on the first of them, and the shop's request with it. Migration `0062_longer_booster_names` widens the column to 128.
+
+What keeps it from coming back: `tests/test_image_content.py` checks that every content file the sources name (`scripts/content_files.py`) is in the Dockerfile's list, and that what the image holds gives the whole catalogue; `tests/test_sealed_products_migration.py` reads the committed file whole and carries its own rows (the 80-character name among them) into the shop, back to v1.0.1 and up again, on SQLite and PostgreSQL; and CI runs the check inside the built API image. With the three fixed, the catalogue goes into a fresh PostgreSQL shop in about seven seconds, on the first shop request or job after the deploy, and the next booster data job resolves the decklists.
+
+0060's way back looked for v1.0.2's products as the ones with no booster name, and so left the catalogue's named packs behind to break the older origin check; since v1.0.3 it finds them by their origin, and clears the cards and kept decks of their openings first.
 
 ### What a product gives
 

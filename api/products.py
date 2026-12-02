@@ -419,7 +419,9 @@ def sealed_list_at(path: str, modified: float) -> SealedList:
     content = json.loads(raw)
     rows = []
     for item in content["products"]:
-        shelf = str(item.get("shelf") or "")
+        # The catalogue names a product's shelf its kind (scripts/sealed_products.py writes
+        # "kind"). Until v1.0.3 this read "shelf", found none, and passed over every product.
+        shelf = str(item.get("kind") or "")
         usd = item.get("usd")
         if shelf not in SHELVES:
             continue
