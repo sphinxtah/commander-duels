@@ -22,6 +22,10 @@
 - A product with **no price** is not sold: a set the booster data job adds after the list waits
   for an administrator to give it a value or a price. One named by the price list is priced from
   its market price as it is added.
+- **The owner's estimates** (v1.0.5, content/price-estimates.json): a product the catalogue
+  cannot value, priced by the owner himself in tokens at 150 a dollar, a batch at a time. Each is
+  given its price once, while it has none, with the estimate's reason in the price record
+  (apply_estimates). An estimate changes no price that is there, and puts nothing on sale.
 - A product is **sold** while it has a price, staff keep it on sale, its booster data is ready
   (every card found in the catalog) and it has been released.
 - **Starter decks** (v0.4.2) are priced from the market value of the cards they grant, basic lands
@@ -57,6 +61,7 @@ from api.models import ShopPriceChange, ShopProduct, SiteSetting
 
 PRICE_LIST = "pack-prices.json"
 SEALED_LIST = "sealed-products.json"
+ESTIMATES = "price-estimates.json"
 DECK_PRICES = "starter-deck-prices.json"
 PACK_ART = "pack-art.json"
 # Only files the site serves itself: a manifest naming anything else is ignored there.
@@ -459,6 +464,71 @@ def sealed_list(content_dir: str) -> SealedList | None:
     return sealed_list_at(str(path), path.stat().st_mtime)
 
 
+# The owner's estimates (v1.0.5): prices for the products the catalogue cannot value
+# (scripts/price_estimates.py, docs/shop.md).
+
+
+@dataclass(frozen=True)
+class EstimateRow:
+    # MTGJSON's sealed product uuid where the catalogue has one; a product without is found by
+    # its set and its name, as Administration shows them.
+    uuid: str | None
+    set_code: str
+    name: str
+    tokens: int
+    # The US dollar value the tokens stand for at the estimate's rate; None for a price given
+    # in tokens that no whole number of cents makes.
+    usd: float | None
+    reason: str
+
+
+@dataclass(frozen=True)
+class EstimateList:
+    as_of: date | None
+    digest: str
+    # The rate the estimates were made at, which is not the site's once that has been changed.
+    rate: int
+    rows: tuple[EstimateRow, ...]
+
+
+@lru_cache(maxsize=4)
+def estimates_at(path: str, modified: float) -> EstimateList:
+    raw = Path(path).read_bytes()
+    content = json.loads(raw)
+    rate = content.get("tokens_per_usd")
+    said = str(content.get("reason") or "").strip() or "Priced from the owner's estimate."
+    rows = []
+    for item in content.get("products") or []:
+        tokens, usd = item.get("tokens"), item.get("usd")
+        if not isinstance(tokens, int) or isinstance(tokens, bool) or tokens < LOWEST:
+            continue
+        if not item.get("set") or not item.get("name"):
+            continue
+        rows.append(
+            EstimateRow(
+                uuid=str(item["uuid"]) if item.get("uuid") else None,
+                set_code=str(item["set"]),
+                name=str(item["name"]),
+                tokens=tokens,
+                usd=float(usd) if isinstance(usd, int | float) and usd > 0 else None,
+                reason=str(item.get("reason") or "").strip() or said,
+            )
+        )
+    return EstimateList(
+        as_of=parsed_date(content.get("as_of")),
+        digest=hashlib.sha256(raw).hexdigest(),
+        rate=rate if valid_rate(rate) else TOKENS_PER_USD,
+        rows=tuple(rows),
+    )
+
+
+def estimates(content_dir: str) -> EstimateList | None:
+    path = Path(content_dir) / ESTIMATES
+    if not path.is_file():
+        return None
+    return estimates_at(str(path), path.stat().st_mtime)
+
+
 # Pack artwork (v0.4.3).
 
 
@@ -693,16 +763,63 @@ def apply_sealed_list(session: Session, catalogue: SealedList, rate: int, now: d
             product.updated_at = now
 
 
+def apply_estimates(session: Session, listed: EstimateList, now: datetime) -> int:
+    """The owner's estimates (v1.0.5): each product of content/price-estimates.json that has no
+    price is given the tokens its row says, once, with the row's reason in the price record and
+    on the product. How many were priced.
+
+    Only the price: whether the product is sold is still decided by `selling`, so one staff keep
+    off sale, one not yet released and one whose booster data is not ready stay off the shelf
+    with a price. A product that has a price keeps it, whoever set it, and so does every product
+    the file does not name. A row is matched by MTGJSON's uuid, or else by set and name where
+    exactly one product has them; a row that matches nothing waits for its product."""
+    products = list(session.scalars(select(ShopProduct)))
+    by_uuid = {
+        product.product_uuid: product for product in products if product.product_uuid is not None
+    }
+    by_name: dict[tuple[str, str], list[ShopProduct]] = {}
+    for product in products:
+        by_name.setdefault((product.set_code, product.name), []).append(product)
+    count = 0
+    for row in listed.rows:
+        found = by_uuid.get(row.uuid) if row.uuid else None
+        if found is None:
+            named = by_name.get((row.set_code, row.name), [])
+            found = named[0] if len(named) == 1 else None
+        if found is None or is_land_pack(found):
+            continue
+        # As the lists price a product: one never priced, or kept at the unreviewed price of
+        # before v1.0.0 (`legacy`), and never one that has been given a price.
+        if found.price is not None and found.price_basis != "legacy":
+            continue
+        set_price(
+            session,
+            found,
+            row.tokens,
+            basis="rate" if row.usd is not None else "manual",
+            usd=row.usd,
+            rate=listed.rate if row.usd is not None else None,
+            reason=row.reason,
+            actor=None,
+            now=now,
+        )
+        found.price_reason = row.reason
+        count += 1
+    return count
+
+
 def ensure_products(bind: Engine, content_dir: str) -> None:
     """Brings the products up to the content files: content/pack-prices.json for the booster
-    packs, and since v1.0.2 content/sealed-products.json for everything else Leng sells. Its own
-    transaction, so a request's is never committed early; another process adding the same rows
-    at once leaves them to it."""
+    packs, since v1.0.2 content/sealed-products.json for everything else Leng sells, and since
+    v1.0.5 content/price-estimates.json for the prices of those the catalogue cannot value. Its
+    own transaction, so a request's is never committed early; another process adding the same
+    rows at once leaves them to it."""
     listing = price_list(content_dir)
     catalogue = sealed_list(content_dir)
-    if listing is None and catalogue is None:
+    estimated = estimates(content_dir)
+    if listing is None and catalogue is None and estimated is None:
         return
-    digest = f"{listing.digest if listing else '-'}/{catalogue.digest if catalogue else '-'}"
+    digest = "/".join(found.digest if found else "-" for found in (listing, catalogue, estimated))
     if _applied.get(bind) == digest:
         return
     now = utcnow()
@@ -714,6 +831,10 @@ def ensure_products(bind: Engine, content_dir: str) -> None:
                 session.flush()
             if catalogue is not None:
                 apply_sealed_list(session, catalogue, rate, now)
+                session.flush()
+            # Last, so a product the lists have just added is there to be priced.
+            if estimated is not None:
+                apply_estimates(session, estimated, now)
     except IntegrityError:
         return
     _applied[bind] = digest

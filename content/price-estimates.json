@@ -1,0 +1,718 @@
+{
+ "as_of": "2026-12-03",
+ "currency": "USD",
+ "tokens_per_usd": 150,
+ "reason": "Catalog-based pricing estimate",
+ "note": "The owner's own estimates for sealed products with no market value, no priced contents and no priced cards. tokens is the price as he gave it, at tokens_per_usd; usd is the US dollar value it stands for (null where no whole number of cents gives those tokens). The shop prices a product from its row once, while it has no price, and records reason in the price record. It changes no other product and puts nothing on sale. Not trading advice.",
+ "products": [
+  {
+   "set": "SLD",
+   "name": "Secret Lair Drop Rise of the Polygons Foil",
+   "uuid": "1e26ef49-f601-5b97-97b4-8aa4e8caba05",
+   "usd": 44.9,
+   "tokens": 6735
+  },
+  {
+   "set": "SLD",
+   "name": "Secret Lair Drop Rise of the Polygons",
+   "uuid": "b65934a6-a4df-59b2-ade8-2b59a662f9f6",
+   "usd": 38.38,
+   "tokens": 5757
+  },
+  {
+   "set": "TMT",
+   "name": "Teenage Mutant Ninja Turtles Enemy Deck",
+   "uuid": "fed3d35d-3bdf-54bd-bdcd-bb0fd9f2b1e1",
+   "usd": 4.12,
+   "tokens": 618
+  },
+  {
+   "set": "TDM",
+   "name": "Tarkir: Dragonstorm Prerelease Booster Temur",
+   "uuid": "9d229363-e895-5aae-a827-86f5fc5a39ce",
+   "usd": 6.68,
+   "tokens": 1002
+  },
+  {
+   "set": "TDM",
+   "name": "Tarkir: Dragonstorm Prerelease Booster Sultai",
+   "uuid": "a3d5f08a-ac27-5b10-a327-e39d02389993",
+   "usd": 6.68,
+   "tokens": 1002
+  },
+  {
+   "set": "TDM",
+   "name": "Tarkir: Dragonstorm Prerelease Booster Mardu",
+   "uuid": "2610db25-b666-5d10-a48a-2ea3ed4135f0",
+   "usd": 6.68,
+   "tokens": 1002
+  },
+  {
+   "set": "TDM",
+   "name": "Tarkir: Dragonstorm Prerelease Booster Jeskai",
+   "uuid": "91c06ed4-1c4c-521d-b8f5-c51bf4cdf068",
+   "usd": 6.68,
+   "tokens": 1002
+  },
+  {
+   "set": "TDM",
+   "name": "Tarkir: Dragonstorm Prerelease Booster Abzan",
+   "uuid": "5f739b5e-2960-5ef5-b971-0154b43d1c60",
+   "usd": 6.68,
+   "tokens": 1002
+  },
+  {
+   "set": "BLB",
+   "name": "Bloomburrow Foil Promo Pack",
+   "uuid": "5917a494-612c-5294-abe0-801603fd1706",
+   "usd": 16.45,
+   "tokens": 2468
+  },
+  {
+   "set": "BLB",
+   "name": "Bloomburrow Promo Pack",
+   "uuid": "8824f7a6-9ac1-5416-9b70-1cf28cd00b85",
+   "usd": 11.54,
+   "tokens": 1731
+  },
+  {
+   "set": "MKM",
+   "name": "Murders at Karlov Manor Foil Promo Pack",
+   "uuid": "dc5db50e-463b-5a6d-af55-9135a8b5566c",
+   "usd": 9.51,
+   "tokens": 1427
+  },
+  {
+   "set": "MKM",
+   "name": "Murders at Karlov Manor Promo Pack",
+   "uuid": "34a5baf2-958f-53cf-86e6-3bff04e11338",
+   "usd": 6.67,
+   "tokens": 1001
+  },
+  {
+   "set": "LCI",
+   "name": "The Lost Caverns of Ixalan Foil Promo Pack",
+   "uuid": "f8032ded-5851-51b8-ad24-8949ac894be6",
+   "usd": 14.1,
+   "tokens": 2115
+  },
+  {
+   "set": "LCI",
+   "name": "The Lost Caverns of Ixalan Promo Pack",
+   "uuid": "441b1087-0145-583a-9d27-75d62db024e3",
+   "usd": 9.89,
+   "tokens": 1484
+  },
+  {
+   "set": "WOE",
+   "name": "Wilds of Eldraine Foil Promo Pack",
+   "uuid": "ce06f6ee-17d1-54c4-b0af-0bf8231f87af",
+   "usd": 22.38,
+   "tokens": 3357
+  },
+  {
+   "set": "WOE",
+   "name": "Wilds of Eldraine Promo Pack",
+   "uuid": "3bfb6736-36c9-56f4-a477-f83d353e2b7b",
+   "usd": 15.7,
+   "tokens": 2355
+  },
+  {
+   "set": "MOM",
+   "name": "March of the Machine Foil Promo Pack",
+   "uuid": "3bb9aa77-64ce-5873-9516-5103d232e3bd",
+   "usd": 11.96,
+   "tokens": 1794
+  },
+  {
+   "set": "MOM",
+   "name": "March of the Machine Promo Pack",
+   "uuid": "688918f2-74c9-5ec6-8d02-a519b04b5956",
+   "usd": 8.39,
+   "tokens": 1259
+  },
+  {
+   "set": "ONE",
+   "name": "Phyrexia: All Will Be One Foil Promo Pack",
+   "uuid": "e8c2c046-4ed6-5d89-aac1-dcc0aa2ff2bb",
+   "usd": 24.64,
+   "tokens": 3696
+  },
+  {
+   "set": "BRO",
+   "name": "The Brothers' War Foil Promo Pack",
+   "uuid": "23b534b6-a73e-5cce-bdda-87b9d5295dfc",
+   "usd": 14.74,
+   "tokens": 2211
+  },
+  {
+   "set": "BRO",
+   "name": "The Brothers' War Promo Pack",
+   "uuid": "cb3447fa-dd7a-57a5-94c9-381ba7ceab47",
+   "usd": 10.34,
+   "tokens": 1551
+  },
+  {
+   "set": "BRO",
+   "name": "The Brothers' War Collector Booster Sample Pack",
+   "uuid": "9cb54c6c-1363-501f-8395-d94f9a5c4085",
+   "usd": 10.89,
+   "tokens": 1634
+  },
+  {
+   "set": "DMU",
+   "name": "Dominaria United Foil Promo Pack",
+   "uuid": "8f0fc7c4-d799-5e29-a407-203f20838fe5",
+   "usd": 13.44,
+   "tokens": 2016
+  },
+  {
+   "set": "DMU",
+   "name": "Dominaria United Promo Pack",
+   "uuid": "04442f80-f789-584e-ba97-5ff7c86922a8",
+   "usd": 9.43,
+   "tokens": 1415
+  },
+  {
+   "set": "DMU",
+   "name": "Dominaria United Collector Booster Sample Pack",
+   "uuid": "51b64c33-b7f3-5f2b-8683-26f3a441a596",
+   "usd": 5.48,
+   "tokens": 822
+  },
+  {
+   "set": "CLB",
+   "name": "Commander Legends: Battle for Baldur's Gate Collector Booster Sample Pack",
+   "uuid": "d72b8065-9cc3-531b-a4e6-16edfdec49bf",
+   "usd": 9.3,
+   "tokens": 1395
+  },
+  {
+   "set": "SNC",
+   "name": "Streets of New Capenna Foil Promo Pack",
+   "uuid": "354a43e9-2705-5e46-a55d-687f0066588f",
+   "usd": 9.51,
+   "tokens": 1427
+  },
+  {
+   "set": "SNC",
+   "name": "Streets of New Capenna Promo Pack",
+   "uuid": "c873dffb-2e13-5d72-8f92-74067bb24750",
+   "usd": 6.67,
+   "tokens": 1001
+  },
+  {
+   "set": "NEO",
+   "name": "Kamigawa: Neon Dynasty Foil Promo Pack",
+   "uuid": "856cd151-6537-54a0-aa44-6bbeea322bcd",
+   "usd": 17.64,
+   "tokens": 2646
+  },
+  {
+   "set": "NEO",
+   "name": "Kamigawa: Neon Dynasty Promo Pack",
+   "uuid": "65f267c0-f39e-5dac-8cd3-1c9503ab7409",
+   "usd": 12.37,
+   "tokens": 1856
+  },
+  {
+   "set": "MID",
+   "name": "Innistrad: Midnight Hunt Foil Promo Pack",
+   "uuid": "02fce55f-877a-5909-a884-3c83573c1b29",
+   "usd": 11.06,
+   "tokens": 1659
+  },
+  {
+   "set": "MID",
+   "name": "Innistrad: Midnight Hunt Promo Pack",
+   "uuid": "9cb1f258-e824-52f1-a75d-f4b1a0ccbd2f",
+   "usd": 7.76,
+   "tokens": 1164
+  },
+  {
+   "set": "AFR",
+   "name": "Adventures in the Forgotten Realms Foil Promo Pack",
+   "uuid": "1e404c07-80d0-578d-a6a7-1b0b2b3a86b8",
+   "usd": 17.52,
+   "tokens": 2628
+  },
+  {
+   "set": "AFR",
+   "name": "Adventures in the Forgotten Realms Promo Pack",
+   "uuid": "dabd877d-9011-5396-8c33-370623a578c5",
+   "usd": 12.29,
+   "tokens": 1844
+  },
+  {
+   "set": "STX",
+   "name": "Strixhaven: School of Mages Foil Promo Pack",
+   "uuid": "02d230c0-e36d-560e-a4af-82340f3b56f8",
+   "usd": 13.56,
+   "tokens": 2034
+  },
+  {
+   "set": "STX",
+   "name": "Strixhaven: School of Mages Promo Pack",
+   "uuid": "965c9fad-74c8-5ca5-a079-5d808008d683",
+   "usd": 9.51,
+   "tokens": 1427
+  },
+  {
+   "set": "KHM",
+   "name": "Kaldheim Foil Promo Pack",
+   "uuid": "b10e8f65-8fb3-5144-b126-878295211bd6",
+   "usd": 12.89,
+   "tokens": 1934
+  },
+  {
+   "set": "KHM",
+   "name": "Kaldheim Promo Pack",
+   "uuid": "25ec72ba-01a2-5dad-bf88-9a662ed92e66",
+   "usd": 9.04,
+   "tokens": 1356
+  },
+  {
+   "set": "ZNR",
+   "name": "Zendikar Rising Foil Promo Pack",
+   "uuid": "708014cd-04e3-5c1d-a91a-e72c65496daf",
+   "usd": 9.62,
+   "tokens": 1443
+  },
+  {
+   "set": "ZNR",
+   "name": "Zendikar Rising Promo Pack",
+   "uuid": "b160c10e-6ca4-5186-9e51-f8f3762c6583",
+   "usd": 6.75,
+   "tokens": 1013
+  },
+  {
+   "set": "M21",
+   "name": "Core Set 2021 Foil Promo Pack",
+   "uuid": "59a871cb-5e4c-5c8c-8333-99749b612bed",
+   "usd": 12.1,
+   "tokens": 1815
+  },
+  {
+   "set": "M21",
+   "name": "Core Set 2021 Promo Pack",
+   "uuid": "01765628-9b1b-5db0-a277-f66959759010",
+   "usd": 8.49,
+   "tokens": 1274
+  },
+  {
+   "set": "SS3",
+   "name": "Signature Spellbook: Chandra default",
+   "usd": 21.57,
+   "tokens": 3236
+  },
+  {
+   "set": "IKO",
+   "name": "Ikoria: Lair of Behemoths Box Topper Pack",
+   "uuid": "60cb142a-fdc7-58d0-b67c-69a56e88ead1",
+   "usd": 29.73,
+   "tokens": 4460
+  },
+  {
+   "set": "IKO",
+   "name": "Ikoria: Lair of Behemoths Foil Promo Pack",
+   "uuid": "55bb2297-df33-5141-acdc-d3383ac253f1",
+   "usd": 18.49,
+   "tokens": 2774
+  },
+  {
+   "set": "IKO",
+   "name": "Ikoria: Lair of Behemoths Promo Pack",
+   "uuid": "a20bf306-4496-5ff0-afed-118ba4ce79ef",
+   "usd": 12.97,
+   "tokens": 1946
+  },
+  {
+   "set": "THB",
+   "name": "Theros Beyond Death Foil Promo Pack",
+   "uuid": "22d7cdcb-41de-586b-b565-6c6add3411a6",
+   "usd": 13.17,
+   "tokens": 1976
+  },
+  {
+   "set": "THB",
+   "name": "Theros Beyond Death Promo Pack",
+   "uuid": "8542a36f-08ab-5a40-af6c-71adc05019d8",
+   "usd": 9.24,
+   "tokens": 1386
+  },
+  {
+   "set": "ELD",
+   "name": "Throne of Eldraine Foil Promo Pack",
+   "uuid": "a5b9c06c-7511-5fd9-854a-4fe0a3deb59a",
+   "usd": 13.77,
+   "tokens": 2066
+  },
+  {
+   "set": "ELD",
+   "name": "Throne of Eldraine Promo Pack",
+   "uuid": "c2a2bca0-9cc8-5aca-8018-88057ebab30a",
+   "usd": 9.66,
+   "tokens": 1449
+  },
+  {
+   "set": "M20",
+   "name": "Core Set 2020 Foil Promo Pack",
+   "uuid": "fb542232-00e6-5d48-9247-19a203ddcf64",
+   "usd": 12.56,
+   "tokens": 1884
+  },
+  {
+   "set": "M20",
+   "name": "Core Set 2020 Promo Pack",
+   "uuid": "d4f1aa12-aaa1-5115-bcd5-610fffc064ce",
+   "usd": 8.81,
+   "tokens": 1322
+  },
+  {
+   "set": "SS2",
+   "name": "Signature Spellbook: Gideon default",
+   "usd": 16.62,
+   "tokens": 2493
+  },
+  {
+   "set": "WAR",
+   "name": "War of the Spark Standard Showdown Booster",
+   "uuid": "d11d322a-b8b8-5f1f-8846-0f653aec624a",
+   "usd": 9.42,
+   "tokens": 1413
+  },
+  {
+   "set": "RNA",
+   "name": "Ravnica Allegiance Standard Showdown Booster",
+   "uuid": "34e68629-f66a-5050-b75a-1d457bfce20e",
+   "usd": 8.75,
+   "tokens": 1313
+  },
+  {
+   "set": "UMA",
+   "name": "Ultimate Masters Box Topper Pack",
+   "uuid": "c6e7aaf3-75fc-5291-a22b-eb94dcfa2d4b",
+   "usd": 62.15,
+   "tokens": 9323
+  },
+  {
+   "set": "GRN",
+   "name": "Guilds of Ravnica Standard Showdown Booster",
+   "uuid": "d13a6b99-9802-5ed8-87d5-fe0fac89cc2d",
+   "usd": 8.06,
+   "tokens": 1209
+  },
+  {
+   "set": "SS1",
+   "name": "Signature Spellbook: Jace default",
+   "usd": 43.7,
+   "tokens": 6555
+  },
+  {
+   "set": "M19",
+   "name": "Core Set 2019 Standard Showdown Booster",
+   "uuid": "e1ac83c2-8208-5dc2-9286-8f7b49cb6c8f",
+   "usd": 8.77,
+   "tokens": 1316
+  },
+  {
+   "set": "DOM",
+   "name": "Dominaria Standard Showdown Booster",
+   "uuid": "340914a1-bbc9-5150-9813-ddaa91351947",
+   "usd": 10.38,
+   "tokens": 1557
+  },
+  {
+   "set": "RIX",
+   "name": "Rivals of Ixalan Standard Showdown Booster",
+   "uuid": "753a04d4-754d-57e1-84eb-61a8e98b550b",
+   "usd": 8.93,
+   "tokens": 1340
+  },
+  {
+   "set": "XLN",
+   "name": "Ixalan Buy a Box Treasure Chest Booster",
+   "uuid": "f11efbac-a2d4-5228-acba-c858c60c12ac",
+   "usd": 31.62,
+   "tokens": 4743
+  },
+  {
+   "set": "XLN",
+   "name": "Ixalan Standard Showdown Booster",
+   "uuid": "8c135296-9ac2-5aae-aa3d-3586f192a229",
+   "usd": 9.75,
+   "tokens": 1463
+  },
+  {
+   "set": "HOU",
+   "name": "Hour of Devastation Standard Showdown Booster",
+   "uuid": "08f72742-2ef9-5a21-b3e3-86129b49b83a",
+   "usd": 13.78,
+   "tokens": 2067
+  },
+  {
+   "set": "AKH",
+   "name": "Amonkhet Standard Showdown Booster",
+   "uuid": "9be9e3a0-1310-5749-b0de-2d2bd0231fb5",
+   "usd": 20.1,
+   "tokens": 3015
+  },
+  {
+   "set": "KLD",
+   "name": "Kaladesh Standard Showdown Booster",
+   "uuid": "5a34e738-7ab5-5218-8e06-a8a3da2a7756",
+   "usd": 21.5,
+   "tokens": 3225
+  },
+  {
+   "set": "M12",
+   "name": "2012 Core Set Sample Decks Set of 5",
+   "uuid": "95c4e856-cc72-572a-9f30-28709069a7d9",
+   "usd": 20.79,
+   "tokens": 3119
+  },
+  {
+   "set": "M12",
+   "name": "2012 Core Set Sample Deck Sorin Markov",
+   "uuid": "2f246d5d-2b25-5116-93d4-1c8e55ce46db",
+   "usd": 4.15,
+   "tokens": 623
+  },
+  {
+   "set": "M12",
+   "name": "2012 Core Set Sample Deck Jace Beleren",
+   "uuid": "4649983e-c43f-5dda-98f7-10327f5eef87",
+   "usd": 3.78,
+   "tokens": 567
+  },
+  {
+   "set": "M12",
+   "name": "2012 Core Set Sample Deck Gideon Jura",
+   "uuid": "b16345fa-ee13-5df8-aa41-073a5a77df3b",
+   "usd": 3.37,
+   "tokens": 506
+  },
+  {
+   "set": "M12",
+   "name": "2012 Core Set Sample Deck Garruk Wildspeaker",
+   "uuid": "b927d266-5487-5404-86bc-d45d5abc56ec",
+   "usd": 5.4,
+   "tokens": 810
+  },
+  {
+   "set": "M12",
+   "name": "2012 Core Set Sample Deck Chandra Nalaar",
+   "uuid": "c5cb3491-d104-598b-95e7-888581b255e8",
+   "usd": 4.09,
+   "tokens": 614
+  },
+  {
+   "set": "M11",
+   "name": "2011 Core Set Sample Deck Liliana Vess",
+   "uuid": "9651b315-c5b9-50b4-99e1-5e63df688b63",
+   "usd": 4.1,
+   "tokens": 615
+  },
+  {
+   "set": "M11",
+   "name": "2011 Core Set Sample Deck Jace Beleren",
+   "uuid": "0a81606c-70e4-5253-aa34-9d78738b09a3",
+   "usd": 3.78,
+   "tokens": 567
+  },
+  {
+   "set": "M11",
+   "name": "2011 Core Set Sample Deck Garruk Wildspeaker",
+   "uuid": "ab50bceb-299c-5cdb-a01d-d66bdf9a2b7c",
+   "usd": 5.4,
+   "tokens": 810
+  },
+  {
+   "set": "M11",
+   "name": "2011 Core Set Sample Deck Chandra Nalaar",
+   "uuid": "2200f8b2-75f6-5d45-a377-7e35b06427cc",
+   "usd": 4.09,
+   "tokens": 614
+  },
+  {
+   "set": "M11",
+   "name": "2011 Core Set Sample Deck Ajani Goldmane",
+   "uuid": "4703ab73-cf03-5512-9b61-823aa1711cbd",
+   "usd": 4.21,
+   "tokens": 632
+  },
+  {
+   "set": "10E",
+   "name": "Tenth Edition Sample Deck Liliana Vess",
+   "uuid": "3f1c2aba-e5f1-5ef8-8fd8-f5942fbd5aff",
+   "usd": 4.1,
+   "tokens": 615
+  },
+  {
+   "set": "10E",
+   "name": "Tenth Edition Sample Deck Jace Beleren",
+   "uuid": "af8c0cbe-ecf4-5e7e-9b7f-a5f34f50d520",
+   "usd": 3.78,
+   "tokens": 567
+  },
+  {
+   "set": "10E",
+   "name": "Tenth Edition Sample Deck Garruk Wildspeaker",
+   "uuid": "4461ca6a-6da3-57cc-99c9-287fccfb6689",
+   "usd": 5.4,
+   "tokens": 810
+  },
+  {
+   "set": "10E",
+   "name": "Tenth Edition Sample Deck Chandra Nalaar",
+   "uuid": "dba0b628-9426-594c-a71a-02c003e7f63b",
+   "usd": 4.09,
+   "tokens": 614
+  },
+  {
+   "set": "10E",
+   "name": "Tenth Edition Sample Deck Ajani Goldmane",
+   "uuid": "3210bf43-80f4-5ae4-be77-f65848791205",
+   "usd": 4.21,
+   "tokens": 632
+  },
+  {
+   "set": "S00",
+   "name": "Starter 2000 Advanced Booster Pack",
+   "uuid": "a74103c0-ff84-5ee8-997f-5336ad0cd9de",
+   "usd": 4.83,
+   "tokens": 725
+  },
+  {
+   "set": "VIS",
+   "name": "Visions Preview Printing Booster Pack",
+   "uuid": "56e0f037-64b3-5c5d-b06d-3a4195caf8f1",
+   "usd": 55.77,
+   "tokens": 8366
+  },
+  {
+   "set": "RQS",
+   "name": "Rivals Quick Start Set",
+   "uuid": "92398ec1-f5a7-5c41-9820-49d990807c48",
+   "usd": 507.27,
+   "tokens": 76091
+  },
+  {
+   "set": "TRK",
+   "name": "Star Trek Scene Box Set of 2",
+   "uuid": "0c1d4b08-c4cd-52ed-8371-4676c17ac75e",
+   "usd": 58.49,
+   "tokens": 8774
+  },
+  {
+   "set": "TRK",
+   "name": "Star Trek Beginner Box",
+   "uuid": "6f093c9c-3151-5fd0-bb4f-e5c85eed1dbd",
+   "usd": 29.16,
+   "tokens": 4374
+  },
+  {
+   "set": "MBC",
+   "name": "Mystery Booster Commander Edition Booster Box Case",
+   "uuid": "94d70c22-e2df-559f-99dd-2f6b4a9489e7",
+   "usd": 3508.8,
+   "tokens": 526320
+  },
+  {
+   "set": "HOB",
+   "name": "The Hobbit Battle of the Five Armies Co-op Kit",
+   "uuid": "d5501096-0c3f-53e7-8976-9d83d0b01949",
+   "usd": 37.23,
+   "tokens": 5585
+  },
+  {
+   "set": "MSH",
+   "name": "Marvel Super Heroes Collector Booster Pack Minimal Packaging",
+   "usd": 42.22,
+   "tokens": 6333
+  },
+  {
+   "set": "UGIN",
+   "name": "Ugin's Fate Event Booster Pack",
+   "usd": 22.66,
+   "tokens": 3399
+  },
+  {
+   "set": "FWB",
+   "name": "Foreign White Border Starter Deck Display",
+   "uuid": "6535fc21-e18e-56c4-8086-415ebaa92d7a",
+   "usd": 9779.7,
+   "tokens": 1466955
+  },
+  {
+   "set": "FWB",
+   "name": "Foreign White Border Starter Deck",
+   "uuid": "9666edd1-6c90-5576-a321-6f2f8f1aaed6",
+   "usd": 934.92,
+   "tokens": 140238
+  },
+  {
+   "set": "FWB",
+   "name": "Foreign White Border Booster Pack",
+   "uuid": "1e5a7e24-764c-55bb-a9d1-928161293a1c",
+   "usd": 343.28,
+   "tokens": 51492
+  },
+  {
+   "set": "FWB",
+   "name": "Foreign White Border Booster Box Case",
+   "uuid": "e506be80-7c31-5062-8d26-7104bc34a282",
+   "usd": 74913.12,
+   "tokens": 11236968
+  },
+  {
+   "set": "FWB",
+   "name": "Foreign White Border Booster Box",
+   "uuid": "3365fad5-4739-5ad2-836c-72ec58ff1a86",
+   "usd": 12485.52,
+   "tokens": 1872828
+  },
+  {
+   "set": "BRO",
+   "name": "Land Station 2022",
+   "uuid": "e20ab480-7542-5349-854e-d7d564c4a97d",
+   "usd": 25.0,
+   "tokens": 3750
+  },
+  {
+   "set": "AKH",
+   "name": "Amonkhet Land Station",
+   "uuid": "ef929aef-4510-5819-bcd8-6313cd4e6399",
+   "usd": 25.0,
+   "tokens": 3750
+  },
+  {
+   "set": "ORI",
+   "name": "Magic Origins Land Station",
+   "uuid": "b5f0c62e-f48b-5079-ba41-693a26a75090",
+   "usd": 25.0,
+   "tokens": 3750
+  },
+  {
+   "set": "M14",
+   "name": "2014 Core Set Land Station",
+   "uuid": "d4ea74ee-f789-5969-8413-ee8dd95c8ac9",
+   "usd": 25.0,
+   "tokens": 3750
+  },
+  {
+   "set": "VIS",
+   "name": "Multiverse Gift Box",
+   "uuid": "bd2b71ea-b3a6-5781-92a8-fb04e66811d5",
+   "usd": 500.0,
+   "tokens": 75000
+  },
+  {
+   "set": "TRK",
+   "name": "Star Trek Beginner Box Case",
+   "uuid": "fb2b8e8b-9508-57d0-91ec-cf0bb4d36fef",
+   "usd": 87.48,
+   "tokens": 13122
+  }
+ ]
+}
