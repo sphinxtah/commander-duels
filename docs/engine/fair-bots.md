@@ -160,6 +160,24 @@ Since v0.9.14 a bot has its whole budget only for its own turn with nothing on t
 
 `ResponseRoundTest`: at a table of one player and three skill 4 bots every response has 2,000 ms and a bot's own turn 12,000; in a duel every decision has 12,000; two bots seated at a game of two have their budgets, 18,000 and 3,000.
 
+## A pass stood by (v1.0.5)
+
+The owner, at King's Table on 2026-12-03: he cast Peer into the Abyss on an opponent with Underworld Dreams out, some forty triggers went on the stack, and "the stack took 5 seconds between each effect that cleared". After each trigger resolves every player has priority again, and every bot searched again, each for its share of a round of responses: a whole round a trigger, three minutes for the stack. "The engine needs to know that if a bot opponent can't do anything the first time, it gets skipped for the rest of the items."
+
+Since v1.0.5 a bot that passes with something on the stack stands by that pass while the stack is worked down (`FairBot.priority`, `standsBy`):
+
+- **Nothing to play.** A bot for which XMage lists no spell and no ability but mana abilities passes at once (`nothingToPlay`): a search would only find the pass, after simulating the stack down for as long as its share allowed. It is found once, and stood by like a searched pass.
+- **Searched, and passed.** A bot whose search ends in a pass (nothing put on the stack, nothing spent) remembers what was on the stack, by kind, and what it had to answer with.
+- **It stands by the pass** at its next priorities while the turn and step are the same, everything on the stack is of a kind it has already left unanswered, and its means are what they were: the same hand and graveyard, the same permanents tapped and untapped, the same mana in its pool. It passes without a search.
+- **It searches again** as soon as any of that changes: a spell or an ability of another kind goes on the stack, the same ability is aimed at someone else, it draws a card, a permanent of its untaps, the stack empties.
+- **A kind** is a stack object's source, its words, and whom or what it is aimed at, by its targets and by its effects' pointers ("that player" is no target): forty triggers of one Underworld Dreams on one player are one kind, the same trigger on another player another, and a second copy of a spell is another card (`kindOf`).
+- **Its life is not among its means.** A bot at one life stands by its pass on the trigger that kills it, where a search might have found an answer it had left unused forty times. That is the price of a stack that clears at once, and the owner's rule as he gave it.
+- **Counted** in the bots' numbers as `nothing_to_play` and `stood_by_passes` ([isolation](isolation.md#what-the-operator-reads)).
+
+Only a bot at the table, deciding for itself in the real game, does this: a search's copies play on as XMage's AI would, and a bot whose turn another player controls decides nothing. A passive bot passed already. A bot's own turn with nothing on the stack is searched as before.
+
+`StandingPassTest`: a player with Underworld Dreams casts Windfall in the first turn at a table of three bots: twenty-four triggers, seventy-two priorities. Bots with no land search none of them (each finds nothing to play once and stands by it 23 times). Bots made to search every response search three times in all, once each, and stand by the pass for the rest. With the change taken out the same tests count 34 and 32 searches.
+
 ## Sacrifice outlets left alone (v0.9.8)
 
 XMage's AI feeds its board to an ability paid for by sacrificing another permanent. The difficulty harness's trace showed it twice in the campaign:

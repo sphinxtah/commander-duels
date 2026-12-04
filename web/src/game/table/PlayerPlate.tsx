@@ -563,6 +563,36 @@ function TimerBar({ at }: { at: Rect }) {
   );
 }
 
+/**
+ * A bot weighing what to do (v1.0.5, the owner's request of 2026-12-03: "make a 'Thinking...'
+ * animation over that player square so players know there's not just random long pauses for no
+ * reason"). Over the portrait of a bot that holds priority: three dots that rise in turn, and the
+ * word. It comes in after a moment (the style's delay), so a bot that passes at once shows
+ * nothing; the plate's pill says Thinking at once, in words, to a reader who does not see it.
+ */
+function Thinking({ node }: { node: PlayerNode }) {
+  return (
+    <span
+      className={styles.thinking}
+      aria-hidden="true"
+      data-thinking=""
+      style={{
+        ...boxStyle(diamondBox(node.portrait)),
+        fontSize: rem(Math.max(11, node.portrait.side * 0.17)),
+      }}
+    >
+      <span className={styles.thinkingBadge}>
+        Thinking
+        <span className={styles.thinkingDots}>
+          <i />
+          <i />
+          <i />
+        </span>
+      </span>
+    </span>
+  );
+}
+
 export function PlayerPlate({
   player,
   node,
@@ -590,6 +620,10 @@ export function PlayerPlate({
   const reach = kings && !player.anchored ? kings : null;
   // Five opponents' columns (v0.8.7) are narrow: their pills are smaller.
   const compact = !player.anchored && scene.layout?.arrangement === "six";
+  // A bot holds priority while it decides, in its own turn and in answer to the stack: the
+  // engine says whose priority it is before each decision, a bot's included.
+  const thinking =
+    player.kind === "bot" && player.priority && !player.lost && !player.won;
   return (
     <div
       className={styles.plate}
@@ -660,9 +694,15 @@ export function PlayerPlate({
           </span>
         )}
         {player.active && <span className={styles.pill}>Active turn</span>}
+        {/* A bot that holds priority is deciding (v1.0.5): its pill says Thinking, where a
+            player's says Priority. One pill either way: six plates in a row have no room for
+            more. */}
         {player.priority && (
-          <span className={styles.pill} data-tone="priority">
-            Priority
+          <span
+            className={styles.pill}
+            data-tone={thinking ? "thinking" : "priority"}
+          >
+            {thinking ? "Thinking" : "Priority"}
           </span>
         )}
         {/* The player several attackers are aimed at (v1.0.0), chosen before they are. */}
@@ -697,6 +737,7 @@ export function PlayerPlate({
       </span>
       <AllianceControl seat={player.seat} node={node} />
       <Portrait key={player.portrait ?? ""} player={player} node={node} />
+      {thinking && <Thinking node={node} />}
       <PlayerTarget player={player} node={node} />
       <span
         className={`${styles.diamond} ${styles.life}`}

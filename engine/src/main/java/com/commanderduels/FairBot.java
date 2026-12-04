@@ -34,6 +34,7 @@ import mage.abilities.SpellAbility;
 import mage.abilities.costs.Cost;
 import mage.abilities.costs.common.SacrificeTargetCost;
 import mage.abilities.costs.common.SacrificeXTargetCost;
+import mage.abilities.effects.Effect;
 import mage.abilities.effects.SearchEffect;
 import mage.cards.Card;
 import mage.choices.Choice;
@@ -53,6 +54,7 @@ import mage.player.ai.SimulationNode2;
 import mage.player.ai.score.GameStateEvaluator2;
 import mage.players.Player;
 import mage.players.PlayerImpl;
+import mage.target.Target;
 import mage.util.ThreadUtils;
 import mage.util.XmageThreadFactory;
 import org.apache.log4j.Logger;
@@ -245,6 +247,10 @@ class FairBot extends ComputerPlayerControllableProxy {
         private final AtomicLong outlets = new AtomicLong();
         // Searches that had a response's share of a round, not the bot's whole budget (v0.9.14).
         private final AtomicLong responses = new AtomicLong();
+        // Priorities passed without a search while the stack was worked down (v1.0.5): with
+        // nothing the bot could play, and standing by a pass it had searched for.
+        private final AtomicLong idle = new AtomicLong();
+        private final AtomicLong stood = new AtomicLong();
 
         /** Determinized copies made: one per search. */
         long samples() {
@@ -300,6 +306,8 @@ class FairBot extends ComputerPlayerControllableProxy {
             metrics.put("cut_off_by_heap", heapStops());
             metrics.put("kept_shallow", light());
             metrics.put("response_searches", responses.get());
+            metrics.put("nothing_to_play", idle.get());
+            metrics.put("stood_by_passes", stood.get());
             metrics.put("passed_unsearched", abandoned() + unstarted());
             metrics.put("failed", failed());
             metrics.put("weaker_habits", slips() + naivePlays() + heldBack() + recklessAttacks() + unblocked());
@@ -399,6 +407,16 @@ class FairBot extends ComputerPlayerControllableProxy {
         long continued() {
             return continued.get();
         }
+
+        /** Responses passed at once because the bot had nothing it could play (v1.0.5). */
+        long idle() {
+            return idle.get();
+        }
+
+        /** Responses passed at once because the bot stood by a pass it had searched for (v1.0.5). */
+        long stood() {
+            return stood.get();
+        }
     }
 
     // Since v0.9.9 a bot's budget, habits, statistics and generator are kept with it in a game's
@@ -423,6 +441,20 @@ class FairBot extends ComputerPlayerControllableProxy {
     private transient Finds finds;
     /** The thinking time of the decision under way (v0.9.14), set as priority comes; 0 before one. */
     private transient long thinkNowMillis;
+    /**
+     * The pass this bot stands by while the stack is worked down (v1.0.5): what it had searched and
+     * left unanswered, and what it had to answer with. Only the bot at the table keeps one: a copy
+     * XMage makes starts with none, and the game keeps its own player objects through every state
+     * it restores.
+     */
+    private transient Standing standing;
+
+    /**
+     * A pass with something on the stack, which a search ended in or which was all the bot could
+     * do: the turn and step it was made in, what was on the stack by kind ({@link #kindOf}), and the
+     * bot's means then ({@link #means}).
+     */
+    private record Standing(int turn, PhaseStep step, Set<String> declined, int means) {}
 
     /** A search effect on a node's stack, and the cards it may find that the search has not tried. */
     private record Finds(SimulationNode2 node, StackAbility search, int depth, Deque<UUID> cards) {}
@@ -554,6 +586,23 @@ class FairBot extends ComputerPlayerControllableProxy {
             pass(game);
             return false;
         }
+        // The stack being worked down (v1.0.5): a bot that cannot answer, or that has already
+        // searched what is there and passed, does not search again for each thing that resolves.
+        boolean responding = respondingNow(game);
+        if (!responding) {
+            standing = null;
+        } else if (standsBy(game)) {
+            stats.stood.incrementAndGet();
+            pass(game);
+            return false;
+        } else if (nothingToPlay(game)) {
+            // Found once, and stood by like a searched pass: what it could play is not listed
+            // again for each thing that resolves.
+            stats.idle.incrementAndGet();
+            standing = new Standing(game.getTurnNum(), game.getTurnStepType(), kindsOnStack(game), means(game));
+            pass(game);
+            return false;
+        }
         thinkNowMillis = thinkMillis(game);
         if (habitsNow()) {
             boolean ownMain = game.getActivePlayerId() != null && game.getActivePlayerId().equals(playerId)
@@ -568,7 +617,116 @@ class FairBot extends ComputerPlayerControllableProxy {
                 return true;
             }
         }
-        return super.priority(game);
+        if (!responding) {
+            return super.priority(game);
+        }
+        List<UUID> stackBefore = stackIds(game);
+        int meansBefore = means(game);
+        boolean searched = super.priority(game);
+        // A search that put nothing on the stack and spent nothing was a pass: the bot stands by
+        // it. One that acted is asked again, as before.
+        standing = searched && stackBefore.equals(stackIds(game)) && meansBefore == means(game)
+            ? new Standing(game.getTurnNum(), game.getTurnStepType(), kindsOnStack(game), meansBefore)
+            : null;
+        return searched;
+    }
+
+    /**
+     * Whether this priority is a response in the real game that this bot decides for itself: there
+     * is something on the stack, the game is not a search's copy, and nobody else controls this
+     * bot's turn (723.5: then the decision is theirs).
+     */
+    private boolean respondingNow(Game game) {
+        return !game.isSimulation() && isGameUnderControl() && !game.getStack().isEmpty();
+    }
+
+    /**
+     * Whether the bot stands by its pass (v1.0.5, the owner's report of
+     * 2026-12-03: Peer into the Abyss with Underworld Dreams out put some forty triggers on the
+     * stack, and every bot at the table searched again for each one that resolved, five seconds a
+     * trigger; he asked that a bot that cannot do anything the first time be skipped for the rest).
+     * It does while the turn and step are the same, everything on the stack is of a kind
+     * it has already left unanswered, and it has nothing new to answer with: the same hand, the
+     * same permanents tapped and untapped, the same graveyard and mana. A spell or an ability of
+     * another kind, another target, a card drawn or a permanent untapped, and it searches again.
+     */
+    private boolean standsBy(Game game) {
+        Standing stand = standing;
+        return stand != null && stand.turn() == game.getTurnNum() && stand.step() == game.getTurnStepType()
+            && stand.means() == means(game) && stand.declined().containsAll(kindsOnStack(game));
+    }
+
+    /**
+     * Whether the bot has nothing it could play now (v1.0.5): XMage lists no spell and no ability
+     * for it but mana abilities, which answer nothing by themselves. A search would only find the
+     * pass, after simulating the stack down for as long as its share of the round allows.
+     */
+    boolean nothingToPlay(Game game) {
+        for (ActivatedAbility ability : getPlayable(game, true)) {
+            if (!ability.isManaAbility()) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private static List<UUID> stackIds(Game game) {
+        List<UUID> ids = new ArrayList<>();
+        for (StackObject object : game.getStack()) {
+            ids.add(object.getId());
+        }
+        return ids;
+    }
+
+    private static Set<String> kindsOnStack(Game game) {
+        Set<String> kinds = new HashSet<>();
+        for (StackObject object : game.getStack()) {
+            kinds.add(kindOf(object, game));
+        }
+        return kinds;
+    }
+
+    /**
+     * What a spell or an ability on the stack is, to a bot deciding whether to answer it: its
+     * source, its words, and whom or what it is aimed at, by its targets and by its effects'
+     * pointers ("that player", which is no target). Forty triggers of one Underworld Dreams on one
+     * player are one kind; the same trigger on another player is another, and so is a second copy
+     * of a spell, which is another card.
+     */
+    static String kindOf(StackObject object, Game game) {
+        StringBuilder kind = new StringBuilder().append(object.getSourceId()).append('|');
+        Ability ability = object.getStackAbility();
+        if (ability == null) {
+            return kind.append(object.getId()).toString();
+        }
+        kind.append(ability.getRule()).append('|');
+        for (Target target : ability.getTargets()) {
+            kind.append(target.getTargets()).append(';');
+        }
+        for (Effect effect : ability.getAllEffects()) {
+            try {
+                kind.append(effect.getTargetPointer().getTargets(game, ability)).append(';');
+            } catch (RuntimeException e) {
+                // A pointer that cannot say yet whom it points at: the words and the targets stand.
+                kind.append('?');
+            }
+        }
+        return kind.toString();
+    }
+
+    /**
+     * What the bot has to answer with, as one number: the cards in its hand and its graveyard, each
+     * of its permanents with whether it is tapped, and the mana in its pool. Not its life, nor
+     * anything of another player's: a stack that only changes those leaves its answers what they
+     * were.
+     */
+    private int means(Game game) {
+        int permanents = 0;
+        for (Permanent permanent : game.getBattlefield().getAllActivePermanents(playerId)) {
+            permanents += permanent.getId().hashCode() * (permanent.isTapped() ? 31 : 17);
+        }
+        return java.util.Objects.hash(new HashSet<>(getHand()), new HashSet<>(getGraveyard()), permanents,
+            getManaPool().getMana().toString());
     }
 
     /**

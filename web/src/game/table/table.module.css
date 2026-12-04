@@ -232,6 +232,71 @@
 .pill[data-tone="time"] {
   color: #9fd0f0;
 }
+/* A bot weighing what to do (v1.0.5): its pill says Thinking where a player's says Priority,
+   and over its portrait three dots rise in turn beside the word. The dots come in after a
+   moment, so a bot that passes at once shows none and a pause that lasts is explained. With
+   motion reduced they are there at once and still. */
+.pill[data-tone="thinking"] {
+  color: #ffd58a;
+}
+.thinking {
+  position: absolute;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  animation: thinking-in 0.2s ease-out 0.6s backwards;
+}
+.thinkingBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45em;
+  padding: 0.2em 0.7em 0.25em;
+  border-radius: 999px;
+  background: #050707e6;
+  box-shadow:
+    0 0 0 1px #e6c68c99,
+    0 2px 12px #000c;
+  color: #ffd58a;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.thinkingDots {
+  display: inline-flex;
+  gap: 0.22em;
+}
+.thinkingDots i {
+  width: 0.34em;
+  height: 0.34em;
+  border-radius: 50%;
+  background: currentColor;
+  animation: thinking-dot 1.2s ease-in-out infinite;
+}
+.thinkingDots i:nth-child(2) {
+  animation-delay: 0.15s;
+}
+.thinkingDots i:nth-child(3) {
+  animation-delay: 0.3s;
+}
+@keyframes thinking-in {
+  from {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+}
+@keyframes thinking-dot {
+  0%,
+  60%,
+  100% {
+    transform: translateY(0);
+    opacity: 0.4;
+  }
+  30% {
+    transform: translateY(-0.3em);
+    opacity: 1;
+  }
+}
 /* Alliances at a human table (v0.4.4): allies in teal, an offer waiting in violet. */
 .pill[data-tone="ally"] {
   color: #74c7b5;

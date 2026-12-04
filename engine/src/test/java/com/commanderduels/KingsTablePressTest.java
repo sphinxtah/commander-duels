@@ -37,7 +37,11 @@ class KingsTablePressTest {
             String deck = decks.get(seat % decks.size());
             seats.add(seat == 1 ? Tables.human(deck) : Tables.bot(deck));
         }
-        var request = new HumanGameRequest(9101L, GameFormat.KINGS_TABLE_LEGACY, seats, 1, 7, 900, 0, 1, null, rules);
+        // The seed is one in which XMage's AI keeps the Angel home in turn 3 and no habit of a
+        // weaker player sends it: 9101 until v1.0.5, whose standing passes spare searches and with
+        // them draws of each bot's random stream, so that a reckless attack sent the Angel there
+        // before the press could.
+        var request = new HumanGameRequest(9105L, GameFormat.KINGS_TABLE_LEGACY, seats, 1, 7, 900, 0, 1, null, rules);
         Map<Integer, FairBot> bots = new ConcurrentHashMap<>();
         Map<String, String> attacks = new ConcurrentHashMap<>();
         var scenario = new TwoHeadedGiantAuditTest.Scenario(request)

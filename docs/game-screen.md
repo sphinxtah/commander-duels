@@ -121,6 +121,12 @@ when an opponent's spell or ability is on top of the stack, or an opponent attac
 
 It never runs for a choice of your own (mulligan, targets, modes, amounts, piles, ordering, payment, attackers or blockers), for your own object on top, at an empty-stack stop, while a pass is in progress, with full control on, in a tab that is watching, or for SysOp observing. It answers only the pass of the prompt on screen, through the same check as every other answer, and changes nothing on the engine's side: the engine still waits for the seat however long it takes. Settings › "Response timer" sets it to 5, 8, 15, 30 or 90 seconds, or off.
 
+## A bot thinking (v1.0.5)
+
+The owner's request of 2026-12-03: "during situations where a bot is 'thinking' while something is on the stack, make a 'Thinking...' animation over that player square so players know there's not just random long pauses for no reason."
+
+A bot that holds priority is deciding: its plate's pill says **Thinking** where a player's says Priority, and over its portrait a small badge reads Thinking with three dots that rise in turn (`PlayerPlate.tsx` `Thinking`). The badge comes in after six tenths of a second, so a bot that passes at once shows none and only a pause that lasts is explained. It is there whenever a bot decides: in answer to the stack, which is what he asked for, and in its own turn, where the wait is the longer one. The engine says whose priority it is before each decision, a bot's included, so nothing new is sent for it. With Reduce motion on the badge is there at once and its dots are still. The badge is decoration to a screen reader; the pill is the words.
+
 ## Priority controls (UI07)
 
 The rest of UI07: where the game gives the seat priority, and how long it passes for the player. They are in the Priority drawer (the band's fourth diamond since v1.0.0, after the timeline's).

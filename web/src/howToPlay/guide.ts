@@ -835,6 +835,10 @@ export const GUIDE: GuideChapter[] = [
             kind: "tip",
             text: "At the table, Continue (or the P key) passes priority. The Priority drawer can pass for you until a moment you choose: the end of the turn, your next turn, and so on. Something new on the stack still stops the pass so you can answer it.",
           },
+          {
+            kind: "tip",
+            text: "A bot with priority says Thinking on its plate while it decides. When many things wait on the stack, a bot looks at them once: if it has no answer, it passes for each of them without thinking again, until something new happens.",
+          },
         ],
       },
       {

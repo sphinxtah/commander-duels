@@ -92,6 +92,43 @@ describe("a player's plate", () => {
     expect(screen.getByText("Priority")).toBeInTheDocument();
   });
 
+  it("says a bot is thinking while it holds priority, over its portrait and in a pill (v1.0.5)", () => {
+    // Your own priority is yours to use: nothing thinks for you.
+    const yours = plate("duel", 0);
+    expect(screen.getByText("Priority")).toBeInTheDocument();
+    expect(screen.queryByText("Thinking")).toBeNull();
+    expect(yours.container.querySelector("[data-thinking]")).toBeNull();
+    yours.unmount();
+    // The bot without priority waits its turn.
+    const waiting = plate("duel", 1);
+    expect(screen.queryByText("Thinking")).toBeNull();
+    waiting.unmount();
+    // With priority it is deciding: its pill says Thinking where a player's says Priority,
+    // and the dots are over its portrait.
+    const fixture = tableFixture("duel");
+    fixture.snapshot.view!.priority_seat = 1;
+    const deciding = plate(fixture, 1);
+    expect(screen.queryByText("Priority")).toBeNull();
+    const pill = screen
+      .getAllByText("Thinking")
+      .find((found) => found.getAttribute("data-tone") === "thinking");
+    expect(pill).toBeDefined();
+    const over = deciding.container.querySelector("[data-thinking]")!;
+    expect(over).toHaveAttribute("aria-hidden", "true");
+    expect(over.querySelectorAll("i")).toHaveLength(3);
+    // On the drawn table too, where the plates are the page's own over the canvas.
+    deciding.unmount();
+    const scene = plate(fixture, 1, { painter: "webgl" });
+    expect(scene.container.querySelector("[data-thinking]")).not.toBeNull();
+    scene.unmount();
+    // A bot that is out decides nothing.
+    const out = tableFixture("duel");
+    out.snapshot.view!.priority_seat = 1;
+    for (const player of out.snapshot.view!.opponents) player.lost = true;
+    const gone = plate(out, 1);
+    expect(gone.container.querySelector("[data-thinking]")).toBeNull();
+  });
+
   it("titles an opponent by what they are, and by their deck only for SysOp", () => {
     const { unmount } = plate("duel", 1);
     expect(screen.getByText("Bot 2")).toBeInTheDocument();
