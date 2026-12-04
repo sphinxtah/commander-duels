@@ -366,6 +366,59 @@ test("SysOp signs in at its entrance under the mark, administers and sees its ow
   });
   await page.setViewportSize({ width: 1366, height: 900 });
 
+  // The activity report (v1.0.5), for who reads the audit log: the accounts in numbers, a
+  // trend drawn, every account listed, and on the timeline SysOp's own sign-in of a moment ago.
+  // Only read: the journeys share one installation.
+  await page.getByRole("tab", { name: "Activity", exact: true }).click();
+  const activity = page.getByRole("region", { name: "Activity", exact: true });
+  await expect(activity.locator("dt", { hasText: /^Accounts$/ })).toBeVisible();
+  await expect(
+    activity.getByRole("img", { name: /^Sign-ups by day/ }),
+  ).toBeVisible();
+  await expect(activity.getByRole("table", { name: "Accounts" })).toBeVisible();
+  await expect(
+    activity.getByRole("link", { name: "Download these accounts (CSV)" }),
+  ).toHaveAttribute("href", /\/api\/v1\/admin\/activity\/accounts\.csv\?/);
+  await page.screenshot({
+    path: testInfo.outputPath("admin-activity.png"),
+    fullPage: true,
+  });
+  await activity.getByRole("tab", { name: "Timeline" }).click();
+  await expect(
+    activity
+      .getByRole("table", { name: "Activity" })
+      .getByRole("row")
+      .filter({ hasText: "Signed in" })
+      .filter({ hasText: "SysOp" })
+      .first(),
+  ).toBeVisible();
+  // Sign-ins alone: the other groups are unticked, and the timeline is asked for again.
+  for (const name of [
+    "Games",
+    "Tokens",
+    "Card shop",
+    "Auctions",
+    "Account and staff actions",
+  ])
+    await activity.getByRole("checkbox", { name, exact: true }).uncheck();
+  await expect(
+    activity.getByRole("link", { name: "Download this timeline (CSV)" }),
+  ).toHaveAttribute("href", /events\.csv\?group=sign_ins&tz=/);
+  await expect(
+    activity.getByRole("table", { name: "Activity" }).getByRole("row").nth(1),
+  ).toContainText(/Signed|Joined|sign-in/i);
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBe(true);
+  await page.screenshot({
+    path: testInfo.outputPath("admin-activity-390.png"),
+    fullPage: true,
+  });
+  await page.setViewportSize({ width: 1366, height: 900 });
+
   // The session survives a reload: the cookie is HttpOnly and /me restores the account.
   await page.reload();
   await expect(

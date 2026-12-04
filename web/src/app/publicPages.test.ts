@@ -79,11 +79,15 @@ describe("the public pages", () => {
       "Effective 22 October 2026 (2026-10-22)",
     );
     // v1.0.0 added what its features keep and show: a game's events and replays, saved games,
-    // spectators, a coach, a lent deck, pace, and how a table fit.
+    // spectators, a coach, a lent deck, pace, and how a table fit. v1.0.5 added what
+    // administrators read in the activity report, which keeps nothing new.
     expect(text(page("privacy"))).toContain(
-      "Effective 30 November 2026 (2026-11-30)",
+      "Effective 3 December 2026 (2026-12-03)",
     );
-    expect(text(page("privacy"))).toContain("Commander Duels version 1.0.0");
+    expect(text(page("privacy"))).toContain("Commander Duels version 1.0.5");
+    expect(text(page("privacy"))).toContain(
+      "They can download that report as a file, and each download is written to the security record.",
+    );
     expect(text(page("privacy"))).toContain(
       "A spectator never sees a hand, a library, a card a player looked at or a deck list",
     );

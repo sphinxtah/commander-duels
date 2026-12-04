@@ -186,7 +186,7 @@ Every active account is a player. Grants add the other roles. Permissions are ch
 | `content.edit` |  |  | ✓ | ✓ |
 | `admin.users.read` |  | ✓ | ✓ | ✓ |
 | `admin.users.approve` (v0.9.4: approve or deny a pending account; nothing to approve since v1.0.2) |  | ✓ | ✓ | ✓ |
-| `admin.users.manage`, `admin.roles.manage`, `admin.audit.read` |  |  | ✓ | ✓ |
+| `admin.users.manage`, `admin.roles.manage`, `admin.audit.read` (the audit log, [the site's numbers](operations.md) and since v1.0.5 [the activity report](activity.md)) |  |  | ✓ | ✓ |
 | `admin.roles.administrator` |  |  |  | ✓ |
 | `games.view_concealed` (since v0.8.9 administrators' too, but not in a game they play with another person: [administrators](#administrators-see-the-app-as-sysop-does-v089)) |  |  | ✓ | ✓ |
 | `cards.any` |  |  |  | ✓ |
@@ -304,11 +304,11 @@ Actions recorded:
 - **Sessions:** `auth.logout`, `auth.logout_all` and `auth.session_revoked`.
 - **SysOp:** `auth.sysop_login`, `auth.sysop_login_failed`, `auth.sysop_logout`, `account.sysop_password_changed` and `account.sysop_password_set` (from the console).
 - **Profile:** `profile.updated`.
-- **Administration:** `admin.user_status_changed`, `admin.role_granted`, `admin.role_revoked`, `admin.sessions_revoked`, since v0.4.1 `admin.user_deleted`, since v0.4.5 `admin.user_reset` ([resetting an account](#resetting-an-account-v045)) and since v1.0.2 `admin.user_banned` (with the reason and the end, and what the ban ended: sessions, auctions, a seat), `admin.user_unbanned` and `admin.signups_changed` (`from`, `to` and the reason), and since v1.0.3 `admin.drain_changed` (the same three).
+- **Administration:** `admin.user_status_changed`, `admin.role_granted`, `admin.role_revoked`, `admin.sessions_revoked`, since v0.4.1 `admin.user_deleted`, since v0.4.5 `admin.user_reset` ([resetting an account](#resetting-an-account-v045)) and since v1.0.2 `admin.user_banned` (with the reason and the end, and what the ban ended: sessions, auctions, a seat), `admin.user_unbanned` and `admin.signups_changed` (`from`, `to` and the reason), and since v1.0.3 `admin.drain_changed` (the same three), and since v1.0.5 `admin.activity_exported` (a download of [the activity report](activity.md): which report, how many rows, and the account when it is one's).
 - **Problem reports** (v0.4.1): `admin.report_status_changed`, with the report's ID and the statuses `from` and `to`; its account is the reporter ([problem reports](reports.md#statuses)).
 - **The system** (v0.4.1, no actor): `account.unapproved_deleted`.
 
-Administrators read the trail newest first in the Administration page, filtered by action prefix, without regard to case. A player without a handle appears as `<display name> (no handle, <first 8 characters of its id>)`, so no player can pass for the Site administrator or another player. A deleted account appears as `Deleted player (<first 8 characters of its id>)`.
+Administrators read the trail newest first in the Administration page, filtered by action prefix, without regard to case. Since v1.0.5 [the activity report](activity.md) reads the same trail by account: its sign-ins, and everything else that names it, beside its games, tokens, purchases and auctions. A player without a handle appears as `<display name> (no handle, <first 8 characters of its id>)`, so no player can pass for the Site administrator or another player. A deleted account appears as `Deleted player (<first 8 characters of its id>)`.
 
 ## Deleting an account (v0.4.1)
 

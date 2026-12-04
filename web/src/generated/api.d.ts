@@ -4,6 +4,150 @@
  */
 
 export interface paths {
+    "/api/v1/admin/activity/accounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Accounts
+         * @description The accounts, with when each joined, last signed in and was last seen, and its sign-ins,
+         *     games and tokens. Deleted accounts only when asked for by their status.
+         */
+        get: operations["accounts_api_v1_admin_activity_accounts_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/activity/accounts.csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Accounts File
+         * @description The accounts the filters match, all of them, as a file; audited.
+         */
+        get: operations["accounts_file_api_v1_admin_activity_accounts_csv_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/activity/accounts/{user_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Account
+         * @description One account's whole summary: what its line says, and its sessions, tokens, purchases and
+         *     auctions in numbers.
+         */
+        get: operations["account_api_v1_admin_activity_accounts__user_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/activity/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Events
+         * @description The timeline, newest first: everything on record for one account (`user`) or for all of
+         *     them, within a range of days of the reader's zone, of the groups and the kinds asked for.
+         */
+        get: operations["events_api_v1_admin_activity_events_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/activity/events.csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Events File
+         * @description The timeline the filters give, newest first, as a file: at most 20,000 lines; audited.
+         */
+        get: operations["events_file_api_v1_admin_activity_events_csv_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/activity/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Overview
+         * @description The accounts as they stand now, and the last day, week and month.
+         */
+        get: operations["overview_api_v1_admin_activity_overview_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/activity/trends": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Trends
+         * @description Sign-ups, sign-ins, games and their players over a range of days (the last thirty by
+         *     default), counted by the day, the week (from Sunday) or the month of the reader's zone.
+         */
+        get: operations["trends_api_v1_admin_activity_trends_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/auctions": {
         parameters: {
             query?: never;
@@ -4682,6 +4826,77 @@ export interface components {
             /** Reason */
             reason: string;
         };
+        /** AccountLine */
+        AccountLine: {
+            /** Banned Until */
+            banned_until: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             * @description When the account joined.
+             */
+            created_at: string;
+            /** Display Name */
+            display_name: string;
+            /** Draws */
+            draws: number;
+            /** Email */
+            email: string | null;
+            /**
+             * Games
+             * @description Games finished, whatever the outcome.
+             */
+            games: number;
+            /** Handle */
+            handle: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Last Game At */
+            last_game_at: string | null;
+            /**
+             * Last Seen At
+             * @description Its latest request of any kind.
+             */
+            last_seen_at: string | null;
+            /**
+             * Last Sign In At
+             * @description Its latest sign-in with Google.
+             */
+            last_sign_in_at: string | null;
+            /** Losses */
+            losses: number;
+            /** Roles */
+            roles: ("moderator" | "administrator")[];
+            /** Sign Ins */
+            sign_ins: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "active" | "pending" | "denied" | "disabled" | "banned" | "deleted";
+            /**
+             * Tokens
+             * @description Its balance now.
+             */
+            tokens: number;
+            /** Wins */
+            wins: number;
+        };
+        /** AccountPage */
+        AccountPage: {
+            /** Items */
+            items: components["schemas"]["AccountLine"][];
+            /** Offset */
+            offset: number;
+            /**
+             * Total
+             * @description Accounts the filters match, of which this is one page.
+             */
+            total: number;
+        };
         /**
          * AccountReset
          * @description What SysOp's reset of an account cleared (v0.4.5), and the account as Administration now
@@ -4713,6 +4928,109 @@ export interface components {
              * Wins
              * @description The wins it had, now 0.
              */
+            wins: number;
+        };
+        /** AccountSummary */
+        AccountSummary: {
+            /** Alliance */
+            alliance: string | null;
+            /** Auctions Listed */
+            auctions_listed: number;
+            /** Auctions Sold */
+            auctions_sold: number;
+            /** Auctions Won */
+            auctions_won: number;
+            /** Ban Reason */
+            ban_reason: string | null;
+            /** Banned Until */
+            banned_until: string | null;
+            /** Bids */
+            bids: number;
+            /**
+             * Created At
+             * Format: date-time
+             * @description When the account joined.
+             */
+            created_at: string;
+            /**
+             * Decks Bought
+             * @description Starter decks bought at a table.
+             */
+            decks_bought: number;
+            /** Deleted At */
+            deleted_at: string | null;
+            /** Display Name */
+            display_name: string;
+            /** Draws */
+            draws: number;
+            /** Email */
+            email: string | null;
+            /** Email Verified */
+            email_verified: boolean;
+            /** First Sign In At */
+            first_sign_in_at: string | null;
+            /**
+             * Games
+             * @description Games finished, whatever the outcome.
+             */
+            games: number;
+            /** Games By Format */
+            games_by_format: {
+                [key: string]: number;
+            };
+            /** Handle */
+            handle: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Last Game At */
+            last_game_at: string | null;
+            /**
+             * Last Seen At
+             * @description Its latest request of any kind.
+             */
+            last_seen_at: string | null;
+            /**
+             * Last Sign In At
+             * @description Its latest sign-in with Google.
+             */
+            last_sign_in_at: string | null;
+            /** Live Sessions */
+            live_sessions: number;
+            /** Losses */
+            losses: number;
+            /**
+             * No Results
+             * @description Games that ended with no result for this account.
+             */
+            no_results: number;
+            /** Packs Bought */
+            packs_bought: number;
+            /** Packs Opened */
+            packs_opened: number;
+            /** Reset At */
+            reset_at: string | null;
+            /** Roles */
+            roles: ("moderator" | "administrator")[];
+            /** Sign Ins */
+            sign_ins: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "active" | "pending" | "denied" | "disabled" | "banned" | "deleted";
+            /**
+             * Tokens
+             * @description Its balance now.
+             */
+            tokens: number;
+            /** Tokens Earned */
+            tokens_earned: number;
+            /** Tokens Spent */
+            tokens_spent: number;
+            /** Wins */
             wins: number;
         };
         /** AchievementView */
@@ -4767,6 +5085,111 @@ export interface components {
              * @description Tokens this look itself paid, for achievements it found earned.
              */
             paid: number;
+        };
+        /** ActivityEvent */
+        ActivityEvent: {
+            /** @description Whose activity this is. */
+            account: components["schemas"]["AuditActor"] | null;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Details */
+            details: {
+                [key: string]: string | number | boolean | string[] | null;
+            };
+            /** Game Id */
+            game_id: string | null;
+            /**
+             * Group
+             * @enum {string}
+             */
+            group: "sign_ins" | "games" | "tokens" | "shop" | "auctions" | "audit";
+            /**
+             * Id
+             * @description Its source and its row there: unique within the report.
+             */
+            id: string;
+            /**
+             * Kind
+             * @description What happened; an audited action is named as the trail does.
+             */
+            kind: string;
+            /** @description The other account it names: the one a staff action was done to, an auction's buyer or seller. */
+            other: components["schemas"]["AuditActor"] | null;
+            /** Source Address */
+            source_address: string | null;
+            /** Summary */
+            summary: string;
+            /**
+             * Tokens
+             * @description Tokens gained or spent, for a line of the token ledger; none otherwise.
+             */
+            tokens: number | null;
+        };
+        /** ActivityOverview */
+        ActivityOverview: {
+            accounts: components["schemas"]["StatusCounts"];
+            /** Administrators */
+            administrators: number;
+            /** @description Games finished in each window. */
+            games: components["schemas"]["Windows"];
+            /** @description Accounts made in each window, deleted ones included. */
+            joined: components["schemas"]["Windows"];
+            /** Moderators */
+            moderators: number;
+            /**
+             * Never Played
+             * @description Active accounts with no finished game.
+             */
+            never_played: number;
+            /**
+             * Now
+             * Format: date-time
+             */
+            now: string;
+            /**
+             * Online
+             * @description Accounts whose app checked in within the last 90 seconds.
+             */
+            online: number;
+            /** @description Accounts last seen in each window. */
+            seen: components["schemas"]["Windows"];
+            /**
+             * Signed In
+             * @description Accounts holding a session that has not ended.
+             */
+            signed_in: number;
+            /**
+             * Since
+             * @description When the first account was made.
+             */
+            since: string | null;
+        };
+        /** ActivityTrends */
+        ActivityTrends: {
+            /**
+             * Bucket
+             * @enum {string}
+             */
+            bucket: "day" | "week" | "month";
+            /**
+             * End
+             * Format: date
+             */
+            end: string;
+            /** Points */
+            points: components["schemas"]["TrendPoint"][];
+            /**
+             * Start
+             * Format: date
+             */
+            start: string;
+            /** Time Zone */
+            time_zone: string;
+            /** @description The whole range: the accounts and players are counted once each. */
+            totals: components["schemas"]["TrendPoint"];
         };
         /** AdminCounts */
         AdminCounts: {
@@ -5407,7 +5830,7 @@ export interface components {
             protocol_version: 1;
             /**
              * Version
-             * @default 1.0.4
+             * @default 1.0.5
              */
             version: string;
         };
@@ -7318,6 +7741,13 @@ export interface components {
             /** Request Id */
             request_id: string;
         };
+        /** EventPage */
+        EventPage: {
+            /** Items */
+            items: components["schemas"]["ActivityEvent"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
         /**
          * EventsPage
          * @description A page of a game's events, as the perspective may see them, oldest first.
@@ -7810,7 +8240,7 @@ export interface components {
             status: "ok";
             /**
              * Version
-             * @default 1.0.4
+             * @default 1.0.5
              */
             version: string;
         };
@@ -12082,6 +12512,26 @@ export interface components {
              */
             status: "active" | "disabled";
         };
+        /** StatusCounts */
+        StatusCounts: {
+            /** Active */
+            active: number;
+            /** Banned */
+            banned: number;
+            /** Deleted */
+            deleted: number;
+            /** Denied */
+            denied: number;
+            /** Disabled */
+            disabled: number;
+            /** Pending */
+            pending: number;
+            /**
+             * Total
+             * @description Every account that is not deleted.
+             */
+            total: number;
+        };
         /** Streak */
         Streak: {
             /**
@@ -12943,6 +13393,34 @@ export interface components {
              */
             unsold: components["schemas"]["AuctionItem"][];
         };
+        /** TrendPoint */
+        TrendPoint: {
+            /**
+             * Accounts Signed In
+             * @description Different accounts that signed in.
+             */
+            accounts_signed_in: number;
+            /**
+             * Games
+             * @description Games finished.
+             */
+            games: number;
+            /**
+             * Players
+             * @description Different accounts that finished a game.
+             */
+            players: number;
+            /** Sign Ins */
+            sign_ins: number;
+            /** Signups */
+            signups: number;
+            /**
+             * Start
+             * Format: date
+             * @description The first day of the day, week or month, in the zone.
+             */
+            start: string;
+        };
         /**
          * Tutorial
          * @description The first-time tutorial (v0.8.4): how the player chose to learn, and how far they are.
@@ -13297,6 +13775,24 @@ export interface components {
              */
             players: string[];
         };
+        /** Windows */
+        Windows: {
+            /**
+             * Day
+             * @description In the last 24 hours.
+             */
+            day: number;
+            /**
+             * Month
+             * @description In the last 30 days.
+             */
+            month: number;
+            /**
+             * Week
+             * @description In the last 7 days.
+             */
+            week: number;
+        };
         /** WinsChange */
         WinsChange: {
             /** Reason */
@@ -13355,6 +13851,697 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    accounts_api_v1_admin_activity_accounts_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                offset?: number;
+                q?: string | null;
+                status?: ("active" | "pending" | "denied" | "disabled" | "banned" | "deleted") | null;
+                role?: ("administrator" | "moderator" | "player") | null;
+                joined_from?: string | null;
+                joined_to?: string | null;
+                seen?: "any" | "day" | "week" | "month" | "older_month" | "older_quarter" | "never";
+                played?: "any" | "yes" | "no";
+                sort?: "joined" | "last_seen" | "last_sign_in" | "sign_ins" | "games" | "wins" | "tokens" | "handle";
+                order?: "asc" | "desc";
+                tz?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountPage"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    accounts_file_api_v1_admin_activity_accounts_csv_get: {
+        parameters: {
+            query?: {
+                tz?: string;
+                q?: string | null;
+                status?: ("active" | "pending" | "denied" | "disabled" | "banned" | "deleted") | null;
+                role?: ("administrator" | "moderator" | "player") | null;
+                joined_from?: string | null;
+                joined_to?: string | null;
+                seen?: "any" | "day" | "week" | "month" | "older_month" | "older_quarter" | "never";
+                played?: "any" | "yes" | "no";
+                sort?: "joined" | "last_seen" | "last_sign_in" | "sign_ins" | "games" | "wins" | "tokens" | "handle";
+                order?: "asc" | "desc";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The file. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": string;
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    account_api_v1_admin_activity_accounts__user_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountSummary"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    events_api_v1_admin_activity_events_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                cursor?: string | null;
+                user?: string | null;
+                from?: string | null;
+                to?: string | null;
+                group?: ("sign_ins" | "games" | "tokens" | "shop" | "auctions" | "audit")[] | null;
+                kind?: string[] | null;
+                tz?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventPage"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    events_file_api_v1_admin_activity_events_csv_get: {
+        parameters: {
+            query?: {
+                user?: string | null;
+                from?: string | null;
+                to?: string | null;
+                group?: ("sign_ins" | "games" | "tokens" | "shop" | "auctions" | "audit")[] | null;
+                kind?: string[] | null;
+                tz?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The file. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": string;
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    overview_api_v1_admin_activity_overview_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActivityOverview"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    trends_api_v1_admin_activity_trends_get: {
+        parameters: {
+            query?: {
+                from?: string | null;
+                to?: string | null;
+                bucket?: "day" | "week" | "month";
+                tz?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActivityTrends"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
     auction_log_api_v1_admin_auctions_get: {
         parameters: {
             query?: {

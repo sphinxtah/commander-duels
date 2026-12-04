@@ -16,6 +16,7 @@ import {
   type Me,
   type Planeswalker,
 } from "./api";
+import { Activity } from "./admin/Activity";
 import { Chats } from "./admin/Chats";
 import { pendingWords, unpricedWords, unreadWords } from "./admin/counts";
 import { CustomCards } from "./admin/CustomCards";
@@ -755,6 +756,7 @@ type Tab =
   | "economy"
   | "audit"
   | "numbers"
+  | "activity"
   | "catalog"
   | "shop"
   | "auctions"
@@ -836,6 +838,7 @@ export function Admin({
     users && "economy",
     audit && "audit",
     audit && "numbers",
+    audit && "activity",
     catalog && "catalog",
     shop && "shop",
     auctions && "auctions",
@@ -914,6 +917,17 @@ export function Admin({
             Numbers
           </button>
         )}
+        {/* The activity report (v1.0.5), for the same readers: who joined, who signs in and what
+            each account has done, from what the site already keeps. */}
+        {audit && (
+          <button
+            role="tab"
+            aria-selected={shown === "activity"}
+            onClick={() => setTab("activity")}
+          >
+            Activity
+          </button>
+        )}
         {catalog && (
           <button
             role="tab"
@@ -971,6 +985,8 @@ export function Admin({
           <Audit />
         ) : shown === "numbers" ? (
           <SiteNumbers canStage={me!.permissions.includes("rollout.manage")} />
+        ) : shown === "activity" ? (
+          <Activity />
         ) : shown === "catalog" ? (
           <CatalogAdmin />
         ) : shown === "shop" ? (

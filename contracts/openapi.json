@@ -18,6 +18,196 @@
         "title": "AccountDeletion",
         "type": "object"
       },
+      "AccountLine": {
+        "additionalProperties": false,
+        "properties": {
+          "banned_until": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Banned Until"
+          },
+          "created_at": {
+            "description": "When the account joined.",
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "display_name": {
+            "title": "Display Name",
+            "type": "string"
+          },
+          "draws": {
+            "title": "Draws",
+            "type": "integer"
+          },
+          "email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
+          },
+          "games": {
+            "description": "Games finished, whatever the outcome.",
+            "title": "Games",
+            "type": "integer"
+          },
+          "handle": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Handle"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "last_game_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Game At"
+          },
+          "last_seen_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Its latest request of any kind.",
+            "title": "Last Seen At"
+          },
+          "last_sign_in_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Its latest sign-in with Google.",
+            "title": "Last Sign In At"
+          },
+          "losses": {
+            "title": "Losses",
+            "type": "integer"
+          },
+          "roles": {
+            "items": {
+              "enum": [
+                "moderator",
+                "administrator"
+              ],
+              "type": "string"
+            },
+            "title": "Roles",
+            "type": "array"
+          },
+          "sign_ins": {
+            "title": "Sign Ins",
+            "type": "integer"
+          },
+          "status": {
+            "enum": [
+              "active",
+              "pending",
+              "denied",
+              "disabled",
+              "banned",
+              "deleted"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "tokens": {
+            "description": "Its balance now.",
+            "title": "Tokens",
+            "type": "integer"
+          },
+          "wins": {
+            "title": "Wins",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "handle",
+          "display_name",
+          "email",
+          "status",
+          "roles",
+          "created_at",
+          "last_sign_in_at",
+          "last_seen_at",
+          "sign_ins",
+          "games",
+          "wins",
+          "losses",
+          "draws",
+          "last_game_at",
+          "tokens",
+          "banned_until"
+        ],
+        "title": "AccountLine",
+        "type": "object"
+      },
+      "AccountPage": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AccountLine"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "offset": {
+            "title": "Offset",
+            "type": "integer"
+          },
+          "total": {
+            "description": "Accounts the filters match, of which this is one page.",
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "total",
+          "offset",
+          "items"
+        ],
+        "title": "AccountPage",
+        "type": "object"
+      },
       "AccountReset": {
         "additionalProperties": false,
         "description": "What SysOp's reset of an account cleared (v0.4.5), and the account as Administration now\nlists it: no handle, 0 wins, the welcome grant's tokens and no alliance.",
@@ -60,6 +250,301 @@
           "tokens"
         ],
         "title": "AccountReset",
+        "type": "object"
+      },
+      "AccountSummary": {
+        "additionalProperties": false,
+        "properties": {
+          "alliance": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alliance"
+          },
+          "auctions_listed": {
+            "title": "Auctions Listed",
+            "type": "integer"
+          },
+          "auctions_sold": {
+            "title": "Auctions Sold",
+            "type": "integer"
+          },
+          "auctions_won": {
+            "title": "Auctions Won",
+            "type": "integer"
+          },
+          "ban_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ban Reason"
+          },
+          "banned_until": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Banned Until"
+          },
+          "bids": {
+            "title": "Bids",
+            "type": "integer"
+          },
+          "created_at": {
+            "description": "When the account joined.",
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "decks_bought": {
+            "description": "Starter decks bought at a table.",
+            "title": "Decks Bought",
+            "type": "integer"
+          },
+          "deleted_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deleted At"
+          },
+          "display_name": {
+            "title": "Display Name",
+            "type": "string"
+          },
+          "draws": {
+            "title": "Draws",
+            "type": "integer"
+          },
+          "email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
+          },
+          "email_verified": {
+            "title": "Email Verified",
+            "type": "boolean"
+          },
+          "first_sign_in_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Sign In At"
+          },
+          "games": {
+            "description": "Games finished, whatever the outcome.",
+            "title": "Games",
+            "type": "integer"
+          },
+          "games_by_format": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Games By Format",
+            "type": "object"
+          },
+          "handle": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Handle"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "last_game_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Game At"
+          },
+          "last_seen_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Its latest request of any kind.",
+            "title": "Last Seen At"
+          },
+          "last_sign_in_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Its latest sign-in with Google.",
+            "title": "Last Sign In At"
+          },
+          "live_sessions": {
+            "title": "Live Sessions",
+            "type": "integer"
+          },
+          "losses": {
+            "title": "Losses",
+            "type": "integer"
+          },
+          "no_results": {
+            "description": "Games that ended with no result for this account.",
+            "title": "No Results",
+            "type": "integer"
+          },
+          "packs_bought": {
+            "title": "Packs Bought",
+            "type": "integer"
+          },
+          "packs_opened": {
+            "title": "Packs Opened",
+            "type": "integer"
+          },
+          "reset_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reset At"
+          },
+          "roles": {
+            "items": {
+              "enum": [
+                "moderator",
+                "administrator"
+              ],
+              "type": "string"
+            },
+            "title": "Roles",
+            "type": "array"
+          },
+          "sign_ins": {
+            "title": "Sign Ins",
+            "type": "integer"
+          },
+          "status": {
+            "enum": [
+              "active",
+              "pending",
+              "denied",
+              "disabled",
+              "banned",
+              "deleted"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "tokens": {
+            "description": "Its balance now.",
+            "title": "Tokens",
+            "type": "integer"
+          },
+          "tokens_earned": {
+            "title": "Tokens Earned",
+            "type": "integer"
+          },
+          "tokens_spent": {
+            "title": "Tokens Spent",
+            "type": "integer"
+          },
+          "wins": {
+            "title": "Wins",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "handle",
+          "display_name",
+          "email",
+          "status",
+          "roles",
+          "created_at",
+          "last_sign_in_at",
+          "last_seen_at",
+          "sign_ins",
+          "games",
+          "wins",
+          "losses",
+          "draws",
+          "last_game_at",
+          "tokens",
+          "banned_until",
+          "email_verified",
+          "ban_reason",
+          "alliance",
+          "first_sign_in_at",
+          "live_sessions",
+          "deleted_at",
+          "reset_at",
+          "no_results",
+          "games_by_format",
+          "tokens_earned",
+          "tokens_spent",
+          "packs_bought",
+          "packs_opened",
+          "decks_bought",
+          "auctions_listed",
+          "auctions_sold",
+          "auctions_won",
+          "bids"
+        ],
+        "title": "AccountSummary",
         "type": "object"
       },
       "AchievementView": {
@@ -178,6 +663,265 @@
           "paid"
         ],
         "title": "Achievements",
+        "type": "object"
+      },
+      "ActivityEvent": {
+        "additionalProperties": false,
+        "properties": {
+          "account": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AuditActor"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Whose activity this is."
+          },
+          "at": {
+            "format": "date-time",
+            "title": "At",
+            "type": "string"
+          },
+          "details": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "title": "Details",
+            "type": "object"
+          },
+          "game_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Game Id"
+          },
+          "group": {
+            "enum": [
+              "sign_ins",
+              "games",
+              "tokens",
+              "shop",
+              "auctions",
+              "audit"
+            ],
+            "title": "Group",
+            "type": "string"
+          },
+          "id": {
+            "description": "Its source and its row there: unique within the report.",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "description": "What happened; an audited action is named as the trail does.",
+            "title": "Kind",
+            "type": "string"
+          },
+          "other": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AuditActor"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The other account it names: the one a staff action was done to, an auction's buyer or seller."
+          },
+          "source_address": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Address"
+          },
+          "summary": {
+            "title": "Summary",
+            "type": "string"
+          },
+          "tokens": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Tokens gained or spent, for a line of the token ledger; none otherwise.",
+            "title": "Tokens"
+          }
+        },
+        "required": [
+          "id",
+          "at",
+          "group",
+          "kind",
+          "account",
+          "other",
+          "summary",
+          "tokens",
+          "source_address",
+          "game_id",
+          "details"
+        ],
+        "title": "ActivityEvent",
+        "type": "object"
+      },
+      "ActivityOverview": {
+        "additionalProperties": false,
+        "properties": {
+          "accounts": {
+            "$ref": "#/components/schemas/StatusCounts"
+          },
+          "administrators": {
+            "title": "Administrators",
+            "type": "integer"
+          },
+          "games": {
+            "$ref": "#/components/schemas/Windows",
+            "description": "Games finished in each window."
+          },
+          "joined": {
+            "$ref": "#/components/schemas/Windows",
+            "description": "Accounts made in each window, deleted ones included."
+          },
+          "moderators": {
+            "title": "Moderators",
+            "type": "integer"
+          },
+          "never_played": {
+            "description": "Active accounts with no finished game.",
+            "title": "Never Played",
+            "type": "integer"
+          },
+          "now": {
+            "format": "date-time",
+            "title": "Now",
+            "type": "string"
+          },
+          "online": {
+            "description": "Accounts whose app checked in within the last 90 seconds.",
+            "title": "Online",
+            "type": "integer"
+          },
+          "seen": {
+            "$ref": "#/components/schemas/Windows",
+            "description": "Accounts last seen in each window."
+          },
+          "signed_in": {
+            "description": "Accounts holding a session that has not ended.",
+            "title": "Signed In",
+            "type": "integer"
+          },
+          "since": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "When the first account was made.",
+            "title": "Since"
+          }
+        },
+        "required": [
+          "now",
+          "since",
+          "accounts",
+          "administrators",
+          "moderators",
+          "online",
+          "signed_in",
+          "seen",
+          "joined",
+          "games",
+          "never_played"
+        ],
+        "title": "ActivityOverview",
+        "type": "object"
+      },
+      "ActivityTrends": {
+        "additionalProperties": false,
+        "properties": {
+          "bucket": {
+            "enum": [
+              "day",
+              "week",
+              "month"
+            ],
+            "title": "Bucket",
+            "type": "string"
+          },
+          "end": {
+            "format": "date",
+            "title": "End",
+            "type": "string"
+          },
+          "points": {
+            "items": {
+              "$ref": "#/components/schemas/TrendPoint"
+            },
+            "title": "Points",
+            "type": "array"
+          },
+          "start": {
+            "format": "date",
+            "title": "Start",
+            "type": "string"
+          },
+          "time_zone": {
+            "title": "Time Zone",
+            "type": "string"
+          },
+          "totals": {
+            "$ref": "#/components/schemas/TrendPoint",
+            "description": "The whole range: the accounts and players are counted once each."
+          }
+        },
+        "required": [
+          "bucket",
+          "time_zone",
+          "start",
+          "end",
+          "points",
+          "totals"
+        ],
+        "title": "ActivityTrends",
         "type": "object"
       },
       "AdminCounts": {
@@ -1812,7 +2556,7 @@
             "type": "integer"
           },
           "version": {
-            "default": "1.0.4",
+            "default": "1.0.5",
             "title": "Version",
             "type": "string"
           }
@@ -6360,6 +7104,35 @@
         "title": "Error",
         "type": "object"
       },
+      "EventPage": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ActivityEvent"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor"
+        ],
+        "title": "EventPage",
+        "type": "object"
+      },
       "EventsPage": {
         "description": "A page of a game's events, as the perspective may see them, oldest first.",
         "properties": {
@@ -7518,7 +8291,7 @@
             "type": "string"
           },
           "version": {
-            "default": "1.0.4",
+            "default": "1.0.5",
             "title": "Version",
             "type": "string"
           }
@@ -17367,6 +18140,51 @@
         "title": "StatusChange",
         "type": "object"
       },
+      "StatusCounts": {
+        "additionalProperties": false,
+        "properties": {
+          "active": {
+            "title": "Active",
+            "type": "integer"
+          },
+          "banned": {
+            "title": "Banned",
+            "type": "integer"
+          },
+          "deleted": {
+            "title": "Deleted",
+            "type": "integer"
+          },
+          "denied": {
+            "title": "Denied",
+            "type": "integer"
+          },
+          "disabled": {
+            "title": "Disabled",
+            "type": "integer"
+          },
+          "pending": {
+            "title": "Pending",
+            "type": "integer"
+          },
+          "total": {
+            "description": "Every account that is not deleted.",
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "total",
+          "active",
+          "banned",
+          "disabled",
+          "pending",
+          "denied",
+          "deleted"
+        ],
+        "title": "StatusCounts",
+        "type": "object"
+      },
       "Streak": {
         "additionalProperties": false,
         "properties": {
@@ -19182,6 +20000,50 @@
         "title": "TransferList",
         "type": "object"
       },
+      "TrendPoint": {
+        "additionalProperties": false,
+        "properties": {
+          "accounts_signed_in": {
+            "description": "Different accounts that signed in.",
+            "title": "Accounts Signed In",
+            "type": "integer"
+          },
+          "games": {
+            "description": "Games finished.",
+            "title": "Games",
+            "type": "integer"
+          },
+          "players": {
+            "description": "Different accounts that finished a game.",
+            "title": "Players",
+            "type": "integer"
+          },
+          "sign_ins": {
+            "title": "Sign Ins",
+            "type": "integer"
+          },
+          "signups": {
+            "title": "Signups",
+            "type": "integer"
+          },
+          "start": {
+            "description": "The first day of the day, week or month, in the zone.",
+            "format": "date",
+            "title": "Start",
+            "type": "string"
+          }
+        },
+        "required": [
+          "start",
+          "signups",
+          "sign_ins",
+          "accounts_signed_in",
+          "games",
+          "players"
+        ],
+        "title": "TrendPoint",
+        "type": "object"
+      },
       "Tutorial": {
         "additionalProperties": false,
         "description": "The first-time tutorial (v0.8.4): how the player chose to learn, and how far they are.",
@@ -20003,6 +20865,33 @@
         "title": "Watchable",
         "type": "object"
       },
+      "Windows": {
+        "additionalProperties": false,
+        "properties": {
+          "day": {
+            "description": "In the last 24 hours.",
+            "title": "Day",
+            "type": "integer"
+          },
+          "month": {
+            "description": "In the last 30 days.",
+            "title": "Month",
+            "type": "integer"
+          },
+          "week": {
+            "description": "In the last 7 days.",
+            "title": "Week",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "day",
+          "week",
+          "month"
+        ],
+        "title": "Windows",
+        "type": "object"
+      },
       "WinsChange": {
         "additionalProperties": false,
         "properties": {
@@ -20147,10 +21036,1406 @@
   },
   "info": {
     "title": "Commander Duels",
-    "version": "1.0.4"
+    "version": "1.0.5"
   },
   "openapi": "3.1.0",
   "paths": {
+    "/api/v1/admin/activity/accounts": {
+      "get": {
+        "description": "The accounts, with when each joined, last signed in and was last seen, and its sign-ins,\ngames and tokens. Deleted accounts only when asked for by their status.",
+        "operationId": "accounts_api_v1_admin_activity_accounts_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "maximum": 1000000,
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 64,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Q"
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "active",
+                    "pending",
+                    "denied",
+                    "disabled",
+                    "banned",
+                    "deleted"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "in": "query",
+            "name": "role",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "administrator",
+                    "moderator",
+                    "player"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Role"
+            }
+          },
+          {
+            "in": "query",
+            "name": "joined_from",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Joined From"
+            }
+          },
+          {
+            "in": "query",
+            "name": "joined_to",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Joined To"
+            }
+          },
+          {
+            "in": "query",
+            "name": "seen",
+            "required": false,
+            "schema": {
+              "default": "any",
+              "enum": [
+                "any",
+                "day",
+                "week",
+                "month",
+                "older_month",
+                "older_quarter",
+                "never"
+              ],
+              "title": "Seen",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "played",
+            "required": false,
+            "schema": {
+              "default": "any",
+              "enum": [
+                "any",
+                "yes",
+                "no"
+              ],
+              "title": "Played",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "sort",
+            "required": false,
+            "schema": {
+              "default": "joined",
+              "enum": [
+                "joined",
+                "last_seen",
+                "last_sign_in",
+                "sign_ins",
+                "games",
+                "wins",
+                "tokens",
+                "handle"
+              ],
+              "title": "Sort",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "order",
+            "required": false,
+            "schema": {
+              "default": "desc",
+              "enum": [
+                "asc",
+                "desc"
+              ],
+              "title": "Order",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "tz",
+            "required": false,
+            "schema": {
+              "default": "America/Phoenix",
+              "maxLength": 64,
+              "title": "Tz",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountPage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Accounts"
+      }
+    },
+    "/api/v1/admin/activity/accounts.csv": {
+      "get": {
+        "description": "The accounts the filters match, all of them, as a file; audited.",
+        "operationId": "accounts_file_api_v1_admin_activity_accounts_csv_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "tz",
+            "required": false,
+            "schema": {
+              "default": "America/Phoenix",
+              "maxLength": 64,
+              "title": "Tz",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 64,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Q"
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "active",
+                    "pending",
+                    "denied",
+                    "disabled",
+                    "banned",
+                    "deleted"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "in": "query",
+            "name": "role",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "administrator",
+                    "moderator",
+                    "player"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Role"
+            }
+          },
+          {
+            "in": "query",
+            "name": "joined_from",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Joined From"
+            }
+          },
+          {
+            "in": "query",
+            "name": "joined_to",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Joined To"
+            }
+          },
+          {
+            "in": "query",
+            "name": "seen",
+            "required": false,
+            "schema": {
+              "default": "any",
+              "enum": [
+                "any",
+                "day",
+                "week",
+                "month",
+                "older_month",
+                "older_quarter",
+                "never"
+              ],
+              "title": "Seen",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "played",
+            "required": false,
+            "schema": {
+              "default": "any",
+              "enum": [
+                "any",
+                "yes",
+                "no"
+              ],
+              "title": "Played",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "sort",
+            "required": false,
+            "schema": {
+              "default": "joined",
+              "enum": [
+                "joined",
+                "last_seen",
+                "last_sign_in",
+                "sign_ins",
+                "games",
+                "wins",
+                "tokens",
+                "handle"
+              ],
+              "title": "Sort",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "order",
+            "required": false,
+            "schema": {
+              "default": "desc",
+              "enum": [
+                "asc",
+                "desc"
+              ],
+              "title": "Order",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "The file."
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Accounts File"
+      }
+    },
+    "/api/v1/admin/activity/accounts/{user_id}": {
+      "get": {
+        "description": "One account's whole summary: what its line says, and its sessions, tokens, purchases and\nauctions in numbers.",
+        "operationId": "account_api_v1_admin_activity_accounts__user_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "user_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "User Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountSummary"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Account"
+      }
+    },
+    "/api/v1/admin/activity/events": {
+      "get": {
+        "description": "The timeline, newest first: everything on record for one account (`user`) or for all of\nthem, within a range of days of the reader's zone, of the groups and the kinds asked for.",
+        "operationId": "events_api_v1_admin_activity_events_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 100,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "in": "query",
+            "name": "user",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "User"
+            }
+          },
+          {
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "From"
+            }
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "To"
+            }
+          },
+          {
+            "in": "query",
+            "name": "group",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "items": {
+                    "enum": [
+                      "sign_ins",
+                      "games",
+                      "tokens",
+                      "shop",
+                      "auctions",
+                      "audit"
+                    ],
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Group"
+            }
+          },
+          {
+            "in": "query",
+            "name": "kind",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "items": {
+                    "type": "string"
+                  },
+                  "maxItems": 40,
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Kind"
+            }
+          },
+          {
+            "in": "query",
+            "name": "tz",
+            "required": false,
+            "schema": {
+              "default": "America/Phoenix",
+              "maxLength": 64,
+              "title": "Tz",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventPage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Events"
+      }
+    },
+    "/api/v1/admin/activity/events.csv": {
+      "get": {
+        "description": "The timeline the filters give, newest first, as a file: at most 20,000 lines; audited.",
+        "operationId": "events_file_api_v1_admin_activity_events_csv_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "user",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "User"
+            }
+          },
+          {
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "From"
+            }
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "To"
+            }
+          },
+          {
+            "in": "query",
+            "name": "group",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "items": {
+                    "enum": [
+                      "sign_ins",
+                      "games",
+                      "tokens",
+                      "shop",
+                      "auctions",
+                      "audit"
+                    ],
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Group"
+            }
+          },
+          {
+            "in": "query",
+            "name": "kind",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "items": {
+                    "type": "string"
+                  },
+                  "maxItems": 40,
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Kind"
+            }
+          },
+          {
+            "in": "query",
+            "name": "tz",
+            "required": false,
+            "schema": {
+              "default": "America/Phoenix",
+              "maxLength": 64,
+              "title": "Tz",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "The file."
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Events File"
+      }
+    },
+    "/api/v1/admin/activity/overview": {
+      "get": {
+        "description": "The accounts as they stand now, and the last day, week and month.",
+        "operationId": "overview_api_v1_admin_activity_overview_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActivityOverview"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Overview"
+      }
+    },
+    "/api/v1/admin/activity/trends": {
+      "get": {
+        "description": "Sign-ups, sign-ins, games and their players over a range of days (the last thirty by\ndefault), counted by the day, the week (from Sunday) or the month of the reader's zone.",
+        "operationId": "trends_api_v1_admin_activity_trends_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "From"
+            }
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "To"
+            }
+          },
+          {
+            "in": "query",
+            "name": "bucket",
+            "required": false,
+            "schema": {
+              "default": "day",
+              "enum": [
+                "day",
+                "week",
+                "month"
+              ],
+              "title": "Bucket",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "tz",
+            "required": false,
+            "schema": {
+              "default": "America/Phoenix",
+              "maxLength": 64,
+              "title": "Tz",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActivityTrends"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Trends"
+      }
+    },
     "/api/v1/admin/auctions": {
       "get": {
         "description": "Every auction, newest first: with status=sold the log of sales (seller, buyer, card,\nedition, finish, price, time); cancelled ones with their reason in the audit trail.",

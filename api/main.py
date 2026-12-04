@@ -14,6 +14,7 @@ from starlette.responses import Response
 
 from api import (
     achievements,
+    activity,
     admin,
     auctions,
     auth,
@@ -393,6 +394,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(admin.router)
     app.include_router(rollout.routes)
     app.include_router(operations.router)
+    app.include_router(activity.router)
     app.include_router(games.router)
     app.include_router(events.router)
     app.include_router(tables.router)
