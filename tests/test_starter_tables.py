@@ -283,7 +283,12 @@ def test_a_legacy_starter_is_bought_opened_and_kept_as_a_deck(on):
     # Its opening is one of the account's opened packs, to reveal as a pack is.
     opening = ada.get(f"/api/v1/shop/openings/{paid['opening_id']}").json()
     assert opening["deck"] == {
+        # Since v1.0.6 an offer names the deck and counts its cards against the format's least.
+        "list": None,
+        "name": product.name,
         "format": "legacy",
+        "cards": 15,
+        "minimum": 60,
         "deck": paid["deck_id"],
         "deck_title": product.name,
     }
