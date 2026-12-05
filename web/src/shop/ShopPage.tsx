@@ -28,6 +28,7 @@ import {
   priceToPay,
   purchaseKey,
   rarityLabels,
+  shortDecks,
   sortLabels,
   tokens,
   yearsOf,
@@ -98,11 +99,18 @@ export function starterOpening(
   };
 }
 
-/** The choice a Starter Deck or a Tournament Pack offers: saved as a Legacy deck, or not. */
-function packChoice(opening: Opening): DeckChoice | undefined {
-  const deck = opening.deck;
-  if (!deck) return undefined;
-  return {
+/** The choices an opened deck offers (v0.9.8; every deck on the Decks tab since v1.0.6): one
+for a deck, one per list for a product of several, each saved apart. */
+function packChoices(opening: Opening): DeckChoice[] {
+  const decks = opening.decks?.length
+    ? opening.decks
+    : opening.deck
+      ? [opening.deck]
+      : [];
+  return decks.map((deck) => ({
+    name: deck.name || undefined,
+    cards: deck.cards,
+    minimum: deck.minimum,
     format: deck.format,
     saved:
       deck.deck && deck.deck_title
@@ -113,11 +121,16 @@ function packChoice(opening: Opening): DeckChoice | undefined {
     save: async () => {
       const { data, error } = await client.POST(
         "/api/v1/shop/openings/{opening_id}/deck",
-        { params: { path: { opening_id: opening.id } } },
+        {
+          // The list is named only for a product of several decks (v1.0.6).
+          params: deck.list
+            ? { path: { opening_id: opening.id }, query: { list: deck.list } }
+            : { path: { opening_id: opening.id } },
+        },
       );
       return data ? { id: data.deck, title: data.title } : describe(error);
     },
-  };
+  }));
 }
 
 /** The choice a starter deck offers once bought: built into a Commander deck, or not. */
@@ -127,7 +140,7 @@ function starterChoice(deck: DeckOffer, purchase: DeckPurchase): DeckChoice {
     // A purchase repeated finds the deck an earlier one built.
     saved: purchase.deck ? { id: purchase.deck, title: deck.title } : null,
     later:
-      "You can still build it later: on the Decks page, under Starter decks, choose Copy.",
+      "You can still build it later: on the Decks page, under House Starter Decks, choose Copy.",
     save: async () => {
       const { data, error } = await client.POST("/api/v1/decks", {
         body: {
@@ -323,7 +336,8 @@ export function ShopPage({
         startOpen={opening.startOpen}
         remaining={next ? next.count : 0}
         onAnother={next ? () => void open(next.next_pack) : undefined}
-        deck={opening.starter?.choice ?? packChoice(opening.opening)}
+        deck={opening.starter?.choice}
+        decks={opening.starter ? undefined : packChoices(opening.opening)}
         art={
           opening.starter ? (
             <StarterBox deck={opening.starter.deck} />
@@ -392,10 +406,10 @@ export function ShopPage({
           role="tab"
           type="button"
           aria-selected={shelf === "starters"}
-          aria-label="Starter decks"
+          aria-label="House Starter Decks"
           onClick={() => setShelf("starters")}
         >
-          Starter decks{" "}
+          House Starter Decks{" "}
           <small aria-hidden="true">{view?.decks?.length ?? 0}</small>
         </button>
       </div>
@@ -600,6 +614,16 @@ export function ShopPage({
                             {product.unplayable_count === 1 ? "card" : "cards"}{" "}
                             the game cannot play yet. The cards are yours; the
                             deck cannot start a game until they are supported.
+                          </p>
+                        )}
+                        {/* A deck short of its format's least (v1.0.6, the owner's
+                            request): said before it is bought. */}
+                        {shortDecks(product) && (
+                          <p
+                            className={`${styles.note} ${styles.deckShort}`}
+                            data-short-deck="true"
+                          >
+                            {shortDecks(product)}
                           </p>
                         )}
                         <div className={styles.price}>

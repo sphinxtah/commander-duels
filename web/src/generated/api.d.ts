@@ -4396,11 +4396,12 @@ export interface paths {
         put?: never;
         /**
          * Save Pack Deck
-         * @description Keeps an opened deck pack's cards together as a deck (v0.9.8, the owner's request): a
-         *     Starter Deck's or a Tournament Pack's, every card it gave in its edition, as a Legacy deck
-         *     named for the product. The cards joined the library when the pack opened; this grants
-         *     nothing. Once per opening while that deck is among the account's decks: asking again answers
-         *     with it.
+         * @description Keeps an opened deck's cards together as a deck (v0.9.8, the owner's request): a Starter
+         *     Deck's or a Tournament Pack's as a Legacy deck, and since v1.0.6 any deck's from the Decks
+         *     tab, a Commander deck as a Commander deck (api/pack_decks.py). Named for the product, or for
+         *     the product and the list. The cards joined the library when the pack opened; this grants
+         *     nothing. Once per opening (per list) while that deck is among the account's decks: asking
+         *     again answers with it.
          */
         post: operations["save_pack_deck_api_v1_shop_openings__opening_id__deck_post"];
         delete?: never;
@@ -5245,6 +5246,11 @@ export interface components {
              */
             data_status: "waiting" | "ready" | "unresolved" | "missing";
             /**
+             * Decks
+             * @description The decks it may be kept as once opened (v1.0.6): one per deck list, so the shop can say before a purchase which is short of its format's minimum. Empty for a product that is no deck, or whose lists the booster data job has not read yet.
+             */
+            decks?: components["schemas"]["ProductDeck"][];
+            /**
              * Era
              * @enum {string}
              */
@@ -5830,7 +5836,7 @@ export interface components {
             protocol_version: 1;
             /**
              * Version
-             * @default 1.0.5
+             * @default 1.0.6
              */
             version: string;
         };
@@ -8240,7 +8246,7 @@ export interface components {
             status: "ok";
             /**
              * Version
-             * @default 1.0.5
+             * @default 1.0.6
              */
             version: string;
         };
@@ -9090,8 +9096,13 @@ export interface components {
             cards: components["schemas"]["PulledCard"][];
             /** Collation Revision */
             collation_revision: number;
-            /** @description The pack is a deck (v0.9.8), and whether it was saved as one; null for every other pack. */
+            /** @description The pack is a deck (v0.9.8), and whether it was saved as one; null for every other pack. Since v1.0.6 the first of `decks`, for a page opened before. */
             deck?: components["schemas"]["PackDeck"] | null;
+            /**
+             * Decks
+             * @description Each deck the opening may be kept as (v1.0.6): one for a Starter Deck, a Tournament Pack or a deck from the Decks tab, one per list for a product of several (each saved apart); empty for every other pack.
+             */
+            decks?: components["schemas"]["PackDeck"][];
             /**
              * Id
              * Format: uuid
@@ -9290,10 +9301,16 @@ export interface components {
         };
         /**
          * PackDeck
-         * @description A pack that is a deck (v0.9.8): a Starter Deck or a Tournament Pack. Its cards are in the
-         *     library; they may also be kept together as a deck.
+         * @description A pack that is a deck (v0.9.8): a Starter Deck or a Tournament Pack, and since v1.0.6 any
+         *     deck on Leng's Decks tab, one for each deck list it holds (api/pack_decks.py). Its cards are
+         *     in the library; they may also be kept together as a deck.
          */
         PackDeck: {
+            /**
+             * Cards
+             * @description Cards that count towards the format's minimum (v1.0.6): the main deck and the commander. Fewer than `minimum`: it is saved short, and cannot start a game until it is finished.
+             */
+            cards?: number | null;
             /**
              * Deck
              * @description The deck saved from it, while it is among the account's decks; null: none.
@@ -9307,6 +9324,23 @@ export interface components {
              * @enum {string}
              */
             format: "legacy" | "commander";
+            /**
+             * List
+             * @description The deck list's name, for a product of several (v1.0.6): what the save asks for. Null for a product of one deck.
+             */
+            list?: string | null;
+            /**
+             * Minimum
+             * @description The format's least deck: 60 for Legacy, 100 for Commander.
+             * @default 60
+             */
+            minimum: number;
+            /**
+             * Name
+             * @description What the deck is called where several are offered (v1.0.6): the list's own name, or the product's.
+             * @default
+             */
+            name: string;
         };
         /** PackDeckSaved */
         PackDeckSaved: {
@@ -10016,6 +10050,30 @@ export interface components {
             /** Remedy */
             remedy: string;
         };
+        /**
+         * ProductDeck
+         * @description A deck a product on the Decks tab saves as once opened (v1.0.6), as the shop shows it
+         *     before a purchase.
+         */
+        ProductDeck: {
+            /**
+             * Cards
+             * @description Cards that count towards the format's minimum.
+             */
+            cards: number;
+            /**
+             * Format
+             * @enum {string}
+             */
+            format: "legacy" | "commander";
+            /**
+             * Minimum
+             * @description 60 for Legacy, 100 for Commander.
+             */
+            minimum: number;
+            /** Name */
+            name: string;
+        };
         /** ProductInfo */
         ProductInfo: {
             /** @description The picture of its sealed pack; null: the browser draws one from its set (v0.4.3). */
@@ -10035,6 +10093,11 @@ export interface components {
              * @description MTGJSON's own word for what the product is (v1.0.2).
              */
             category?: string | null;
+            /**
+             * Decks
+             * @description The decks it may be kept as once opened (v1.0.6): one per deck list, so the shop can say before a purchase which is short of its format's minimum. Empty for a product that is no deck, or whose lists the booster data job has not read yet.
+             */
+            decks?: components["schemas"]["ProductDeck"][];
             /**
              * Era
              * @enum {string}
@@ -36608,7 +36671,10 @@ export interface operations {
     };
     save_pack_deck_api_v1_shop_openings__opening_id__deck_post: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Which deck list to save, for a product of several (v1.0.6): its `PackDeck.list`. Without it, the first. */
+                list?: string | null;
+            };
             header?: never;
             path: {
                 opening_id: string;

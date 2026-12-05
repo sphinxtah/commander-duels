@@ -27,6 +27,8 @@ from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 JsonType = JSON().with_variant(JSONB(), "postgresql")
+# A JSON column whose None is SQL NULL rather than JSON null (v1.0.6), so `IS NULL` finds it.
+NullableJson = JSON(none_as_null=True).with_variant(JSONB(none_as_null=True), "postgresql")
 SYSOP_ONLY = text("kind = 'sysop'")
 
 
@@ -1219,6 +1221,10 @@ class Deck(Base):
     opening_id: Mapped[UUID | None] = mapped_column(
         ForeignKey("pack_openings.id", name="fk_decks_opening")
     )
+    # Which of the opening's deck lists it holds, when the product gives several (v1.0.6, a Clash
+    # Pack's or a two-player starter set's decks, each saved apart; api/pack_decks.py); null for
+    # a product of one list.
+    opening_list: Mapped[str | None] = mapped_column(String(128))
     # Cards that left the draft because the game cannot play them (v0.4.5), until the owner
     # dismisses the note: [{card_id, name, quantity, reason, removed_at}].
     removed_cards: Mapped[list[dict[str, object]]] = mapped_column(JsonType, default=list)
@@ -1495,6 +1501,9 @@ class ShopProduct(Base):
     # collation is built: a deck is sold with the count shown, and cannot start a game until it
     # is nothing (api/validation.py).
     unplayable_count: Mapped[int] = mapped_column(default=0, server_default=text("0"))
+    # The decks it saves as once opened (v1.0.6, api/pack_decks.py), as the booster data job last
+    # read its lists: [{name, format, cards, minimum}]; null for a product that names no list.
+    deck_lists: Mapped[list[dict[str, object]] | None] = mapped_column(NullableJson)
     # price_list: from content/pack-prices.json; sealed: from content/sealed-products.json
     # (v1.0.2); mtgjson: a set released after both lists; lands: a basic land pack (v0.6.4), its
     # collation built from the catalog (api/lands.py).
@@ -1577,6 +1586,10 @@ class BoosterCollation(Base):
     # {sheet: {foil, fixed, balance_colors, allow_duplicates, cards: [[printing, weight, colors,
     # finish]]}}
     sheets: Mapped[dict[str, object]] = mapped_column(JsonType)
+    # A fixed product's deck lists, each card with its zone (v1.0.6, api/pack_decks.py):
+    # [{name, type, cards: [[printing, count, zone]]}]; null before v1.0.6 and for any other
+    # product.
+    decks: Mapped[list[dict[str, object]] | None] = mapped_column(NullableJson)
     cards: Mapped[int]
     sync_run_id: Mapped[UUID | None] = mapped_column(ForeignKey("booster_sync_runs.id"))
     catalog_revision_id: Mapped[int | None] = mapped_column(ForeignKey("catalog_revisions.id"))

@@ -566,6 +566,213 @@ describe("Leng's card shop", () => {
     expect(within(kept).queryByRole("button")).toBeNull();
   });
 
+  it("warns before a purchase that a deck short of its format's least saves incomplete (v1.0.6)", async () => {
+    const short = {
+      ...shopView.products[0]!,
+      id: "product-theme",
+      name: "Portal Second Age Theme Deck Goblin Fire",
+      shelf: "deck" as const,
+      decks: [
+        {
+          name: "Goblin Fire",
+          format: "legacy" as const,
+          cards: 40,
+          minimum: 60,
+        },
+      ],
+    };
+    const full = {
+      ...shopView.products[0]!,
+      id: "product-commander",
+      name: "Star Trek Commander Deck Klingon Fury",
+      shelf: "deck" as const,
+      decks: [
+        {
+          name: "Klingon Fury",
+          format: "commander" as const,
+          cards: 100,
+          minimum: 100,
+        },
+      ],
+    };
+    const kit = {
+      ...shopView.products[0]!,
+      id: "product-kit",
+      name: "Ninth Edition Fast Track Two Player Starter",
+      shelf: "deck" as const,
+      decks: [
+        { name: "Red", format: "legacy" as const, cards: 11, minimum: 60 },
+        { name: "Blue", format: "legacy" as const, cards: 11, minimum: 60 },
+      ],
+    };
+    on("GET /api/v1/shop", () =>
+      // Read as the first tab is: the card is the same on any.
+      reply(200, { ...shopView, products: [short, full, kit] }),
+    );
+    render(<ShopPage me={player} heading={createRef()} onSetup={vi.fn()} />);
+    await screen.findByText(/3 of 3 products for sale/);
+    expect(
+      within(shelf("Portal Second Age Theme Deck Goblin Fire")).getByText(
+        "40 cards: it saves as an incomplete Legacy deck (Legacy needs 60), which cannot start a game until you finish it.",
+      ),
+    ).toBeInTheDocument();
+    expect(
+      within(shelf("Ninth Edition Fast Track Two Player Starter")).getByText(
+        "Red (11 cards), Blue (11 cards): each saves as an incomplete deck (Legacy needs 60), which cannot start a game until you finish it.",
+      ),
+    ).toBeInTheDocument();
+    // A full deck says nothing of the kind.
+    expect(
+      shelf("Star Trek Commander Deck Klingon Fury").querySelector(
+        "[data-short-deck]",
+      ),
+    ).toBeNull();
+  });
+
+  it("builds a Commander deck from the Decks tab, and warns when one is short (v1.0.6)", async () => {
+    document.documentElement.dataset.reducedMotion = "true";
+    const offer = {
+      list: null,
+      name: "Star Trek Commander Deck Klingon Fury",
+      format: "commander" as const,
+      cards: 90,
+      minimum: 100,
+      deck: null,
+      deck_title: null,
+    };
+    const trek = {
+      ...opening,
+      id: "opening-trek",
+      product: { ...opening.product, name: "Star Trek Commander Deck" },
+      deck: offer,
+      decks: [offer],
+    };
+    on("POST /api/v1/shop/packs/{pack_id}/open", () => reply(200, trek));
+    on("POST /api/v1/shop/openings/{opening_id}/deck", () =>
+      reply(201, {
+        deck: "deck-trek",
+        title: "Star Trek Commander Deck Klingon Fury",
+        format: "commander",
+        repeated: false,
+      }),
+    );
+    render(<ShopPage me={player} heading={createRef()} onSetup={vi.fn()} />);
+    fireEvent.click(
+      await screen.findByRole("button", {
+        name: "Open a pack of Zendikar Rising Draft Booster",
+      }),
+    );
+    fireEvent.click(
+      await screen.findByRole("button", {
+        name: "Tear open the Star Trek Commander Deck",
+      }),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Reveal all" }));
+    const choice = screen.getByRole("region", {
+      name: "Keep this deck together?",
+    });
+    expect(choice).toHaveTextContent(
+      "90 cards: a Commander deck needs 100. It is saved as an incomplete deck, and cannot start a game until you finish it.",
+    );
+    fireEvent.click(
+      screen.getByRole("button", { name: "Build it into a Commander deck" }),
+    );
+    const kept = await screen.findByRole("region", {
+      name: "Kept together as a Commander deck",
+    });
+    expect(kept).toHaveTextContent(
+      "Built as “Star Trek Commander Deck Klingon Fury”, among your decks. It is incomplete: finish it in the deck editor to play it. Open the deck",
+    );
+    expect(client.POST).toHaveBeenCalledWith(
+      "/api/v1/shop/openings/{opening_id}/deck",
+      { params: { path: { opening_id: "opening-trek" } } },
+    );
+  });
+
+  it("offers each deck of a product of several apart, by its list (v1.0.6)", async () => {
+    document.documentElement.dataset.reducedMotion = "true";
+    const red = {
+      list: "Red-White Deck",
+      name: "Red-White Deck",
+      format: "legacy" as const,
+      cards: 60,
+      minimum: 60,
+      deck: null,
+      deck_title: null,
+    };
+    const green = {
+      ...red,
+      list: "Black-Green Deck",
+      name: "Black-Green Deck",
+      deck: "deck-green",
+      deck_title: "Spellslinger: Black-Green Deck",
+    };
+    const kit = {
+      ...opening,
+      id: "opening-kit",
+      product: { ...opening.product, name: "Spellslinger Starter Kit" },
+      deck: green,
+      decks: [green, red],
+    };
+    on("POST /api/v1/shop/packs/{pack_id}/open", () => reply(200, kit));
+    on("POST /api/v1/shop/openings/{opening_id}/deck", () =>
+      reply(201, {
+        deck: "deck-red",
+        title: "Spellslinger: Red-White Deck",
+        format: "legacy",
+        repeated: false,
+      }),
+    );
+    render(<ShopPage me={player} heading={createRef()} onSetup={vi.fn()} />);
+    fireEvent.click(
+      await screen.findByRole("button", {
+        name: "Open a pack of Zendikar Rising Draft Booster",
+      }),
+    );
+    fireEvent.click(
+      await screen.findByRole("button", {
+        name: "Tear open the Spellslinger Starter Kit",
+      }),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Reveal all" }));
+    const choices = screen.getByRole("region", {
+      name: "Keep these decks together?",
+    });
+    // The single deck's question is not asked, nor its buttons on the foot.
+    expect(
+      screen.queryByRole("region", { name: "Keep this deck together?" }),
+    ).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: "Keep as individual cards" }),
+    ).toBeNull();
+    const saved = within(choices).getByRole("listitem", {
+      name: "Black-Green Deck",
+    });
+    expect(saved).toHaveTextContent(
+      "Saved as “Spellslinger: Black-Green Deck”.",
+    );
+    expect(within(saved).queryByRole("button")).toBeNull();
+    const row = within(choices).getByRole("listitem", {
+      name: "Red-White Deck",
+    });
+    expect(row).toHaveTextContent("Legacy deck · 60 cards");
+    fireEvent.click(
+      within(row).getByRole("button", { name: "Save as a Legacy deck" }),
+    );
+    expect(
+      await within(row).findByRole("link", { name: "Open the deck" }),
+    ).toHaveAttribute("href", "#deck/deck-red");
+    expect(client.POST).toHaveBeenCalledWith(
+      "/api/v1/shop/openings/{opening_id}/deck",
+      {
+        params: {
+          path: { opening_id: "opening-kit" },
+          query: { list: "Red-White Deck" },
+        },
+      },
+    );
+  });
+
   it("shows the deck a pack opened before was saved as", async () => {
     on("GET /api/v1/shop/openings/{opening_id}", () =>
       reply(200, {
@@ -612,8 +819,10 @@ describe("Leng's starter decks (v0.4.2)", () => {
     );
     const setup = vi.fn();
     render(<ShopPage me={player} heading={createRef()} onSetup={setup} />);
-    fireEvent.click(await screen.findByRole("tab", { name: "Starter decks" }));
-    const shelf = screen.getByRole("list", { name: "Starter decks" });
+    fireEvent.click(
+      await screen.findByRole("tab", { name: "House Starter Decks" }),
+    );
+    const shelf = screen.getByRole("list", { name: "House Starter Decks" });
     expect(within(shelf).getAllByText("Free")).toHaveLength(4);
     expect(within(shelf).queryByRole("button", { name: /^Buy/ })).toBeNull();
     // The commander's card is each deck's picture.
@@ -655,12 +864,13 @@ describe("Leng's starter decks (v0.4.2)", () => {
     );
     document.documentElement.dataset.reducedMotion = "true";
     render(<ShopPage me={player} heading={createRef()} onSetup={vi.fn()} />);
-    fireEvent.click(await screen.findByRole("tab", { name: "Starter decks" }));
+    fireEvent.click(
+      await screen.findByRole("tab", { name: "House Starter Decks" }),
+    );
     const item = (name: string) =>
-      within(screen.getByRole("list", { name: "Starter decks" })).getByRole(
-        "listitem",
-        { name },
-      );
+      within(
+        screen.getByRole("list", { name: "House Starter Decks" }),
+      ).getByRole("listitem", { name });
     expect(item("Stand-in one")).toHaveTextContent("Yours");
     expect(item("Stand-in four")).toHaveTextContent("Not for sale yet");
     expect(item("Stand-in three")).toHaveTextContent(
@@ -710,7 +920,7 @@ describe("Leng's starter decks (v0.4.2)", () => {
       name: "Kept as individual cards",
     });
     expect(loose).toHaveTextContent(
-      "The cards are in your library, and no deck was made. You can still build it later: on the Decks page, under Starter decks, choose Copy.",
+      "The cards are in your library, and no deck was made. You can still build it later: on the Decks page, under House Starter Decks, choose Copy.",
     );
     expect(client.POST).not.toHaveBeenCalledWith(
       "/api/v1/decks",

@@ -62,10 +62,10 @@ test.describe("Leng's card shop", () => {
       page.getByRole("img", { name: /Leng, an old shopkeeper/ }),
     ).toBeVisible();
     const shelves = page.getByRole("region", { name: "On the shelves" });
-    // The five shelves of v1.0.2, and Starter decks after them: a tab each, so the whole
+    // The five shelves of v1.0.2, and House Starter Decks after them: a tab each, so the whole
     // catalogue is not one list. Packs is the shelf the page opens on.
     const tabs = page.getByRole("tablist", { name: "Leng sells" });
-    // Exactly, or "Decks" also matches the "Starter decks" tab beside the five shelves.
+    // Exactly, or "Decks" also matches the "House Starter Decks" tab beside the five shelves.
     for (const name of ["Packs", "Decks", "Boxes", "Bundles", "Specials"])
       await expect(tabs.getByRole("tab", { name, exact: true })).toBeVisible();
     await expect(

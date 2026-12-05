@@ -116,6 +116,7 @@ from api.models import (
     TokenEntry,
     User,
 )
+from api.pack_decks import LIST_NAME, MINIMUM, PackList, entries_by_list, lists_of
 from api.print_runs import dealt, limited
 from api.products import (
     ERAS,
@@ -242,6 +243,16 @@ class ProductRef(Contract):
     )
 
 
+class ProductDeck(Contract):
+    """A deck a product on the Decks tab saves as once opened (v1.0.6), as the shop shows it
+    before a purchase."""
+
+    name: str
+    format: GameFormatName
+    cards: int = Field(description="Cards that count towards the format's minimum.")
+    minimum: int = Field(description="60 for Legacy, 100 for Commander.")
+
+
 class ProductInfo(ProductRef):
     price: int = Field(
         description="In tokens: the product's static price (v1.0.0), which every purchase pays "
@@ -275,6 +286,12 @@ class ProductInfo(ProductRef):
         default_factory=list,
         description="What buying it puts in your inventory (v1.0.2): so many of each product "
         "inside a box, a bundle or a set of decks. Empty for anything you open yourself.",
+    )
+    decks: list[ProductDeck] = Field(
+        default_factory=list,
+        description="The decks it may be kept as once opened (v1.0.6): one per deck list, so "
+        "the shop can say before a purchase which is short of its format's minimum. Empty for a "
+        "product that is no deck, or whose lists the booster data job has not read yet.",
     )
 
 
@@ -445,10 +462,30 @@ class DeckPurchase(Contract):
 
 
 class PackDeck(Contract):
-    """A pack that is a deck (v0.9.8): a Starter Deck or a Tournament Pack. Its cards are in the
-    library; they may also be kept together as a deck."""
+    """A pack that is a deck (v0.9.8): a Starter Deck or a Tournament Pack, and since v1.0.6 any
+    deck on Leng's Decks tab, one for each deck list it holds (api/pack_decks.py). Its cards are
+    in the library; they may also be kept together as a deck."""
 
+    list: str | None = Field(
+        default=None,
+        description="The deck list's name, for a product of several (v1.0.6): what the save "
+        "asks for. Null for a product of one deck.",
+    )
+    name: str = Field(
+        default="",
+        description="What the deck is called where several are offered (v1.0.6): the list's "
+        "own name, or the product's.",
+    )
     format: GameFormatName = Field(description="The format of the deck it may be saved as.")
+    cards: int | None = Field(
+        default=None,
+        description="Cards that count towards the format's minimum (v1.0.6): the main deck and "
+        "the commander. Fewer than `minimum`: it is saved short, and cannot start a game until "
+        "it is finished.",
+    )
+    minimum: int = Field(
+        default=60, description="The format's least deck: 60 for Legacy, 100 for Commander."
+    )
     deck: UUID | None = Field(
         description="The deck saved from it, while it is among the account's decks; null: none."
     )
@@ -473,7 +510,13 @@ class Opening(Contract):
     deck: PackDeck | None = Field(
         default=None,
         description="The pack is a deck (v0.9.8), and whether it was saved as one; null for "
-        "every other pack.",
+        "every other pack. Since v1.0.6 the first of `decks`, for a page opened before.",
+    )
+    decks: list[PackDeck] = Field(
+        default_factory=list,
+        description="Each deck the opening may be kept as (v1.0.6): one for a Starter Deck, a "
+        "Tournament Pack or a deck from the Decks tab, one per list for a product of several "
+        "(each saved apart); empty for every other pack.",
     )
 
 
@@ -707,7 +750,38 @@ def info_of(
         card_count=product.card_count,
         unplayable_count=product.unplayable_count,
         holds=held_products(product, inside) if inside is not None else [],
+        decks=product_decks(product),
     )
+
+
+def product_decks(product: ShopProduct) -> list[ProductDeck]:
+    """The decks a product saves as (v1.0.6): a deck on the Decks tab as the job last read its
+    lists, or a Starter Deck or a Tournament Pack of the price list as one Legacy deck of its
+    pack's size."""
+    fmt = DECK_KINDS.get(kind_of(product.booster) or "")
+    if fmt is not None:
+        return [
+            ProductDeck(
+                name=product.name, format=fmt, cards=product.pack_size or 0, minimum=MINIMUM[fmt]
+            )
+        ]
+    if product.shelf != "deck" or not isinstance(product.deck_lists, list):
+        return []
+    found = []
+    for row in product.deck_lists:
+        if not isinstance(row, dict):
+            continue
+        fmt = "commander" if row.get("format") == "commander" else "legacy"
+        cards, minimum = row.get("cards"), row.get("minimum")
+        found.append(
+            ProductDeck(
+                name=str(row.get("name") or product.name),
+                format=fmt,
+                cards=cards if isinstance(cards, int) else 0,
+                minimum=minimum if isinstance(minimum, int) else MINIMUM[fmt],
+            )
+        )
+    return found
 
 
 def held_products(product: ShopProduct, inside: dict[str, ShopProduct]) -> list[HeldProduct]:
@@ -1341,6 +1415,7 @@ def opening_of(db: Session, opening: PackOpening, art: ArtIndex) -> Opening:
         if original is not None:
             cards.append(pulled(card, *original, new=False, extra=False))
         cards.append(pulled(card, printing, concept, new=card.new, extra=original is not None))
+    decks = pack_decks(db, opening, product)
     return Opening(
         id=opening.id,
         pack=opening.pack_id,
@@ -1349,21 +1424,23 @@ def opening_of(db: Session, opening: PackOpening, art: ArtIndex) -> Opening:
         mtgjson_version=collation.mtgjson_version,
         opened_at=opening.created_at,
         cards=cards,
-        deck=pack_deck(db, opening, product),
+        deck=decks[0] if decks else None,
+        decks=decks,
     )
 
 
-# Deck packs (v0.9.8).
+# Deck packs (v0.9.8; every deck on the Decks tab since v1.0.6, api/pack_decks.py).
 
 
-def saved_deck(db: Session, opening: PackOpening) -> Deck | None:
-    """The deck saved from the opening, while it is among its account's decks: the trash's are
-    not."""
+def saved_deck(db: Session, opening: PackOpening, list_name: str | None = None) -> Deck | None:
+    """The deck saved from the opening (from one of its lists, for a product of several), while
+    it is among its account's decks: the trash's are not."""
     return db.scalar(
         select(Deck)
         .where(
             Deck.owner_id == opening.user_id,
             Deck.opening_id == opening.id,
+            Deck.opening_list.is_(None) if list_name is None else Deck.opening_list == list_name,
             Deck.deleted_at.is_(None),
         )
         .order_by(Deck.created_at.desc())
@@ -1371,16 +1448,60 @@ def saved_deck(db: Session, opening: PackOpening) -> Deck | None:
     )
 
 
-def pack_deck(db: Session, opening: PackOpening, product: ShopProduct) -> PackDeck | None:
+def opening_lists(db: Session, opening: PackOpening, product: ShopProduct) -> list[PackList]:
+    """The deck lists an opened product on the Decks tab gives (v1.0.6): those kept with the
+    collation it was drawn from, or, for one drawn before the job kept lists, with the product's
+    current collation (the same cards: a fixed product's collation changes only when its list
+    does). None while the job has not read them."""
+    if product.shelf != "deck" or DECK_KINDS.get(kind_of(product.booster) or ""):
+        return []
+    drawn = db.get(BoosterCollation, opening.collation_id)
+    lists = lists_of(drawn.decks) if drawn is not None else []
+    if not lists and product.collation_id and product.collation_id != opening.collation_id:
+        current = db.get(BoosterCollation, product.collation_id)
+        lists = lists_of(current.decks) if current is not None else []
+    return lists
+
+
+def list_key(lists: list[PackList], item: PackList) -> str | None:
+    """How a list is named on its deck (decks.opening_list): not at all for a product of one."""
+    return item.name[:LIST_NAME] if len(lists) > 1 else None
+
+
+def pack_decks(db: Session, opening: PackOpening, product: ShopProduct) -> list[PackDeck]:
     fmt = DECK_KINDS.get(kind_of(product.booster) or "")
-    if fmt is None:
-        return None
-    saved = saved_deck(db, opening)
-    return PackDeck(
-        format=fmt,
-        deck=saved.id if saved else None,
-        deck_title=saved.title if saved else None,
-    )
+    if fmt is not None:
+        saved = saved_deck(db, opening)
+        cards = db.scalar(
+            select(func.count()).select_from(PackCard).where(PackCard.opening_id == opening.id)
+        )
+        return [
+            PackDeck(
+                name=product.name,
+                format=fmt,
+                cards=cards,
+                minimum=MINIMUM[fmt],
+                deck=saved.id if saved else None,
+                deck_title=saved.title if saved else None,
+            )
+        ]
+    lists = opening_lists(db, opening, product)
+    found = []
+    for item in lists:
+        key = list_key(lists, item)
+        saved = saved_deck(db, opening, key)
+        found.append(
+            PackDeck(
+                list=key,
+                name=item.name if key is not None else product.name,
+                format=item.format,
+                cards=item.size,
+                minimum=item.minimum,
+                deck=saved.id if saved else None,
+                deck_title=saved.title if saved else None,
+            )
+        )
+    return found
 
 
 def free_title(db: Session, user_id: UUID, wanted: str) -> str:
@@ -1398,12 +1519,27 @@ def free_title(db: Session, user_id: UUID, wanted: str) -> str:
 
 
 @router.post("/shop/openings/{opening_id}/deck", response_model=PackDeckSaved, status_code=201)
-def save_pack_deck(opening_id: UUID, request: Request, principal: Builder, db: Db) -> PackDeckSaved:
-    """Keeps an opened deck pack's cards together as a deck (v0.9.8, the owner's request): a
-    Starter Deck's or a Tournament Pack's, every card it gave in its edition, as a Legacy deck
-    named for the product. The cards joined the library when the pack opened; this grants
-    nothing. Once per opening while that deck is among the account's decks: asking again answers
-    with it."""
+def save_pack_deck(
+    opening_id: UUID,
+    request: Request,
+    principal: Builder,
+    db: Db,
+    list_name: Annotated[
+        str | None,
+        Query(
+            alias="list",
+            max_length=LIST_NAME,
+            description="Which deck list to save, for a product of several (v1.0.6): its "
+            "`PackDeck.list`. Without it, the first.",
+        ),
+    ] = None,
+) -> PackDeckSaved:
+    """Keeps an opened deck's cards together as a deck (v0.9.8, the owner's request): a Starter
+    Deck's or a Tournament Pack's as a Legacy deck, and since v1.0.6 any deck's from the Decks
+    tab, a Commander deck as a Commander deck (api/pack_decks.py). Named for the product, or for
+    the product and the list. The cards joined the library when the pack opened; this grants
+    nothing. Once per opening (per list) while that deck is among the account's decks: asking
+    again answers with it."""
     user = principal.user
     # The account's row is locked first, so two requests at once save one deck.
     lock_account(db, user.id)
@@ -1419,14 +1555,25 @@ def save_pack_deck(opening_id: UUID, request: Request, principal: Builder, db: D
         raise not_found()
     product = db.get_one(ShopProduct, found.product_id)
     fmt = DECK_KINDS.get(kind_of(product.booster) or "")
-    if fmt is None:
+    lists = [] if fmt is not None else opening_lists(db, found, product)
+    if fmt is None and not lists:
         raise ApiError(
             409, "not_a_deck", f"A {product.name} is not a deck: its cards are in your library."
         )
-    saved = saved_deck(db, found)
+    chosen = None
+    if lists:
+        chosen = next((item for item in lists if list_key(lists, item) == list_name), lists[0])
+        if list_name is not None and list_key(lists, chosen) != list_name:
+            raise ApiError(
+                404, "list_not_found", f"A {product.name} holds no deck called {list_name}."
+            )
+        fmt = chosen.format
+    assert fmt is not None
+    key = list_key(lists, chosen) if chosen is not None else None
+    saved = saved_deck(db, found, key)
     if saved is not None:
         return PackDeckSaved(deck=saved.id, title=saved.title, format=fmt, repeated=True)
-    deck = opening_deck(db, request, principal, found, product)
+    deck = opening_deck(db, request, principal, found, product, key)
     db.commit()
     return PackDeckSaved(deck=deck.id, title=deck.title, format=fmt, repeated=False)
 
@@ -1437,29 +1584,47 @@ def opening_deck(
     principal: Principal,
     opening: PackOpening,
     product: ShopProduct,
+    list_name: str | None = None,
 ) -> Deck:
-    """An opened deck pack's cards as a deck of the account's, named for the product and
-    remembering its opening: in the caller's transaction. A starter deck bought at a table
-    (v1.0.0, api/starter_tables.py) is made the same way."""
+    """An opened deck's cards as a deck of the account's, named for the product and remembering
+    its opening: in the caller's transaction. A starter deck bought at a table (v1.0.0,
+    api/starter_tables.py) is made the same way. Since v1.0.6 a deck from the Decks tab takes its
+    list's format and each card's place in it (api/pack_decks.py); a list short of its format's
+    minimum is saved all the same, and the validator marks it short."""
     user = principal.user
     # Every card the opening shows is the account's (opening_of): one entry per card and edition.
-    quantities: dict[tuple[UUID, UUID], int] = defaultdict(int)
-    for card in opening_of(db, opening, art_of(request)).cards:
-        quantities[(card.card_id, card.printing_id)] += 1
-    entries = [
-        DeckEntry(card_id=card_id, printing_id=printing_id, quantity=quantity)
-        for (card_id, printing_id), quantity in quantities.items()
+    given = [
+        (card.card_id, card.printing_id) for card in opening_of(db, opening, art_of(request)).cards
     ]
+    lists = opening_lists(db, opening, product)
+    fmt = DECK_KINDS.get(kind_of(product.booster) or "")
+    title = product.name
+    if fmt is not None or not lists:
+        quantities: dict[tuple[UUID, UUID], int] = defaultdict(int)
+        for pair in given:
+            quantities[pair] += 1
+        entries = [
+            DeckEntry(card_id=card_id, printing_id=printing_id, quantity=quantity)
+            for (card_id, printing_id), quantity in quantities.items()
+        ]
+        fmt = fmt or "legacy"
+    else:
+        index = next((i for i, item in enumerate(lists) if list_key(lists, item) == list_name), 0)
+        entries = entries_by_list(lists, given)[index]
+        fmt = lists[index].format
+        if len(lists) > 1:
+            title = f"{product.name}: {lists[index].name}"
     deck, _ = create_deck(
         db,
         principal,
-        free_title(db, user.id, product.name),
-        DECK_KINDS[kind_of(product.booster) or ""],
+        free_title(db, user.id, title),
+        fmt,
         entries,
         library_of(db, user, principal.permissions, roster_of(request)),
         source="pack",
     )
     deck.opening_id = opening.id
+    deck.opening_list = list_name
     return deck
 
 

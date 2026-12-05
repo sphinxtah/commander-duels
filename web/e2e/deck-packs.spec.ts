@@ -191,7 +191,11 @@ for (const size of sizes) {
     await page.setViewportSize(size);
     await standIn(page, {
       permissions: ["profile.edit", "decks.edit"],
-      preferences: { large_text: false, reduced_motion: true, more_time: false },
+      preferences: {
+        large_text: false,
+        reduced_motion: true,
+        more_time: false,
+      },
     });
     const calls = await shop(page);
     await page.goto("/#shop");
@@ -261,12 +265,16 @@ for (const size of sizes) {
     await page.setViewportSize(size);
     await standIn(page, {
       permissions: ["profile.edit", "decks.edit"],
-      preferences: { large_text: false, reduced_motion: true, more_time: false },
+      preferences: {
+        large_text: false,
+        reduced_motion: true,
+        more_time: false,
+      },
     });
     const calls = await shop(page);
     await page.goto("/#shop");
-    await page.getByRole("tab", { name: "Starter decks" }).click();
-    const shelf = page.getByRole("list", { name: "Starter decks" });
+    await page.getByRole("tab", { name: "House Starter Decks" }).click();
+    const shelf = page.getByRole("list", { name: "House Starter Decks" });
     await expect(
       shelf.getByRole("listitem", { name: "First Flames" }),
     ).toContainText("Yours");
@@ -323,5 +331,183 @@ for (const size of sizes) {
         "You bought Goblin Uprising for 900 tokens. Its cards are in your library.",
       ),
     ).toBeVisible();
+  });
+}
+
+// Every deck on the Decks tab (v1.0.6, the owner's request): a product of two decks offers each
+// apart, a row a deck, and a deck short of its format's least says so on the shelf and in the
+// question. The shop is page.route's, as above.
+const KIT = {
+  id: "00000000-0000-4000-8000-00000000a002",
+  set_code: "M19",
+  set_name: "Core Set 2019",
+  name: "Core Set 2019 Spellslinger Starter Kit",
+  kind: null,
+  shelf: "deck",
+  released: "2018-07-13",
+  booster: null,
+  era: "modern",
+  art: null,
+  symbol: null,
+};
+const KIT_OPENING = "00000000-0000-4000-8000-00000000b002";
+const KIT_DECKS = [
+  { name: "Red-White Deck", format: "legacy", cards: 30, minimum: 60 },
+  { name: "Black-Green Deck", format: "legacy", cards: 60, minimum: 60 },
+];
+
+async function kitShop(page: Page) {
+  const saves: string[] = [];
+  const saved = new Map<string, string>();
+  const opening = () => ({
+    id: KIT_OPENING,
+    pack: "00000000-0000-4000-8000-00000000f002",
+    product: KIT,
+    collation_revision: 1,
+    mtgjson_version: "5.3.0",
+    opened_at: "2026-12-05T17:00:00Z",
+    cards: sixty().slice(0, 30),
+    decks: KIT_DECKS.map((deck) => ({
+      list: deck.name,
+      name: deck.name,
+      format: deck.format,
+      cards: deck.cards,
+      minimum: deck.minimum,
+      deck: saved.get(deck.name) ?? null,
+      deck_title: saved.has(deck.name) ? `${KIT.name}: ${deck.name}` : null,
+    })),
+  });
+  await page.route("**/api/v1/**", async (route) => {
+    const request = route.request();
+    const url = new URL(request.url());
+    const { pathname } = url;
+    const method = request.method();
+    const json = (body: unknown, status = 200) =>
+      route.fulfill({ status, json: body });
+    if (pathname === "/api/v1/me") return route.fallback();
+    if (pathname.startsWith("/api/v1/card-images/"))
+      return route.fulfill({ status: 404, body: "" });
+    if (pathname === "/api/v1/shop" && method === "GET")
+      return json({
+        balance: 1_000,
+        products: [
+          {
+            ...KIT,
+            price: 2_400,
+            price_basis: "rate",
+            pack_size: 90,
+            sale_price: null,
+            sold_out: false,
+            decks: KIT_DECKS,
+          },
+        ],
+        // Read as the first tab: the card is the same on any.
+        shelf: "pack",
+        shelves: [{ id: "pack", name: "Packs", count: 1 }],
+        eras: [{ id: "modern", name: "Modern", since: "2003-07-28" }],
+        inventory: [
+          {
+            product: KIT,
+            count: 1,
+            next_pack: "00000000-0000-4000-8000-00000000f002",
+            openable: true,
+          },
+        ],
+        data: {
+          mtgjson_version: "5.3.0",
+          prices_as_of: "2026-12-05",
+          checked_at: "2026-12-05T11:00:00Z",
+        },
+        decks: [],
+        free_decks: false,
+        sale: null,
+      });
+    if (pathname === "/api/v1/shop/openings" && method === "GET")
+      return json([]);
+    if (/\/shop\/packs\/[^/]+\/open$/.test(pathname)) return json(opening());
+    if (pathname === `/api/v1/shop/openings/${KIT_OPENING}/deck`) {
+      const list = url.searchParams.get("list") ?? KIT_DECKS[0].name;
+      saves.push(list);
+      const id = `00000000-0000-4000-8000-00000000c00${saves.length + 1}`;
+      saved.set(list, id);
+      return json(
+        {
+          deck: id,
+          title: `${KIT.name}: ${list}`,
+          format: "legacy",
+          repeated: false,
+        },
+        201,
+      );
+    }
+    return route.fallback();
+  });
+  return saves;
+}
+
+for (const size of sizes) {
+  test(`a two-deck kit from the Decks tab is saved deck by deck at ${size.width}×${size.height}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(size);
+    await standIn(page, {
+      permissions: ["profile.edit", "decks.edit"],
+      preferences: {
+        large_text: false,
+        reduced_motion: true,
+        more_time: false,
+      },
+    });
+    const saves = await kitShop(page);
+    await page.goto("/#shop");
+    const fits = () =>
+      page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
+    // Before it is bought, the shelf says one of its decks is short.
+    await expect(
+      page
+        .getByRole("region", { name: "On the shelves" })
+        .getByRole("listitem", { name: KIT.name })
+        .locator("[data-short-deck]"),
+    ).toHaveText(
+      "Red-White Deck (30 cards): it saves as an incomplete deck (Legacy needs 60), which cannot start a game until you finish it.",
+    );
+    await page.screenshot({
+      path: `test-results/deck-packs/kit-shelf-${size.width}.png`,
+      fullPage: true,
+    });
+    await page
+      .getByRole("button", { name: `Open a pack of ${KIT.name}` })
+      .click();
+    await page
+      .getByRole("button", { name: `Tear open the ${KIT.name}` })
+      .click();
+    await page.getByRole("button", { name: "Reveal all" }).click();
+    const choices = page.getByRole("region", {
+      name: "Keep these decks together?",
+    });
+    await expect(choices).toBeVisible();
+    const red = choices.getByRole("listitem", { name: "Red-White Deck" });
+    const green = choices.getByRole("listitem", { name: "Black-Green Deck" });
+    await expect(red).toContainText(
+      "30 cards: a Legacy deck needs 60. It is saved as an incomplete deck, and cannot start a game until you finish it.",
+    );
+    await expect(green.locator("[data-short-deck]")).toHaveCount(0);
+    expect(await fits()).toBe(true);
+    await page.screenshot({
+      path: `test-results/deck-packs/kit-choice-${size.width}.png`,
+    });
+    await green.getByRole("button", { name: "Save as a Legacy deck" }).click();
+    await expect(
+      green.getByRole("link", { name: "Open the deck" }),
+    ).toBeVisible();
+    await red.getByRole("button", { name: "Save as a Legacy deck" }).click();
+    await expect(red).toContainText(
+      "It is incomplete: finish it in the deck editor to play it.",
+    );
+    expect(saves).toEqual(["Black-Green Deck", "Red-White Deck"]);
+    expect(await fits()).toBe(true);
+    await page.screenshot({
+      path: `test-results/deck-packs/kit-saved-${size.width}.png`,
+    });
   });
 }

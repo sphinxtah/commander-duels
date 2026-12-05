@@ -295,7 +295,7 @@ describe("the decks page", () => {
     );
     render(<DecksPage me={administrator} heading={createRef()} />);
     const section = await screen.findByRole("region", {
-      name: "Starter decks",
+      name: "House Starter Decks",
     });
     // An administrator's copy plays: nothing says otherwise.
     expect(section).not.toHaveTextContent("Needs cards you don't own");
@@ -331,7 +331,7 @@ describe("the decks page", () => {
     );
     render(<DecksPage me={player} heading={createRef()} />);
     const section = await screen.findByRole("region", {
-      name: "Starter decks",
+      name: "House Starter Decks",
     });
     expect(section).toHaveTextContent(/The two you chose are among your decks/);
     const rows = within(section).getAllByRole("listitem");

@@ -49,6 +49,8 @@ from api.models import (
     ScheduledJob,
     ShopProduct,
 )
+from api.pack_decks import ListedCard, PackList, summary
+from api.pack_decks import to_json as decks_json
 from api.products import ensure_products, price_list
 from api.version import APP_VERSION
 from catalog import sync
@@ -84,6 +86,8 @@ BOOSTER_WORDS = {
     "default": "Booster Pack",
 }
 COLOR_ORDER = "WUBRG"
+# A deck list's zones as MTGJSON names them, and as a kept list names them (api/pack_decks.py).
+ZONE_OF = {"commander": "commander", "mainBoard": "main", "sideBoard": "side"}
 RESERVED_NAMES = frozenset(
     {
         "CON",
@@ -112,10 +116,14 @@ class CardRef:
 @dataclass(frozen=True)
 class DeckList:
     """A fixed list a set file names (v1.0.2): what a Commander deck, a theme deck, a welcome
-    deck or a Secret Lair drop holds, and the sets its cards are printed in."""
+    deck or a Secret Lair drop holds, and the sets its cards are printed in. Since v1.0.6 each
+    entry's zone (commander, main, side) and the list's MTGJSON type are kept too, so a deck
+    product's lists can be saved as decks (api/pack_decks.py)."""
 
     entries: tuple[tuple[str, int, str], ...]
     sources: tuple[str, ...]
+    zones: tuple[str, ...] = ()
+    type: str = ""
 
     @property
     def size(self) -> int:
@@ -133,6 +141,27 @@ class SetFile:
     boosters: dict[str, Any]
     cards: dict[str, CardRef]
     decks: dict[str, DeckList]
+
+
+def pack_lists(
+    named: list[tuple[str, DeckList]], cards: dict[str, CardRef], printings: dict[str, UUID]
+) -> list[PackList]:
+    """A ready fixed product's deck lists in catalog printings, each card with its zone
+    (v1.0.6). Called once every card resolved, as a ready collation means."""
+    found: list[PackList] = []
+    for name, deck in named:
+        zones = (
+            deck.zones if len(deck.zones) == len(deck.entries) else ("main",) * len(deck.entries)
+        )
+        listed: list[ListedCard] = []
+        for (uuid, copies, _), zone in zip(deck.entries, zones, strict=True):
+            ref = cards.get(uuid)
+            printing = printings.get(ref.scryfall_id) if ref and ref.scryfall_id else None
+            if printing is not None:
+                listed.append(ListedCard(printing, copies, zone))  # type: ignore[arg-type]
+        if listed:
+            found.append(PackList(name, deck.type, tuple(listed)))
+    return found
 
 
 def malformed(code: str, reason: str) -> SyncError:
@@ -186,6 +215,7 @@ def read_set(code: str, path: Path) -> SetFile:
         if not isinstance(deck, dict) or not isinstance(deck.get("name"), str):
             continue
         entries: list[tuple[str, int, str]] = []
+        zones: list[str] = []
         for zone in ("commander", "mainBoard", "sideBoard"):
             for row in listing(deck.get(zone)):
                 if not isinstance(row, dict) or not isinstance(row.get("uuid"), str):
@@ -199,10 +229,13 @@ def read_set(code: str, path: Path) -> SetFile:
                 entries.append(
                     (row["uuid"], count if isinstance(count, int) and count > 0 else 1, finish)
                 )
+                zones.append(ZONE_OF[zone])
         sources = tuple(
             str(source).upper() for source in listing(deck.get("sourceSetCodes")) if source
         )
-        decks[deck["name"]] = DeckList(tuple(entries), sources or (code,))
+        decks[deck["name"]] = DeckList(
+            tuple(entries), sources or (code,), tuple(zones), str(deck.get("type") or "")
+        )
     return SetFile(
         code=code,
         name=str(data.get("name", code)),
@@ -348,6 +381,9 @@ class Result:
     unresolved_count: int = 0
     # How many of a fixed product's cards the engine cannot play yet (v1.0.2).
     unplayable: int = 0
+    # The deck lists a fixed product gives, with each card's zone (v1.0.6): None for a product
+    # that names no list.
+    decks: list[PackList] | None = None
 
 
 def finish_of(foil: bool, sheet: str, finishes: tuple[str, ...]) -> str:
@@ -601,6 +637,7 @@ class Collector:
         inside = product.contents
         refs: list[tuple[str, int, str]] = []
         sources: list[str] = []
+        named: list[tuple[str, DeckList]] = []
         for ref in inside.get("decks") or []:
             if not isinstance(ref, dict):
                 continue
@@ -611,6 +648,7 @@ class Collector:
                 return Result(product, "missing")
             refs.extend(deck.entries)
             sources.extend(deck.sources)
+            named.append((str(ref.get("name")), deck))
         for ref in inside.get("cards") or []:
             if isinstance(ref, dict) and ref.get("uuid"):
                 refs.append((str(ref["uuid"]), 1, str(ref.get("finish") or "nonfoil")))
@@ -638,7 +676,15 @@ class Collector:
         version = next(
             (self.versions[code] for code in dict.fromkeys(sources) if code in self.versions), ""
         )
-        return Result(product, "ready", collation, version, source, unplayable=unplayable)
+        return Result(
+            product,
+            "ready",
+            collation,
+            version,
+            source,
+            unplayable=unplayable,
+            decks=pack_lists(named, cards, printings) or None,
+        )
 
     def product(self, product: ProductKey, found: SetFile, booster: dict[str, Any]) -> Result:
         cards: dict[str, CardRef] = {}
@@ -698,7 +744,14 @@ def apply(
             product.unplayable_count = result.unplayable
             if result.collation is None:
                 continue
+            # A product's deck lists (v1.0.6): kept with its collation, and summed up for the shelf.
+            lists = decks_json(result.decks) if result.decks else None
+            product.deck_lists = summary(result.decks) if result.decks else None
             digest = result.collation.digest()
+            if lists is not None:
+                digest = hashlib.sha256(
+                    (digest + json.dumps(lists, sort_keys=True)).encode()
+                ).hexdigest()
             current = (
                 session.get(BoosterCollation, product.collation_id)
                 if product.collation_id
@@ -722,6 +775,7 @@ def apply(
                 digest=digest,
                 layouts=layouts,
                 sheets=sheets,
+                decks=lists,
                 cards=len(result.collation.printings()),
                 sync_run_id=run_id,
                 catalog_revision_id=catalog,
@@ -813,9 +867,10 @@ def ensure_scheduled(engine: Engine, settings: Settings, now: datetime) -> None:
 def ensure_collated(engine: Engine, settings: Settings, now: datetime) -> bool:
     """On the worker's start, which is each deploy: products a version brought that have no
     booster data yet (Alpha and Beta in v0.6.1) get a run at once, rather than waiting for
-    Monday's. Once for each set of such products, so a product whose data cannot be built does
-    not start a run on every deploy. The run is logged as a scheduled one. True if one was
-    queued."""
+    Monday's. Since v1.0.6 also the deck products whose collation was built before the job kept
+    deck lists (api/pack_decks.py), so their decks can be saved without waiting for Monday. Once
+    for each set of such products, so a product whose data cannot be built does not start a run
+    on every deploy. The run is logged as a scheduled one. True if one was queued."""
     if not settings.catalog_dir:
         return False
     ensure_products(engine, settings.content_dir)
@@ -829,6 +884,19 @@ def ensure_collated(engine: Engine, settings: Settings, now: datetime) -> bool:
                     ShopProduct.origin != "lands",
                 )
             )
+        )
+        waiting += sorted(
+            f"{product.set_code}/{product.name}"
+            for product in session.scalars(
+                select(ShopProduct)
+                .join(BoosterCollation, BoosterCollation.id == ShopProduct.collation_id)
+                .where(
+                    ShopProduct.shelf == "deck",
+                    ShopProduct.booster.is_(None),
+                    BoosterCollation.decks.is_(None),
+                )
+            )
+            if isinstance(product.contents, dict) and product.contents.get("decks")
         )
     if not waiting:
         return False

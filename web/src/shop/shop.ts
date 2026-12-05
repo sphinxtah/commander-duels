@@ -20,6 +20,24 @@ export type ShelfInfo = components["schemas"]["ShelfInfo"];
 export type Shelf = ShelfInfo["id"];
 export type BoosterKind = NonNullable<Product["kind"]>;
 
+/** What the shop says before a purchase of a deck short of its format's least (v1.0.6, the
+owner's request): a 40-card theme deck saves as an incomplete Legacy deck, which cannot start a
+game until it is finished. Null for a product with no short deck. */
+export function shortDecks(product: Product): string | null {
+  const decks = product.decks ?? [];
+  const short = decks.filter((deck) => deck.cards < deck.minimum);
+  if (!short.length) return null;
+  const first = short[0];
+  const format = first.format === "commander" ? "Commander" : "Legacy";
+  const rule = `${format} needs ${first.minimum}`;
+  if (decks.length === 1)
+    return `${first.cards} ${first.cards === 1 ? "card" : "cards"}: it saves as an incomplete ${format} deck (${rule}), which cannot start a game until you finish it.`;
+  const named = short
+    .map((deck) => `${deck.name} (${deck.cards} cards)`)
+    .join(", ");
+  return `${named}: ${short.length === 1 ? "it saves as an incomplete deck" : "each saves as an incomplete deck"} (${rule}), which cannot start a game until you finish it.`;
+}
+
 export const kindLabels: Record<BoosterKind, string> = {
   booster: "Booster",
   draft: "Draft Booster",

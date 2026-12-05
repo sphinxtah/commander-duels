@@ -10,10 +10,19 @@ import styles from "./shop.module.css";
 // either way. A Starter Deck or a Tournament Pack is saved as a Legacy deck; one of Leng's ten
 // starter decks is built into a Commander deck. Since v0.9.13 the question is asked above the
 // cards and answered on the window's foot, beside "Back to the shop" (the owner's request).
+// Since v1.0.6 every deck on Leng's Decks tab asks it (the owner's request): a Commander deck is
+// built as one, any other as a Legacy deck, a deck short of its format's least saved all the same
+// with a warning, and a product of several decks offers each apart, one row a deck.
 
 export type SavedDeck = { id: string; title: string };
 
 export type DeckChoice = {
+  /** The deck's name, where a product holds several (v1.0.6). */
+  name?: string;
+  /** Cards towards the format's least (main deck and commander), where known (v1.0.6). */
+  cards?: number | null;
+  /** The format's least: 60 for Legacy, 100 for Commander. */
+  minimum?: number;
   /** The format of the deck the cards may be kept as. */
   format: "legacy" | "commander";
   /** The deck already made from them. */
@@ -25,6 +34,15 @@ export type DeckChoice = {
 };
 
 const formats = { legacy: "Legacy", commander: "Commander" };
+
+/** A deck short of its format's least (v1.0.6, the owner's request): saved all the same, and
+it cannot start a game until it is finished. None for a deck that is not short. */
+export function shortWarning(choice: DeckChoice): string | null {
+  const minimum = choice.minimum ?? (choice.format === "commander" ? 100 : 60);
+  if (choice.cards == null || choice.cards >= minimum) return null;
+  const format = formats[choice.format];
+  return `${choice.cards} ${choice.cards === 1 ? "card" : "cards"}: a ${format} deck needs ${minimum}. It is saved as an incomplete deck, and cannot start a game until you finish it.`;
+}
 
 /** Where the choice stands: the panel says it, and the buttons on the window's foot make it. */
 export type DeckChoiceState = {
@@ -90,6 +108,8 @@ export function DeckChoicePanel({ state }: { state: DeckChoiceState }) {
       {saved ? (
         <p role="status">
           {commander ? "Built" : "Saved"} as “{saved.title}”, among your decks.{" "}
+          {shortWarning(choice) &&
+            "It is incomplete: finish it in the deck editor to play it. "}
           <a href={`#deck/${saved.id}`}>Open the deck</a>
         </p>
       ) : loose ? (
@@ -103,6 +123,11 @@ export function DeckChoicePanel({ state }: { state: DeckChoiceState }) {
             ? "Build them into a Commander deck to play it as it came"
             : `Save them as a ${format} deck to play it as it came`}
           , or keep them as individual cards for decks of your own.
+        </p>
+      )}
+      {!saved && !loose && shortWarning(choice) && (
+        <p className={styles.deckShort} data-short-deck="true">
+          {shortWarning(choice)}
         </p>
       )}
       {error && (
@@ -149,6 +174,86 @@ export function DeckChoiceButtons({ state }: { state: DeckChoiceState }) {
         </button>
       )}
     </div>
+  );
+}
+
+/** A product of several decks (v1.0.6, the owner's request: each saved apart): one row a deck,
+each with its own button, above the cards. */
+export function DeckChoiceList({ choices }: { choices: DeckChoice[] }) {
+  return (
+    <section className={styles.deckChoice} aria-labelledby="deck-choices-title">
+      <h3 id="deck-choices-title">Keep these decks together?</h3>
+      <p>
+        It holds {choices.length} decks, and every card is in your library
+        either way. Save any of them as a deck of its own to play it as it came,
+        or leave the cards loose for decks of your own.
+      </p>
+      <ul className={styles.deckChoices}>
+        {choices.map((choice, index) => (
+          <DeckChoiceRow
+            key={choice.name ?? index}
+            choice={choice}
+            index={index}
+          />
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function DeckChoiceRow({
+  choice,
+  index,
+}: {
+  choice: DeckChoice;
+  index: number;
+}) {
+  const state = useDeckChoice(choice);
+  if (!state) return null;
+  const { saved, busy, error } = state;
+  const format = formats[choice.format];
+  const commander = choice.format === "commander";
+  const id = `deck-choice-${index}`;
+  const warning = shortWarning(choice);
+  return (
+    <li className={styles.deckChoiceRow} aria-labelledby={id}>
+      <h4 id={id}>{choice.name ?? `Deck ${index + 1}`}</h4>
+      <p>
+        {format} deck
+        {choice.cards != null ? ` · ${choice.cards} cards` : ""}
+      </p>
+      {warning && !saved && (
+        <p className={styles.deckShort} data-short-deck="true">
+          {warning}
+        </p>
+      )}
+      {saved ? (
+        <p role="status">
+          {commander ? "Built" : "Saved"} as “{saved.title}”.{" "}
+          {warning &&
+            "It is incomplete: finish it in the deck editor to play it. "}
+          <a href={`#deck/${saved.id}`}>Open the deck</a>
+        </p>
+      ) : (
+        <button
+          type="button"
+          className={shell.primary}
+          disabled={busy}
+          onClick={state.save}
+        >
+          {busy
+            ? "Making the deck…"
+            : commander
+              ? "Build it into a Commander deck"
+              : `Save as a ${format} deck`}
+        </button>
+      )}
+      {error && (
+        <p className={styles.error} role="alert">
+          {error}
+        </p>
+      )}
+    </li>
   );
 }
 

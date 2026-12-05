@@ -1183,6 +1183,33 @@ svg.packArt {
   font-weight: 600;
   white-space: nowrap;
 }
+/* A deck short of its format's least (v1.0.6): saved all the same, with this said. */
+.deckChoice .deckShort,
+.note.deckShort {
+  margin-top: 8px;
+  color: #f0c27a;
+}
+/* A product of several decks (v1.0.6): one row a deck, each with its own button. */
+.deckChoices {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+.deckChoiceRow {
+  padding: 10px 12px;
+  border: 1px solid #d5b77c33;
+  border-radius: 6px;
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+}
+.deckChoiceRow h4 {
+  margin: 0;
+  font: 600 0.95rem var(--cd-display);
+  color: #efcc8d;
+}
 /* Its buttons, on the window's foot beside the way out (v0.9.13). */
 .deckActions {
   display: flex;

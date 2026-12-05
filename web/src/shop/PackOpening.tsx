@@ -19,6 +19,7 @@ import type { Cue } from "../game/sound/recipes";
 import shell from "../App.module.css";
 import {
   DeckChoiceButtons,
+  DeckChoiceList,
   DeckChoicePanel,
   useDeckChoice,
   type DeckChoice,
@@ -143,12 +144,16 @@ export function PackOpening({
   tutorial = true,
   summaryLine,
   deck,
+  decks,
   doneLabel = "Back to the shop",
   noun = "pack",
 }: {
   opening: Opening;
   /** The pack is a deck (v0.9.8): its summary asks whether to keep the cards together. */
   deck?: DeckChoice;
+  /** Each deck the pack may be kept as (v1.0.6): one is asked as `deck` is; several, one row
+  each, every one saved apart. */
+  decks?: DeckChoice[];
   /** What the summary's way out says. */
   doneLabel?: string;
   /** What tears open: a pack, or a deck in its box (a warden's, a starter deck). */
@@ -177,7 +182,8 @@ export function PackOpening({
   const [announced, setAnnounced] = useState("");
   const [details, setDetails] = useState<PulledCard | null>(null);
   // A pack that is a deck: its question above the cards, its buttons on the foot (v0.9.13).
-  const choice = useDeckChoice(deck);
+  const several = decks && decks.length > 1 ? decks : undefined;
+  const choice = useDeckChoice(several ? undefined : (decks?.[0] ?? deck));
   // A basic land pack's summary opens on its counts by land and edition (v0.9.0).
   const lands = opening.product.kind === "lands";
   const [byEdition, setByEdition] = useState(lands);
@@ -414,6 +420,7 @@ export function PackOpening({
           data-opening-scroll
         >
           {choice && <DeckChoicePanel state={choice} />}
+          {several && <DeckChoiceList choices={several} />}
           {lands && (
             <div
               className={styles.viewSwitch}

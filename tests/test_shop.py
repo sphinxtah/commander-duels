@@ -1114,7 +1114,10 @@ def test_a_deck_pack_is_kept_as_a_legacy_deck_or_as_its_cards(client, monkeypatc
     monkeypatch.setattr(shop_api, "kind_of", lambda booster: "starter")
     opening = opened()
     assert opening["product"]["kind"] == "starter"
-    assert opening["deck"] == {"format": "legacy", "deck": None, "deck_title": None}
+    # Since v1.0.6 an offer names the deck and counts its cards against the format's least.
+    offer = {"list": None, "name": product.name, "format": "legacy", "cards": 15, "minimum": 60}
+    assert opening["deck"] == {**offer, "deck": None, "deck_title": None}
+    assert opening["decks"] == [opening["deck"]]
     assert bob.send("POST", f"/api/v1/shop/openings/{opening['id']}/deck").status_code == 404
     assert ada.send("POST", f"/api/v1/shop/openings/{uuid4()}/deck").status_code == 404
     saved = ada.send("POST", f"/api/v1/shop/openings/{opening['id']}/deck")
@@ -1134,7 +1137,7 @@ def test_a_deck_pack_is_kept_as_a_legacy_deck_or_as_its_cards(client, monkeypatc
         keys = set(db.scalars(select(LibraryGrant.grant_key).where(LibraryGrant.user_id == ada.id)))
         assert keys == {f"pack:{booster['id']}", f"pack:{opening['id']}"}
     # The opening names its deck from now on, and asking again answers with it.
-    named = {"format": "legacy", "deck": first["deck"], "deck_title": product.name}
+    named = {**offer, "deck": first["deck"], "deck_title": product.name}
     assert ada.get(f"/api/v1/shop/openings/{opening['id']}").json()["deck"] == named
     again = ada.send("POST", f"/api/v1/shop/openings/{opening['id']}/deck").json()
     assert (again["deck"], again["repeated"]) == (first["deck"], True)

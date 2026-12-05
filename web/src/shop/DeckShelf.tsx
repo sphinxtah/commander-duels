@@ -60,7 +60,7 @@ export function DeckShelf({
 
   return (
     <section className={styles.section} aria-labelledby="decks-title">
-      <h2 id="decks-title">Starter decks</h2>
+      <h2 id="decks-title">House Starter Decks</h2>
       {free ? (
         <div className={styles.freeDecks}>
           <p>
@@ -80,7 +80,7 @@ export function DeckShelf({
           or keep them as individual cards.
         </p>
       )}
-      <ul className={styles.decks} aria-label="Starter decks">
+      <ul className={styles.decks} aria-label="House Starter Decks">
         {decks.map((deck) => {
           const short = deck.price !== null ? deck.price - balance : 0;
           // A commander whose picture does not arrive shows its name in a frame instead.

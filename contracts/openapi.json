@@ -1078,6 +1078,14 @@
             "title": "Data Status",
             "type": "string"
           },
+          "decks": {
+            "description": "The decks it may be kept as once opened (v1.0.6): one per deck list, so the shop can say before a purchase which is short of its format's minimum. Empty for a product that is no deck, or whose lists the booster data job has not read yet.",
+            "items": {
+              "$ref": "#/components/schemas/ProductDeck"
+            },
+            "title": "Decks",
+            "type": "array"
+          },
           "era": {
             "enum": [
               "lands",
@@ -2556,7 +2564,7 @@
             "type": "integer"
           },
           "version": {
-            "default": "1.0.5",
+            "default": "1.0.6",
             "title": "Version",
             "type": "string"
           }
@@ -8291,7 +8299,7 @@
             "type": "string"
           },
           "version": {
-            "default": "1.0.5",
+            "default": "1.0.6",
             "title": "Version",
             "type": "string"
           }
@@ -10284,7 +10292,15 @@
                 "type": "null"
               }
             ],
-            "description": "The pack is a deck (v0.9.8), and whether it was saved as one; null for every other pack."
+            "description": "The pack is a deck (v0.9.8), and whether it was saved as one; null for every other pack. Since v1.0.6 the first of `decks`, for a page opened before."
+          },
+          "decks": {
+            "description": "Each deck the opening may be kept as (v1.0.6): one for a Starter Deck, a Tournament Pack or a deck from the Decks tab, one per list for a product of several (each saved apart); empty for every other pack.",
+            "items": {
+              "$ref": "#/components/schemas/PackDeck"
+            },
+            "title": "Decks",
+            "type": "array"
           },
           "id": {
             "format": "uuid",
@@ -10690,8 +10706,20 @@
       },
       "PackDeck": {
         "additionalProperties": false,
-        "description": "A pack that is a deck (v0.9.8): a Starter Deck or a Tournament Pack. Its cards are in the\nlibrary; they may also be kept together as a deck.",
+        "description": "A pack that is a deck (v0.9.8): a Starter Deck or a Tournament Pack, and since v1.0.6 any\ndeck on Leng's Decks tab, one for each deck list it holds (api/pack_decks.py). Its cards are\nin the library; they may also be kept together as a deck.",
         "properties": {
+          "cards": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Cards that count towards the format's minimum (v1.0.6): the main deck and the commander. Fewer than `minimum`: it is saved short, and cannot start a game until it is finished.",
+            "title": "Cards"
+          },
           "deck": {
             "anyOf": [
               {
@@ -10723,6 +10751,30 @@
               "commander"
             ],
             "title": "Format",
+            "type": "string"
+          },
+          "list": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The deck list's name, for a product of several (v1.0.6): what the save asks for. Null for a product of one deck.",
+            "title": "List"
+          },
+          "minimum": {
+            "default": 60,
+            "description": "The format's least deck: 60 for Legacy, 100 for Commander.",
+            "title": "Minimum",
+            "type": "integer"
+          },
+          "name": {
+            "default": "",
+            "description": "What the deck is called where several are offered (v1.0.6): the list's own name, or the product's.",
+            "title": "Name",
             "type": "string"
           }
         },
@@ -12481,6 +12533,42 @@
         "title": "Problem",
         "type": "object"
       },
+      "ProductDeck": {
+        "additionalProperties": false,
+        "description": "A deck a product on the Decks tab saves as once opened (v1.0.6), as the shop shows it\nbefore a purchase.",
+        "properties": {
+          "cards": {
+            "description": "Cards that count towards the format's minimum.",
+            "title": "Cards",
+            "type": "integer"
+          },
+          "format": {
+            "enum": [
+              "legacy",
+              "commander"
+            ],
+            "title": "Format",
+            "type": "string"
+          },
+          "minimum": {
+            "description": "60 for Legacy, 100 for Commander.",
+            "title": "Minimum",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "format",
+          "cards",
+          "minimum"
+        ],
+        "title": "ProductDeck",
+        "type": "object"
+      },
       "ProductInfo": {
         "additionalProperties": false,
         "properties": {
@@ -12530,6 +12618,14 @@
             ],
             "description": "MTGJSON's own word for what the product is (v1.0.2).",
             "title": "Category"
+          },
+          "decks": {
+            "description": "The decks it may be kept as once opened (v1.0.6): one per deck list, so the shop can say before a purchase which is short of its format's minimum. Empty for a product that is no deck, or whose lists the booster data job has not read yet.",
+            "items": {
+              "$ref": "#/components/schemas/ProductDeck"
+            },
+            "title": "Decks",
+            "type": "array"
           },
           "era": {
             "enum": [
@@ -21036,7 +21132,7 @@
   },
   "info": {
     "title": "Commander Duels",
-    "version": "1.0.5"
+    "version": "1.0.6"
   },
   "openapi": "3.1.0",
   "paths": {
@@ -49340,7 +49436,7 @@
     },
     "/api/v1/shop/openings/{opening_id}/deck": {
       "post": {
-        "description": "Keeps an opened deck pack's cards together as a deck (v0.9.8, the owner's request): a\nStarter Deck's or a Tournament Pack's, every card it gave in its edition, as a Legacy deck\nnamed for the product. The cards joined the library when the pack opened; this grants\nnothing. Once per opening while that deck is among the account's decks: asking again answers\nwith it.",
+        "description": "Keeps an opened deck's cards together as a deck (v0.9.8, the owner's request): a Starter\nDeck's or a Tournament Pack's as a Legacy deck, and since v1.0.6 any deck's from the Decks\ntab, a Commander deck as a Commander deck (api/pack_decks.py). Named for the product, or for\nthe product and the list. The cards joined the library when the pack opened; this grants\nnothing. Once per opening (per list) while that deck is among the account's decks: asking\nagain answers with it.",
         "operationId": "save_pack_deck_api_v1_shop_openings__opening_id__deck_post",
         "parameters": [
           {
@@ -49351,6 +49447,25 @@
               "format": "uuid",
               "title": "Opening Id",
               "type": "string"
+            }
+          },
+          {
+            "description": "Which deck list to save, for a product of several (v1.0.6): its `PackDeck.list`. Without it, the first.",
+            "in": "query",
+            "name": "list",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Which deck list to save, for a product of several (v1.0.6): its `PackDeck.list`. Without it, the first.",
+              "title": "List"
             }
           }
         ],

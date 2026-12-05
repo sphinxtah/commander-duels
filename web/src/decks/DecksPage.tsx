@@ -411,7 +411,7 @@ function Decks({
       ) : decks.length === 0 ? (
         <p className={styles.hint}>
           {view === "active"
-            ? "No decks yet. Start one, copy a starter deck below, or import a list."
+            ? "No decks yet. Start one, copy a House Starter Deck below, or import a list."
             : view === "archived"
               ? "No archived decks."
               : "The trash is empty."}
@@ -747,11 +747,11 @@ function Decks({
       )}
       {starters.length > 0 && view === "active" && (
         <section className={styles.starters} aria-labelledby="starters-title">
-          <h2 id="starters-title">Starter decks</h2>
+          <h2 id="starters-title">House Starter Decks</h2>
           <p className={styles.hint}>
             {library
-              ? "The ten Commander starter decks. The two you chose are among your decks already, and every copy of their cards is in your library for good. Any of them can be copied; a copy of one you did not choose holds cards you don't own, so it cannot start a game."
-              : "The ten Commander starter decks. Copy one to make it yours, then change anything."}
+              ? "The ten House Starter Decks, all Commander decks. The two you chose are among your decks already, and every copy of their cards is in your library for good. Any of them can be copied; a copy of one you did not choose holds cards you don't own, so it cannot start a game."
+              : "The ten House Starter Decks, all Commander decks. Copy one to make it yours, then change anything."}
           </p>
           <ul>
             {/* The player's own two first, then the rest in their order. */}
