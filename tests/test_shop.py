@@ -854,6 +854,8 @@ def test_the_shop_lists_what_is_on_sale(client):
         "card_count": None,
         "unplayable_count": 0,
         "holds": [],
+        # A booster is no deck (v1.0.6).
+        "decks": [],
     }
     # Every tab of the shop is counted, whichever one was read (v1.0.2).
     assert [shelf["id"] for shelf in shop["shelves"]] == [
