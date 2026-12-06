@@ -29,6 +29,14 @@ of the Cards list asks for many at once. Downloads therefore wait their turn rat
 refused (v0.4.4: until then they shared the search's cap of 8 an account, so the 9th card of a
 pack kept its text frame): a few at a time for each account and a few more in all, so one
 account's page never holds up another's, with a generous number allowed to wait.
+
+Since v1.0.7 a size that cannot be had right now (Scryfall cannot be reached, or the account's
+share of the queue is full) is answered with another size of the same printing already on disk,
+nearest first, and kept by the browser for no time at all, so the right size is asked for again
+the next time the picture is drawn. Until then the table's magnifier asked for the large image
+of a card whose normal image the board had drawn for weeks, and showed only its text frame while
+the server could not reach Scryfall. Every failed download is counted by its reason for
+Administration's Numbers tab (api/metrics.py, ``card_images.failed``), as is every stand-in.
 """
 
 import asyncio
@@ -53,6 +61,7 @@ from sqlalchemy import Engine, delete, or_, select
 from sqlalchemy.orm import Session
 from starlette.concurrency import run_in_threadpool
 
+from api import metrics
 from api.auth import INPUT_ERRORS
 from api.config import Settings
 from api.custom_play import custom_named, may_see
@@ -83,6 +92,21 @@ SIZES_TO_TRY: dict[str, tuple[ImageSize, ...]] = {
     "large": ("large",),
     "normal": ("normal",),
 }
+# Since v1.0.7: the sizes already on disk that may stand in for one that cannot be had right now,
+# nearest first. A larger image only stands in when no smaller one is there.
+STAND_INS: dict[str, tuple[ImageSize, ...]] = {
+    "png": ("large", "normal"),
+    "large": ("normal", "png"),
+    "normal": ("large", "png"),
+}
+# Refusals a stand-in answers instead: Scryfall could not be reached or asked us to wait (503),
+# or the account already waits for many (429). A card Scryfall has no image of (404) has none.
+STAND_IN_FOR = frozenset({429, 503})
+# Why a download or a lookup failed, as Administration's Numbers tab counts it (v1.0.7): the
+# host could not be reached (no name resolution, no connection, a timeout), it answered with
+# something other than the image or the card, what it sent was not an image of the size allowed,
+# Scryfall named an address off its image host, or the file could not be written here.
+Failure = Literal["unreachable", "answer", "image", "address", "disk"]
 # 1-200 characters, none of them control characters (Unicode category Cc).
 CardName = Annotated[
     str,
@@ -116,6 +140,8 @@ PNG_MAGIC = b"\x89PNG\r\n\x1a\n"
 IMAGE_HOST = "scryfall.io"
 # The browser keeps an image for a week: a file name's content never changes.
 IMAGE_CACHE_CONTROL = "private, max-age=604800, immutable"
+# A stand-in (v1.0.7) is not the size asked for: the browser keeps none of it.
+STAND_IN_CACHE_CONTROL = "private, no-store"
 USER_AGENT = f"CommanderDuels/{APP_VERSION}"
 API_HEADERS = {"User-Agent": USER_AGENT, "Accept": "application/json"}
 IMAGE_HEADERS = {"User-Agent": USER_AGENT, "Accept": "image/jpeg"}
@@ -125,6 +151,25 @@ PNG_HEADERS = {"User-Agent": USER_AGENT, "Accept": "image/png"}
 def media_type(image: bytes) -> str:
     """What a served image is, by its own bytes: a png request answered with large is a JPEG."""
     return "image/png" if image.startswith(PNG_MAGIC) else "image/jpeg"
+
+
+class StandIn(bytes):
+    """Another size's image, served in place of the one asked for (v1.0.7): its bytes, and which
+    size it is. The routes send it with STAND_IN_CACHE_CONTROL."""
+
+    size: ImageSize
+
+    def __new__(cls, image: bytes, size: ImageSize) -> "StandIn":
+        made = super().__new__(cls, image)
+        made.size = size
+        return made
+
+
+def cache_control(image: bytes, kept: str = IMAGE_CACHE_CONTROL) -> dict[str, str]:
+    """The headers an image is served with: a stand-in is kept by no one, and says what it is."""
+    if isinstance(image, StandIn):
+        return {"Cache-Control": STAND_IN_CACHE_CONTROL, "X-Card-Image-Stand-In": image.size}
+    return {"Cache-Control": kept}
 
 
 @dataclass(frozen=True)
@@ -223,7 +268,8 @@ def missing() -> ApiError:
     return ApiError(404, "card_image_missing", "Scryfall has no image for this card.")
 
 
-def unavailable(reason: str) -> ApiError:
+def unavailable(reason: str, failure: Failure) -> ApiError:
+    metrics.count("card_images.failed", reason=failure)
     log.warning("Card image lookup failed: %s", reason)
     return ApiError(
         503, "card_images_unavailable", "Card images are not available right now. Try again."
@@ -305,14 +351,14 @@ def image_url(source: dict[str, Any], size: ImageSize) -> str | None:
     try:
         parsed = httpx.URL(url)
     except httpx.InvalidURL as error:
-        raise unavailable("Scryfall named an invalid image address") from error
+        raise unavailable("Scryfall named an invalid image address", "address") from error
     host = parsed.host
     if (
         parsed.scheme != "https"
         or parsed.port not in (None, 443)
         or not (host == IMAGE_HOST or host.endswith("." + IMAGE_HOST))
     ):
-        raise unavailable(f"refused an image address on {host or 'no host'}")
+        raise unavailable(f"refused an image address on {host or 'no host'}", "address")
     return url
 
 
@@ -446,7 +492,34 @@ class CardImageCache:
         """A catalog image from disk, or downloaded once from Scryfall's image host. Downloads
         need no API request: they wait for a download slot (see downloading) rather than taking
         a share of the lookups' queue. A png the printing lacks is served as its large image,
-        then its normal one."""
+        then its normal one. A size that cannot be had right now is answered with another size
+        of the printing already on disk (a StandIn), when there is one."""
+        try:
+            return await self.catalog_size(directory, chosen, size, account)
+        except ApiError as error:
+            if error.status not in STAND_IN_FOR:
+                raise
+            stand_in = await run_in_threadpool(
+                self.stand_in, directory, chosen.scryfall_id, chosen.face, size
+            )
+            if stand_in is None:
+                raise
+            return stand_in
+
+    def stand_in(
+        self, directory: Path, scryfall_id: UUID, face: int | None, size: ImageSize
+    ) -> StandIn | None:
+        """Another size of the printing's image already on disk, nearest first (v1.0.7)."""
+        for each in STAND_INS[size]:
+            image = read_image(directory / file_name(scryfall_id, face, each))
+            if image is not None:
+                metrics.count("card_images.stand_in", asked=size, served=each)
+                return StandIn(image, each)
+        return None
+
+    async def catalog_size(
+        self, directory: Path, chosen: Chosen, size: ImageSize, account: UUID | None
+    ) -> bytes:
         for each in SIZES_TO_TRY[size]:
             path = directory / file_name(chosen.scryfall_id, chosen.face, each)
             image = await run_in_threadpool(read_image, path)
@@ -464,7 +537,7 @@ class CardImageCache:
                 try:
                     await run_in_threadpool(write_atomically, path, image)
                 except OSError as error:
-                    raise unavailable(f"could not write {path.name}: {error}") from error
+                    raise unavailable(f"could not write {path.name}: {error}", "disk") from error
                 return image
         raise missing()
 
@@ -485,13 +558,28 @@ class CardImageCache:
         image = await run_in_threadpool(self.stored, directory, name, size)
         if image is not None:
             return image
-        async with self.locked(name):
-            # Another request may have fetched it while this one waited.
-            image = await run_in_threadpool(self.stored, directory, name, size)
-            if image is not None:
-                return image
-            with self.counted(account):
-                return await self.fetch(directory, name, size)
+        try:
+            async with self.locked(name):
+                # Another request may have fetched it while this one waited.
+                image = await run_in_threadpool(self.stored, directory, name, size)
+                if image is not None:
+                    return image
+                with self.counted(account):
+                    return await self.fetch(directory, name, size)
+        except ApiError as error:
+            if error.status not in STAND_IN_FOR:
+                raise
+            stand_in = await run_in_threadpool(self.stored_stand_in, directory, name, size)
+            if stand_in is None:
+                raise
+            return stand_in
+
+    def stored_stand_in(self, directory: Path, name: str, size: ImageSize) -> StandIn | None:
+        """Another size of the image a looked-up name was found with, already on disk."""
+        entry = lookup(self.database, name)
+        if entry is None or entry.status != "found" or entry.scryfall_id is None:
+            return None
+        return self.stand_in(directory, entry.scryfall_id, entry.face, size)
 
     async def info(self, name: str, game: tuple[UUID, UUID] | None = None) -> CardImageInfo | None:
         self.require_directory()
@@ -594,7 +682,7 @@ class CardImageCache:
         try:
             scryfall_id = UUID(str(card["id"]))
         except (KeyError, ValueError) as error:
-            raise unavailable("Scryfall's card has no valid id") from error
+            raise unavailable("Scryfall's card has no valid id", "answer") from error
         face, source = chosen
         path = directory / file_name(scryfall_id, face, served)
         image = await run_in_threadpool(read_image, path)
@@ -603,7 +691,7 @@ class CardImageCache:
             try:
                 await run_in_threadpool(write_atomically, path, image)
             except OSError as error:
-                raise unavailable(f"could not write {path.name}: {error}") from error
+                raise unavailable(f"could not write {path.name}: {error}", "disk") from error
         await run_in_threadpool(
             record,
             self.database,
@@ -643,7 +731,9 @@ class CardImageCache:
                 f"{self.api_url}/cards/named", params={"exact": name}, headers=API_HEADERS
             )
         except httpx.HTTPError as error:
-            raise unavailable(f"Scryfall's API: {type(error).__name__}") from error
+            raise unavailable(
+                f"Scryfall's API: {type(error).__name__}: {error}", "unreachable"
+            ) from error
         if response.status_code == 429:
             pause = retry_after(response)
             self.paused_until = max(self.paused_until, self.clock() + pause)
@@ -652,13 +742,15 @@ class CardImageCache:
         try:
             body = response.json()
         except ValueError as error:
-            raise unavailable(f"Scryfall's API: {type(error).__name__}") from error
+            raise unavailable(f"Scryfall's API: {type(error).__name__}", "answer") from error
         if not isinstance(body, dict):
-            raise unavailable("Scryfall's API answered with something other than an object")
+            raise unavailable(
+                "Scryfall's API answered with something other than an object", "answer"
+            )
         if response.status_code == 404 and body.get("code") == "not_found":
             return None
         if response.status_code != 200 or body.get("object") != "card":
-            raise unavailable(f"Scryfall's API answered {response.status_code}")
+            raise unavailable(f"Scryfall's API answered {response.status_code}", "answer")
         return body
 
     async def download(self, url: str, size: ImageSize = "normal") -> bytes:
@@ -675,16 +767,22 @@ class CardImageCache:
             async with self.client.stream("GET", url, headers=headers) as response:
                 kind = response.headers.get("content-type", "").split(";")[0].strip().lower()
                 if response.status_code != 200 or kind != expected:
-                    raise unavailable(f"the image host answered {response.status_code} {kind}")
+                    raise unavailable(
+                        f"the image host answered {response.status_code} {kind}", "answer"
+                    )
                 image = bytearray()
                 async for chunk in response.aiter_bytes():
                     image += chunk
                     if len(image) > limit:
-                        raise unavailable(f"the image is larger than {limit // 1024 // 1024} MB")
+                        raise unavailable(
+                            f"the image is larger than {limit // 1024 // 1024} MB", "image"
+                        )
         except httpx.HTTPError as error:
-            raise unavailable(f"the image host: {type(error).__name__}") from error
+            raise unavailable(
+                f"the image host: {type(error).__name__}: {error}", "unreachable"
+            ) from error
         if not image.startswith(magic):
-            raise unavailable(f"the image is not a {'PNG' if png else 'JPEG'}")
+            raise unavailable(f"the image is not a {'PNG' if png else 'JPEG'}", "image")
         return bytes(image)
 
 
@@ -772,7 +870,7 @@ async def card_image(
     image = await cache_of(request).image(name, size, account, seat)
     # A game's own printing may differ from the card's default, so it is kept for an hour only.
     control = IMAGE_CACHE_CONTROL if game is None else "private, max-age=3600"
-    return Response(image, media_type=media_type(image), headers={"Cache-Control": control})
+    return Response(image, media_type=media_type(image), headers=cache_control(image, control))
 
 
 @router.get(
@@ -800,9 +898,7 @@ async def printing_image(
     account = queue_account(principal)
     await release(db)
     image = await cache_of(request).printing(printing_id, face, size, account)
-    return Response(
-        image, media_type=media_type(image), headers={"Cache-Control": IMAGE_CACHE_CONTROL}
-    )
+    return Response(image, media_type=media_type(image), headers=cache_control(image))
 
 
 @router.get("/card-images/info", response_model=CardImageInfo)

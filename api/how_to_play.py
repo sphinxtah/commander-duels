@@ -20,6 +20,7 @@ from api.card_images import (
     IMAGE_CACHE_CONTROL,
     CardName,
     ImageSize,
+    cache_control,
     cache_of,
     media_type,
     missing,
@@ -78,4 +79,4 @@ async def guide_card_image(
     image = await cache_of(request).image(name, size, account)
     # Public: the same picture for everyone, so shared caches may keep it too.
     control = IMAGE_CACHE_CONTROL.replace("private", "public")
-    return Response(image, media_type=media_type(image), headers={"Cache-Control": control})
+    return Response(image, media_type=media_type(image), headers=cache_control(image, control))

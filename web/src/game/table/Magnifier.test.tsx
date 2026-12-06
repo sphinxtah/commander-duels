@@ -76,9 +76,15 @@ describe("the magnifier", () => {
     expect(
       parseFloat(picture.style.left) + parseFloat(picture.style.width),
     ).toBeLessThanOrEqual(960);
-    expect(images(container).every((src) => src.includes("size=large"))).toBe(
-      true,
-    );
+    // The large image over the normal one the board already drew (v1.0.7): a card whose large
+    // image cannot be had still shows its picture.
+    expect(images(container)).toEqual([
+      expect.stringContaining("size=normal"),
+      expect.stringContaining("size=large"),
+    ]);
+    expect(
+      magnifier.querySelector('[data-over="large"] img')?.getAttribute("src"),
+    ).toContain("size=large");
     expect(magnifier).toHaveTextContent(creature.card.name!);
     expect(magnifier).toHaveTextContent(
       `Power and toughness ${creature.card.power}/${creature.card.toughness}`,

@@ -220,12 +220,24 @@ Either way, `deploy.sh 0.1.0`:
 5. runs the tag's migrations on their own (`docker compose run migrate`) while the running version keeps serving. Alembic runs them in one transaction, so if they fail the database is unchanged, and `deploy.sh` stops with nothing replaced;
 6. starts everything and waits for every health check, the worker's included (since v0.8.5);
 7. records the tag in `.env` as `CD_VERSION`;
-8. checks `/api/v1/ready` (for up to about 10 seconds), `/health` and the engine's status through the web container, then (since v0.8.5) that the worker is running, healthy and not restarting;
+8. checks `/api/v1/ready` (for up to about 10 seconds), `/health` and the engine's status through the web container, then (since v0.8.5) that the worker is running, healthy and not restarting, and (since v1.0.7) that the API resolves Scryfall's names (below);
 9. records the deploy in `deployed.env` (below), makes the tag's kit the folder's own (below), and removes unused images.
 
 Steps 2, 5, 6 and 8 use the tag's own kit, `kits/0.1.0/compose.yaml`, with the folder's `.env`, `web-access.conf`, project name and volumes.
 
 **The worker's health (since v0.8.5).** The worker touches a heartbeat file (`CD_WORKER_HEARTBEAT`, `/tmp/worker-heartbeat` in the container) once it has started and after every iteration that succeeds, and its health check fails when the beat is over 30 minutes old (one job, a day's catalog import of a few minutes, runs between two beats). A worker that crashes at start never beats, so the deploy waits for it in step 6 and fails; one that restarts between checks fails step 8. Until v0.8.4 the worker had no health check, and a crash-looping worker passed the deploy.
+
+**Scryfall's names (since v1.0.7).** The API asks for `api.scryfall.com` and `cards.scryfall.io` from inside its container. When they resolve, the deploy prints `scryfall: its names resolve`. When they do not, it prints a WARNING and goes on: the game plays without Scryfall, but every card image the server has not kept yet, and the worker's daily catalog import, fail until the containers have a name server that answers. On 2026-12-06 the stack had restarted at 04:55 UTC with none, and the hovered cards' large images failed for a day before anyone knew (the catalog runs said `scryfall_unreachable`, "Temporary failure in name resolution"). To check and mend it on the VM:
+
+```sh
+cd /srv/commander-duels
+docker compose exec -T api python -c "import socket; print(socket.getaddrinfo('cards.scryfall.io', 443)[0][4])"
+docker compose exec -T api cat /etc/resolv.conf   # Docker's own resolver, 127.0.0.11
+resolvectl status | head -20                       # the VM's own name servers
+docker compose up -d --force-recreate api worker   # once the VM resolves names itself
+```
+
+A container takes its name servers from the VM's when it starts; one started at boot before the VM's network was up can be left with none that answer. Administration's Numbers tab counts the images that could not be fetched, and says when Scryfall could not be reached at all ([the counts](operations.md#the-counts)).
 
 **`deployed.env` (since v0.8.5).** Beside `.env`, readable by the deploy user and holding no secrets, `deploy.sh` records the last deploy that succeeded: its tag (`CD_TAG`) and the migration it left the database at (`CD_REVISION`), the tag before it (`CD_PREVIOUS_TAG`), and the dump to restore before going back to that one (`CD_ROLLBACK_DUMP`; empty when the two tags share a migration). While a deploy has not succeeded, it also records the tag being tried (`CD_ATTEMPT`) and the dump of the recorded tag's own database, taken before any of the new tag's migrations (`CD_DUMP`). The first deploy with a kit of v0.8.5 or newer has no record yet: it takes the running API's version from its image, if that is `CD_VERSION`, and the database's migration as it finds it. If `.env` names a tag that is neither the recorded nor the attempted one (a kit from before v0.8.5 deployed since), the record is set aside.
 

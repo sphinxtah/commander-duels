@@ -9,13 +9,17 @@ import admin from "./admin.module.css";
 // codes and ids, and nothing concealed. It begins with the games' record and with how tables
 // fit what they described (Rule Zero, the owner's decision 25): the players' answers are tallied
 // here and shown nowhere else, to no player and no host. Then the gates: each unfinished
-// workflow's stage, which SysOp sets here (rollout.manage) instead of at the console.
+// workflow's stage, which SysOp sets here (rollout.manage) instead of at the console. Since v1.0.7
+// also the card images that could not be fetched from Scryfall, by why, and how often another size
+// already on the server stood in: the owner's hover bug was a server that could not resolve
+// Scryfall's names, and nothing here said so.
 
 type Operations = components["schemas"]["Operations"];
 type FitCount = components["schemas"]["FitCount"];
 type Rollout = components["schemas"]["Rollout"];
 type Staged = components["schemas"]["Staged"];
 type Stage = Staged["stage"];
+type Count = components["schemas"]["Count"];
 
 const STAGES: Stage[] = ["off", "staff", "on"];
 /** Who reaches a workflow at each stage (docs/operations.md). */
@@ -39,6 +43,74 @@ const INTENT_NAMES: Record<string, string> = {
   competitive: "Competitive",
   custom: "Custom",
 };
+
+/** Why a card image could not be had (api/card_images.py's Failure), in words. */
+const FAILURE_WORDS: Record<string, string> = {
+  unreachable: "Scryfall could not be reached",
+  answer: "Scryfall answered with something else",
+  image: "Not an image, or too large",
+  address: "An address off Scryfall's image host",
+  disk: "Could not be written on the server",
+};
+
+/** A count's total over its labels. */
+function total(counts: Count[], name: string, label?: [string, string]) {
+  return counts
+    .filter(
+      (count) =>
+        count.name === name && (!label || count.labels[label[0]] === label[1]),
+    )
+    .reduce((sum, count) => sum + count.count, 0);
+}
+
+function CardImages({ numbers }: { numbers: Operations }) {
+  const failed = total(numbers.counts, "card_images.failed");
+  const unreachable = total(numbers.counts, "card_images.failed", [
+    "reason",
+    "unreachable",
+  ]);
+  const standIns = total(numbers.counts, "card_images.stand_in");
+  return (
+    <>
+      <h3 className={admin.numbersHead} id="images-title">
+        Card images from Scryfall
+      </h3>
+      <p className={styles.fine}>
+        Since {when(numbers.since)}: card images the server could not fetch, by
+        why, and how often another size it already kept stood in for one.
+      </p>
+      {failed === 0 && standIns === 0 ? (
+        <p className={styles.fine}>None failed.</p>
+      ) : (
+        <dl className={admin.standing} aria-labelledby="images-title">
+          {Object.entries(FAILURE_WORDS).map(([reason, words]) => {
+            const n = total(numbers.counts, "card_images.failed", [
+              "reason",
+              reason,
+            ]);
+            return n > 0 ? (
+              <div key={reason}>
+                <dt>{words}</dt>
+                <dd>{n}</dd>
+              </div>
+            ) : null;
+          })}
+          <div>
+            <dt>Another size stood in</dt>
+            <dd>{standIns}</dd>
+          </div>
+        </dl>
+      )}
+      {unreachable > 0 && (
+        <p role="status" className={styles.error}>
+          The server could not reach Scryfall, so it cannot fetch an image it
+          has not kept yet, and the daily card catalog import fails too. Check
+          the server&apos;s name resolution and network.
+        </p>
+      )}
+    </>
+  );
+}
 
 function when(value: string) {
   return new Date(value).toLocaleString("en-US", {
@@ -268,6 +340,8 @@ export function SiteNumbers({
               <dd>{numbers.games.last_week.interrupted}</dd>
             </div>
           </dl>
+
+          <CardImages numbers={numbers} />
 
           <h3 className={admin.numbersHead} id="fit-title">
             How tables fit what they described

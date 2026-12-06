@@ -24,13 +24,17 @@ const GATES = [
   gate("replays", "Replays and review", "off"),
 ];
 
-function numbers(tableFit: unknown[] = [], workflows: unknown[] = GATES) {
+function numbers(
+  tableFit: unknown[] = [],
+  workflows: unknown[] = GATES,
+  counts: unknown[] = [],
+) {
   return {
     version: "1.0.0",
     migration: "0054_table_fit",
     since: "2026-11-15T08:00:00Z",
     now: "2026-11-15T18:30:00Z",
-    counts: [],
+    counts,
     games: {
       running: 2,
       active: 3,
@@ -88,6 +92,70 @@ describe("the site's numbers", () => {
       "Upgraded casual106 (60%)3 (30%)1 (10%)",
       "Competitive22 (100%)0 (0%)0 (0%)",
     ]);
+  });
+
+  it("counts the card images Scryfall could not send, and says when it cannot be reached (v1.0.7)", async () => {
+    const api = mockApi();
+    api.on(
+      "GET /api/v1/admin/operations",
+      () => reply(200, numbers()),
+      () =>
+        reply(
+          200,
+          numbers([], GATES, [
+            {
+              name: "card_images.failed",
+              labels: { reason: "unreachable" },
+              count: 36,
+            },
+            {
+              name: "card_images.failed",
+              labels: { reason: "answer" },
+              count: 2,
+            },
+            {
+              name: "card_images.stand_in",
+              labels: { asked: "large", served: "normal" },
+              count: 30,
+            },
+            {
+              name: "card_images.stand_in",
+              labels: { asked: "png", served: "large" },
+              count: 4,
+            },
+            {
+              name: "settlement.recorded",
+              labels: { status: "finished" },
+              count: 3,
+            },
+          ]),
+        ),
+    );
+    const { container } = render(<SiteNumbers />);
+    await settle();
+    expect(
+      screen.getByRole("heading", { name: "Card images from Scryfall" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("None failed.")).toBeInTheDocument();
+    expect(screen.queryByRole("status")).toBeNull();
+    await act(async () =>
+      screen.getByRole("button", { name: "Read again" }).click(),
+    );
+    await settle();
+    const images = container.querySelector<HTMLElement>(
+      'dl[aria-labelledby="images-title"]',
+    )!;
+    const terms = within(images)
+      .getAllByRole("term")
+      .map((term) => `${term.textContent}: ${term.nextSibling?.textContent}`);
+    expect(terms).toEqual([
+      "Scryfall could not be reached: 36",
+      "Scryfall answered with something else: 2",
+      "Another size stood in: 34",
+    ]);
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "The server could not reach Scryfall",
+    );
   });
 
   it("says when no player has answered, and reads again when asked", async () => {

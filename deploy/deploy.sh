@@ -292,6 +292,20 @@ if [ "$worker_state" != running ] || [ "$restarts" != "$restarts_before" ] \
     || { [ "$worker_health" != healthy ] && [ "$worker_health" != none ]; }; then
   fall_back "The worker is not running and healthy (${worker:-no container}; docker compose logs worker)."
 fi
+# Since 1.0.7: whether the API resolves Scryfall's names, which card images it has not kept yet and
+# the worker's daily card catalog import need. On 2026-12-06 the containers restarted with no name
+# server that answered, and every such image failed for a day before anyone knew (the hovered
+# cards with no picture). The game plays without it, so it is said, not a reason to fall back.
+if kit "$tag" exec -T api python -c \
+    "import socket; [socket.getaddrinfo(h, 443) for h in ('api.scryfall.com', 'cards.scryfall.io')]" \
+    >/dev/null 2>&1; then
+  echo "scryfall: its names resolve"
+else
+  echo "WARNING: the API cannot resolve Scryfall's names (api.scryfall.com, cards.scryfall.io):" >&2
+  echo "  card images not kept yet and the daily card catalog import will fail. Check the VM's" >&2
+  echo "  name resolution (resolvectl status), then recreate the containers:" >&2
+  echo "  cd $PWD && docker compose up -d --force-recreate api worker" >&2
+fi
 
 # The deploy succeeded: the way back to the version before is the dump of its database, unless
 # this tag runs on the same migration.

@@ -156,4 +156,50 @@ describe("card images", () => {
     const later = render(<CardFace card={card("Goblin Token")} />);
     expect(image(later.container)).not.toBeNull();
   });
+
+  it("lay a larger size over the board's, which stays while it loads or if it fails (v1.0.7)", async () => {
+    // The owner's report: hovering a card showed no artwork while the server could not fetch
+    // its large image, though the board had drawn its normal one all along.
+    answering(503, "card_images_unavailable");
+    const { container } = render(
+      <CardFace card={card("Mana Confluence")} size="large" under="normal" />,
+    );
+    const [beneath, over] = [...container.querySelectorAll("img")];
+    expect(beneath).toHaveAttribute(
+      "src",
+      cardImageUrl("Mana Confluence", "normal"),
+    );
+    expect(over).toHaveAttribute(
+      "src",
+      cardImageUrl("Mana Confluence", "large"),
+    );
+    // The larger one lies in its own layer, over the one beneath.
+    const layer = container.querySelector("[data-over]")!;
+    expect(layer).toHaveAttribute("data-over", "large");
+    expect(layer).toContainElement(over);
+    expect(layer).not.toContainElement(beneath);
+
+    fireEvent.load(beneath);
+    fireEvent.error(over);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    // The large one failed and waits to try again; the normal one is still drawn.
+    expect(layer.querySelector("[data-image]")).toHaveAttribute(
+      "data-image",
+      "failed",
+    );
+    expect(beneath.closest("[data-image]")).toHaveAttribute(
+      "data-image",
+      "loaded",
+    );
+    expect(container.querySelectorAll("img")).toHaveLength(1);
+
+    // The same size beneath as over is one picture.
+    const one = render(
+      <CardFace card={card("Sol Ring")} size="normal" under="normal" />,
+    );
+    expect(one.container.querySelectorAll("img")).toHaveLength(1);
+    expect(one.container.querySelector("[data-over]")).toBeNull();
+  });
 });

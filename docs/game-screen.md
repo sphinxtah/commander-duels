@@ -99,6 +99,15 @@ Scryfall's terms are kept:
 
 The card under the pointer, or the one with keyboard focus, is drawn large at the side of the table away from it, with what it is now beside it: its name and cost, type, power and toughness, state, what it is attached to or enchanted by, who controls and owns it, a commander's tax and damage, and a stack object's controller, targets and text. The mouse wheel over a card makes it larger (level 2) or smaller and then away; Escape closes level 2. The magnifier never takes a click: a click always reaches the table beneath it. Screen readers hear the same facts in each card's own name.
 
+### Card images when Scryfall cannot be reached (v1.0.7)
+
+The owner's report of 2026-12-06: "Not all of the cards show the artwork when hovering over them." The live server had restarted the night before with no name server that answered, so every image it had not kept yet answered 503; the board's normal pictures had been kept for weeks, but the magnifier's large ones mostly had not (36 of the 165 cards of his two Commander decks), and the magnifier showed only those cards' text frames. Two changes:
+
+- **The magnifier and the card zoom lay the large image over the normal one** (`CardFace`'s `under`, `web/src/game/Card.tsx`): the normal image, the one the board already drew and the browser already holds, is drawn at once, and the large one covers it once it has loaded. If it never loads, the normal one stays, with no text frame over it. The png still lies over both.
+- **The server answers a size it cannot have right now with another size of the same printing it already keeps** (`api/card_images.py`, `StandIn`): the nearest first (a large for a png, a normal for a large, a large for a normal), sent `Cache-Control: private, no-store` with `X-Card-Image-Stand-In` naming the size, so the browser asks for the right size again the next time the card is drawn. This holds when Scryfall cannot be reached or asked us to wait (503) and when the account already waits for many images (429), for the table's names, the catalog's printings and How to play's cards alike. A card with nothing on disk answers as before; a card Scryfall has no image of is still missing (404).
+
+Every image Scryfall could not give is counted by why, and every stand-in, on Administration's Numbers tab ("Card images from Scryfall"), which says when the server could not reach Scryfall at all ([the counts](operations.md#the-counts)). Since v1.0.7 a deploy also asks the API to resolve Scryfall's names and warns when it cannot ([deployment](deployment.md)).
+
 ## Answering prompts (UI04, UI08)
 
 The engine's open prompt lists every option. The screen offers exactly those options and nothing more:

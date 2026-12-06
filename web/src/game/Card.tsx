@@ -59,26 +59,44 @@ function TextFrame({ card }: { card: CardView }) {
 }
 
 /** `seat`: whose card it is, so a face-down card wears its owner's card sleeve (v0.9.0), as the
- * canvas draws it; absent or null, the viewer's own back. */
+ * canvas draws it; absent or null, the viewer's own back. `under` (v1.0.7): a smaller size drawn
+ * beneath, the one the board already shows and the browser already holds, with `size` laid over
+ * it once it has loaded; until then, or if it never loads, the smaller picture stays. */
 export function CardFace({
   card,
   size = "normal",
   seat = null,
+  under,
 }: {
   card: CardView;
   size?: CardImageSize;
   seat?: number | null;
+  under?: CardImageSize;
 }) {
   if (card.hidden || !card.name) return <CardBack seat={seat} />;
   // A new name is a new image: remount rather than reset, so a cached image that loads at once
   // is never marked loading again afterwards.
-  return (
+  const face = (
     <Face
       key={`${card.name}/${size}`}
       card={card}
       name={card.name}
       size={size}
     />
+  );
+  if (!under || under === size) return face;
+  return (
+    <>
+      <Face
+        key={`${card.name}/${under}`}
+        card={card}
+        name={card.name}
+        size={under}
+      />
+      <div className={styles.over} data-over={size}>
+        {face}
+      </div>
+    </>
   );
 }
 
@@ -214,7 +232,7 @@ export function CardZoom({
             ×
           </button>
           <div className={styles.zoomCard}>
-            <CardFace card={card} size="large" />
+            <CardFace card={card} size="large" under="normal" />
           </div>
           <div className={styles.zoomText}>
             <h2 id="zoom-title">

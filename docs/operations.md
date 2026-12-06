@@ -40,12 +40,14 @@ Since v1.0.0 Administration has a **Numbers** tab over the same answer, for the 
 | `settlement.recorded` | `status` | A game's end recorded: `finished` or `interrupted` |
 | `settlement.retried` | | A write that must land waited for the database and tried again |
 | `settlement.failed` | `outcome` | A game's end could not be recorded as it ended. `recorded_interrupted`: recorded with no result, nothing paid. `forced`: the game alone marked interrupted. `lost`: not even that; the next restart's sweep interrupts it |
+| `card_images.failed` | `reason` | Since v1.0.7: a card image or a name's lookup Scryfall could not give. `unreachable`: its API or image host could not be reached (no name resolution, no connection, a timeout); `answer`: it answered with something other than the image or the card; `image`: not a JPEG or PNG, or too large; `address`: an address off its image host; `disk`: the file could not be written here. Shown on the Numbers tab |
+| `card_images.stand_in` | `asked`, `served` | Since v1.0.7: another size of the printing already on disk served in place of the one asked for, which could not be had ([card images](game-screen.md#card-images-when-scryfall-cannot-be-reached-v107)). Shown on the Numbers tab |
 
 A label is a code the API already answers with, a status or a workflow's name. No count names an account, a game, a deck or a card. `authentication_required` is the ordinary answer to a visitor who is not signed in, so it is the largest count on any day; what to look at is a change in the others.
 
 **A game says why it paid nothing.** A game recorded interrupted because its end could not be written keeps `settlement_failed` as the reason for each reward it lost (`games.eligibility`, [modes](modes.md)); one that was only interrupted keeps `no_result`. The API's log has the error itself (`Could not record the end of game <id>`).
 
-**What should be zero.** `settlement.failed` of any outcome; the engine's `checkpoints_skipped` and `recordings_stopped`; a job whose newest run is `failed` two days running. `settlement.retried` above zero means the database was away for a moment and the write landed afterwards.
+**What should be zero.** `settlement.failed` of any outcome; `card_images.failed` with `reason=unreachable` (the Numbers tab then says the server could not reach Scryfall); the engine's `checkpoints_skipped` and `recordings_stopped`; a job whose newest run is `failed` two days running. `settlement.retried` above zero means the database was away for a moment and the write landed afterwards.
 
 ### Diagnosing without seeing what is concealed
 

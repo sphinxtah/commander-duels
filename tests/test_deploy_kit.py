@@ -154,7 +154,8 @@ def install(tmp_path: Path, stub: str, *scripts: str) -> tuple[Path, dict[str, s
 # STUB_UP_FAIL or STUB_READY_FAIL, the database's start with STUB_DB_FAIL and its dump with
 # STUB_DUMP_FAIL (STUB_DUMP_BAD: a dump pg_restore cannot read). Like Compose, `up` replaces the
 # running containers before its migrate step runs. The worker of a tag in STUB_WORKER_FAIL keeps
-# restarting, and STUB_RESTARTS counts its restarts.
+# restarting, and STUB_RESTARTS counts its restarts. With STUB_NO_NAMES the API cannot resolve
+# Scryfall's names (1.0.7).
 DEPLOY_STUB = r"""#!/usr/bin/env bash
 kit=top
 if [ "$1" = compose ] && [ "${2:-}" = --project-directory ]; then
@@ -216,6 +217,8 @@ case "$*" in
       echo "wget: server returned error: HTTP/1.1 502 Bad Gateway" >&2; exit 1
     fi
     echo '{"status":"ready"}' ;;
+  "compose exec -T api python -c import socket; "*"cards.scryfall.io"*)
+    [ -z "${STUB_NO_NAMES:-}" ] || { echo "socket.gaierror: [Errno -3]" >&2; exit 1; } ;;
   *"/api/v1/health"|*"/api/v1/engine/status"|"image prune -f") ;;
   *) echo "unexpected: docker $*" >&2; exit 99 ;;
 esac
@@ -320,6 +323,24 @@ def test_deploy_migrates_before_replacing_anything(tmp_path):
     migrate = log.index("CD_VERSION=0.1.1 compose run --rm -T migrate")
     assert log.index("pg_dump") < migrate < log.index("CD_VERSION=0.1.1 compose up -d --wait --r")
     assert (result["running"], result["env"], result["db"]) == ("0.1.1", "0.1.1", "r2")
+
+
+@needs_bash
+def test_deploy_says_when_the_api_cannot_resolve_scryfall(tmp_path):
+    # 1.0.7: the containers restarted with no name server that answered, and the images not kept
+    # yet failed for a day unnoticed. The deploy now asks the API to resolve Scryfall's names, and
+    # says so loudly when it cannot, without falling back: the game plays without it.
+    fine = deploy(tmp_path / "fine", "0.1.0", "0.1.1")
+    assert fine["status"] == "0", fine["stderr"]
+    assert "scryfall: its names resolve" in fine["stdout"]
+    assert "CD_VERSION=0.1.1 compose exec -T api python -c import socket" in fine["log"]
+    assert "WARNING" not in fine["stderr"]
+
+    blind = deploy(tmp_path / "blind", "0.1.0", "0.1.1", STUB_NO_NAMES="1")
+    assert blind["status"] == "0", blind["stderr"]
+    assert "Deployed 0.1.1" in blind["stdout"] and blind["running"] == "0.1.1"
+    assert "WARNING: the API cannot resolve Scryfall's names" in blind["stderr"]
+    assert "docker compose up -d --force-recreate api worker" in blind["stderr"]
 
 
 def test_the_engine_and_web_images_may_be_the_owners_private_ones():

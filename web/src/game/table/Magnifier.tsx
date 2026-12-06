@@ -21,7 +21,9 @@ import styles from "./magnifier.module.css";
 // The pointer decides which card and where (pointer.ts writes `magnified` to the table's store);
 // this only draws it. A hand card rises in place instead: the scene draws that, and with the
 // DOM painter this draws the risen picture too. Nothing here is announced or takes the pointer:
-// screen readers hear the same facts in each card's own name.
+// screen readers hear the same facts in each card's own name. Since v1.0.7 the large image lies
+// over the normal one the board already drew (CardFace's `under`), so a card never shows only its
+// text frame while its large image loads, or when the server cannot fetch it.
 
 /** The png (745 × 1040) only where the large image (672 × 936) would be stretched: a card drawn
  * taller than 983 device pixels, as level 2 is at 1440p and both levels are at 4K. */
@@ -100,6 +102,7 @@ export function Magnifier({
             <CardFace
               card={card.card}
               size="large"
+              under="normal"
               seat={card.ownerSeat ?? card.controllerSeat}
             />
             {pngFor === pngKey && pngKey && (

@@ -23,7 +23,7 @@ from sqlalchemy import Engine, create_engine, func, select, update
 from sqlalchemy.orm import Session
 from sqlalchemy.pool import QueuePool
 
-from api import card_images
+from api import card_images, metrics
 from api.card_images import (
     API_SPACING,
     DOWNLOADS_AT_ONCE,
@@ -32,8 +32,11 @@ from api.card_images import (
     IMAGE_CACHE_CONTROL,
     LOOKUPS_PER_ACCOUNT,
     LOOKUPS_WAITING,
+    STAND_IN_CACHE_CONTROL,
     CardImageCache,
     Chosen,
+    StandIn,
+    cache_control,
 )
 from api.config import Settings
 from api.database import build_engine
@@ -117,7 +120,7 @@ class FakeScryfall:
         self.api_times: list[float] = []
         self.downloads: list[str] = []
         self.api_failure: httpx.Response | Exception | None = None
-        self.image_failure: httpx.Response | None = None
+        self.image_failure: httpx.Response | Exception | None = None
         self.clock: Callable[[], float] | None = None
         # While set and closed, API requests wait for it: lookups stay in flight.
         self.gate: asyncio.Event | None = None
@@ -156,6 +159,8 @@ class FakeScryfall:
                 await asyncio.sleep(0.01)  # concurrent downloads overlap here
             finally:
                 self.in_flight -= 1
+        if isinstance(self.image_failure, Exception):
+            raise self.image_failure
         if self.image_failure is not None:
             return self.image_failure
         # Each image is its format's signature and its own path, so a test can tell which it got.
@@ -544,6 +549,139 @@ def test_the_png_size_is_a_png_and_falls_back_when_a_printing_has_none(
     found = entry(app, "Fire")
     assert found is not None and found.status == "found"
     assert client.get(IMAGES, params={"name": "Fire"}, headers=ada).status_code == 200
+
+
+NO_NAMES = httpx.ConnectError("[Errno -3] Temporary failure in name resolution")
+
+
+def test_a_size_that_cannot_be_had_is_answered_with_one_on_disk(
+    client: TestClient, app: FastAPI, scryfall: FakeScryfall, directory: Path
+) -> None:
+    """The owner's report (v1.0.7): hovering a card showed no artwork. The live server could not
+    resolve Scryfall's names, so every image not yet on disk answered 503, the magnifier's large
+    ones among them, while the board drew the normal ones it had kept for weeks. A size that
+    cannot be had is now answered with another size of the printing already on disk, which the
+    browser keeps for no time, and every failed download is counted by its reason."""
+    metrics.COUNTERS.reset()
+    ada = signed_in(app)
+    assert client.get(IMAGES, params={"name": "Lightning Bolt"}, headers=ada).status_code == 200
+    assert files(directory) == [f"{BOLT_ID}-normal.jpg"]
+
+    # Neither Scryfall's API nor its image host can be reached.
+    scryfall.api_failure = NO_NAMES
+    scryfall.image_failure = NO_NAMES
+    for size in ("large", "png"):
+        stand_in = client.get(IMAGES, params={"name": "Lightning Bolt", "size": size}, headers=ada)
+        assert stand_in.status_code == 200, stand_in.text
+        assert stand_in.content == served("bolt")
+        assert stand_in.headers["content-type"] == "image/jpeg"
+        assert stand_in.headers["cache-control"] == STAND_IN_CACHE_CONTROL
+        assert stand_in.headers["x-card-image-stand-in"] == "normal"
+    # The name's record is untouched, and nothing was written.
+    assert entry(app, "Lightning Bolt").status == "found"  # type: ignore[union-attr]
+    assert files(directory) == [f"{BOLT_ID}-normal.jpg"]
+    # A card with nothing on disk still answers 503, as before.
+    none = client.get(IMAGES, params={"name": "Delver of Secrets"}, headers=ada)
+    assert none.status_code == 503 and none.json()["code"] == "card_images_unavailable"
+    assert metrics.COUNTERS.read("card_images.failed", reason="unreachable") == 3
+    assert metrics.COUNTERS.read("card_images.stand_in", asked="large", served="normal") == 1
+    assert metrics.COUNTERS.read("card_images.stand_in", asked="png", served="normal") == 1
+
+    # Once Scryfall answers again, the size asked for is fetched and kept as always.
+    scryfall.api_failure = scryfall.image_failure = None
+    large = client.get(IMAGES, params={"name": "Lightning Bolt", "size": "large"}, headers=ada)
+    assert large.content == served("bolt", "large")
+    assert large.headers["cache-control"] == IMAGE_CACHE_CONTROL
+    assert "x-card-image-stand-in" not in large.headers
+    # The nearest size stands in first: the large one for a png, and for a normal one gone.
+    scryfall.api_failure = scryfall.image_failure = NO_NAMES
+    png = client.get(IMAGES, params={"name": "Lightning Bolt", "size": "png"}, headers=ada)
+    assert png.content == served("bolt", "large")
+    assert png.headers["x-card-image-stand-in"] == "large"
+    (directory / f"{BOLT_ID}-normal.jpg").unlink()
+    normal = client.get(IMAGES, params={"name": "Lightning Bolt"}, headers=ada)
+    assert normal.content == served("bolt", "large")
+    assert normal.headers["cache-control"] == STAND_IN_CACHE_CONTROL
+
+    # What Scryfall's image host sends that is not an image is counted apart.
+    scryfall.api_failure = None
+    scryfall.image_failure = httpx.Response(
+        403, text="<html>", headers={"content-type": "text/html"}
+    )
+    assert client.get(IMAGES, params={"name": "Fire"}, headers=ada).status_code == 503
+    assert metrics.COUNTERS.read("card_images.failed", reason="answer") == 1
+
+
+def test_a_catalog_printing_stands_in_with_another_size_on_disk(
+    database: str, scryfall: FakeScryfall, directory: Path
+) -> None:
+    """The catalog's printings (the table's cards, the Cards list, packs and decks) take the
+    same stand-in (v1.0.7), also when the account's share of the downloads is full; a printing
+    with nothing on disk is refused as before."""
+
+    def printing(stem: str, scryfall_id: UUID) -> Chosen:
+        return Chosen(
+            scryfall_id=scryfall_id,
+            face=None,
+            source={"image_uris": image_uris(stem)},
+            artist=None,
+            set_code="jou",
+            collector_number="163",
+        )
+
+    async def scenario() -> None:
+        engine = build_engine(database)
+        try:
+            async with httpx.AsyncClient(transport=httpx.MockTransport(scryfall)) as client:
+                settings = Settings(database_url=database, card_image_dir=str(directory))
+                cache = CardImageCache(settings, engine, client)
+                confluence = printing("confluence", uuid4())
+                normal = await cache.catalog_image(directory, confluence, "normal", ACCOUNT)
+                assert normal == served("confluence") and not isinstance(normal, StandIn)
+
+                scryfall.image_failure = NO_NAMES
+                large = await cache.catalog_image(directory, confluence, "large", ACCOUNT)
+                assert isinstance(large, StandIn) and large.size == "normal"
+                assert large == served("confluence")
+                assert cache_control(large) == {
+                    "Cache-Control": STAND_IN_CACHE_CONTROL,
+                    "X-Card-Image-Stand-In": "normal",
+                }
+                assert cache_control(normal) == {"Cache-Control": IMAGE_CACHE_CONTROL}
+                with pytest.raises(ApiError) as refused:
+                    await cache.catalog_image(directory, printing("new", uuid4()), "large", ACCOUNT)
+                assert (refused.value.status, refused.value.code) == (
+                    503,
+                    "card_images_unavailable",
+                )
+
+                # A full share of downloads: the stand-in rather than a 429.
+                scryfall.image_failure = None
+                cache.downloads[ACCOUNT] = DOWNLOADS_QUEUED
+                busy = await cache.catalog_image(directory, confluence, "png", ACCOUNT)
+                assert isinstance(busy, StandIn) and busy.size == "normal"
+                late = printing("late", uuid4())
+                with pytest.raises(ApiError) as refused:
+                    await cache.catalog_image(directory, late, "large", ACCOUNT)
+                assert refused.value.status == 429
+                del cache.downloads[ACCOUNT]
+
+                # A printing Scryfall has no image of in any size stays missing (404).
+                bare = Chosen(
+                    scryfall_id=confluence.scryfall_id,
+                    face=None,
+                    source={"image_uris": {}},
+                    artist=None,
+                    set_code="jou",
+                    collector_number="163",
+                )
+                with pytest.raises(ApiError) as gone:
+                    await cache.catalog_image(directory, bare, "large", ACCOUNT)
+                assert gone.value.status == 404
+        finally:
+            engine.dispose()
+
+    asyncio.run(scenario())
 
 
 def test_image_addresses_off_scryfalls_image_host_are_refused(

@@ -253,6 +253,16 @@ button.life[data-selected] {
   visibility: hidden;
   transition: visibility 0s 0.2s;
 }
+/* A larger size laid over the one the board shows (v1.0.7): it shows only once it has loaded, so
+   until then (or if it fails) the picture beneath stays, with no text frame drawn over it. */
+.over {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+.over [data-image]:not([data-image="loaded"]) {
+  visibility: hidden;
+}
 .cardBack {
   background:
     repeating-linear-gradient(45deg, #1b2a2c 0 6px, #172426 6px 12px), #172426;

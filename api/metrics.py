@@ -20,6 +20,10 @@ went wrong and of what kind, and nothing concealed.
 - ``saves.saved``, ``saves.resumed``, ``saves.refused`` (by the engine's status) and
   ``saves.ended`` (by its reason: resumed, discarded, expired, upgrade, unrecoverable, account):
   save and resume (v1.0.0, api/saves.py).
+- ``card_images.failed``: a card image or lookup Scryfall could not give, by its ``reason``
+  (unreachable, answer, image, address, disk), and ``card_images.stand_in``: another size already
+  on disk served in its place, by the size ``asked`` and the one ``served`` (v1.0.7,
+  api/card_images.py). Administration's Numbers tab shows both.
 """
 
 import threading
