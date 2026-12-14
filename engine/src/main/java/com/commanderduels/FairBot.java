@@ -26,6 +26,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.BooleanSupplier;
 import java.util.Map;
+import mage.MageItem;
 import mage.MageObject;
 import mage.abilities.Ability;
 import mage.abilities.ActivatedAbility;
@@ -50,11 +51,13 @@ import mage.game.permanent.Permanent;
 import mage.game.stack.StackAbility;
 import mage.game.stack.StackObject;
 import mage.player.ai.ComputerPlayerControllableProxy;
+import mage.player.ai.PossibleTargetsSelector;
 import mage.player.ai.SimulationNode2;
 import mage.player.ai.score.GameStateEvaluator2;
 import mage.players.Player;
 import mage.players.PlayerImpl;
 import mage.target.Target;
+import mage.target.TargetAmount;
 import mage.util.ThreadUtils;
 import mage.util.XmageThreadFactory;
 import org.apache.log4j.Logger;
@@ -251,6 +254,9 @@ class FairBot extends ComputerPlayerControllableProxy {
         // nothing the bot could play, and standing by a pass it had searched for.
         private final AtomicLong idle = new AtomicLong();
         private final AtomicLong stood = new AtomicLong();
+        // King's Table (v1.0.8): options a search left out and targets put back because they
+        // would have hindered an ally.
+        private final AtomicLong spared = new AtomicLong();
 
         /** Determinized copies made: one per search. */
         long samples() {
@@ -312,6 +318,7 @@ class FairBot extends ComputerPlayerControllableProxy {
             metrics.put("failed", failed());
             metrics.put("weaker_habits", slips() + naivePlays() + heldBack() + recklessAttacks() + unblocked());
             metrics.put("passive_decisions", passive());
+            metrics.put("allies_spared", spared());
             return metrics;
         }
 
@@ -400,7 +407,15 @@ class FairBot extends ComputerPlayerControllableProxy {
                 + " reckless attacks, " + unblocked() + " unblocked; " + passive() + " passive decisions; "
                 + pressed() + " pressed attacks; " + light() + " light searches, " + pacts() + " unpayable Pacts held; "
                 + heapStops() + " stopped by a full heap, " + finds() + " search effects trying " + found() + " cards; "
-                + outlets() + " sacrifice outlets left alone";
+                + outlets() + " sacrifice outlets left alone; " + spared() + " aims kept off an ally";
+        }
+
+        /**
+         * King's Table (v1.0.8): a search's options left out, and targets put back, because they
+         * would have hindered an ally ({@link AllyGuard}).
+         */
+        long spared() {
+            return spared.get();
         }
 
         /** Decisions that continued a planned chain of actions instead of searching again. */
@@ -765,7 +780,23 @@ class FairBot extends ComputerPlayerControllableProxy {
         int before = allActions.size();
         allActions.removeIf(FairBot::isSacrificeOutlet);
         stats.outlets.addAndGet(before - allActions.size());
+        spareAllies(game, allActions);
         super.optimize(game, allActions);
+    }
+
+    /**
+     * King's Table (v1.0.8): the search leaves out every option that would hinder an ally of the
+     * player whose option it is ({@link AllyGuard#hindersAlly}): Counterspell aimed at the King's
+     * spell, Doom Blade at the King's creature. The game would refuse those targets anyway; leaving
+     * them out spares the search a copy of the game for each.
+     */
+    private void spareAllies(Game game, List<Ability> allActions) {
+        if (!AllyGuard.guards(game)) {
+            return;
+        }
+        int before = allActions.size();
+        allActions.removeIf(action -> AllyGuard.hindersAlly(action, game));
+        stats.spared.addAndGet(before - allActions.size());
     }
 
     /**
@@ -1006,6 +1037,80 @@ class FairBot extends ComputerPlayerControllableProxy {
             }
         }
         return power;
+    }
+
+    /**
+     * King's Table (v1.0.8): XMage's choice of targets, but never an ally's object for a harmful
+     * effect ({@link #spareAllies(boolean, Outcome, Target, Ability, Game)}).
+     */
+    @Override
+    public boolean chooseTarget(Outcome outcome, Target target, Ability source, Game game) {
+        return spareAllies(super.chooseTarget(outcome, target, source, game), outcome, target, source, game);
+    }
+
+    @Override
+    public boolean choose(Outcome outcome, Target target, Ability source, Game game,
+                          Map<String, java.io.Serializable> options) {
+        return spareAllies(super.choose(outcome, target, source, game, options), outcome, target, source, game);
+    }
+
+    @Override
+    public boolean chooseTargetAmount(Outcome outcome, TargetAmount target, Ability source, Game game) {
+        return spareAllies(super.chooseTargetAmount(outcome, target, source, game), outcome, target, source, game);
+    }
+
+    /**
+     * King's Table (v1.0.8): when XMage chose an ally's object for a harmful effect, which it does
+     * once it has no opponent's object left to choose (it takes its own side's least valuable, allies'
+     * included), that choice is put back and the rest of XMage's candidates are taken in their
+     * order instead, an ally's never: an opponent's, then this bot's own. A choice that cannot be
+     * completed without an ally's object stays incomplete, so the spell is not cast and a triggered
+     * ability does nothing. Not while another player controls this bot (723.5): then the choice is
+     * theirs.
+     */
+    private boolean spareAllies(boolean chosen, Outcome outcome, Target target, Ability source, Game game) {
+        if (!isGameUnderControl() || !AllyGuard.guards(game) || !AllyGuard.harmful(outcome)) {
+            return chosen;
+        }
+        UUID chooser = target.getAffectedAbilityControllerId(getId());
+        List<UUID> aimed = target.getTargets().stream().filter(id -> AllyGuard.isAllys(game, chooser, id)).toList();
+        if (aimed.isEmpty()) {
+            return chosen;
+        }
+        stats.spared.incrementAndGet();
+        aimed.forEach(target::remove);
+        PossibleTargetsSelector others = new PossibleTargetsSelector(outcome, target, chooser, source, game);
+        others.findNewTargets(null);
+        List<MageItem> candidates = new ArrayList<>(others.getGoodTargets());
+        candidates.addAll(others.getBadTargets());
+        for (MageItem item : candidates) {
+            if (enough(target)) {
+                break;
+            }
+            UUID id = item.getId();
+            if (target.contains(id) || AllyGuard.isAllys(game, chooser, id)) {
+                continue;
+            }
+            if (target instanceof TargetAmount amount) {
+                amount.addTarget(id, amount.getAmountRemaining(), source, game);
+            } else if (target.isNotTarget()) {
+                target.add(id, game);
+            } else {
+                target.addTarget(id, source, game);
+            }
+        }
+        return enough(target);
+    }
+
+    /**
+     * Whether a harmful choice has what it needs, as XMage's own choice stops (as few as it may):
+     * a target at least, as many as the least it takes, and all of an amount divided.
+     */
+    private static boolean enough(Target target) {
+        if (target.getTargets().isEmpty() || target.getSize() < target.getMinNumberOfTargets()) {
+            return false;
+        }
+        return !(target instanceof TargetAmount amount) || amount.getAmountRemaining() == 0;
     }
 
     /** A passive bot (v0.8.6) keeps its opening hand. */

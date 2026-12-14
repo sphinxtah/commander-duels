@@ -178,6 +178,27 @@ Only a bot at the table, deciding for itself in the real game, does this: a sear
 
 `StandingPassTest`: a player with Underworld Dreams casts Windfall in the first turn at a table of three bots: twenty-four triggers, seventy-two priorities. Bots with no land search none of them (each finds nothing to play once and stands by it 23 times). Bots made to search every response search three times in all, once each, and stand by the pass for the rest. With the change taken out the same tests count 34 and 32 searches.
 
+## Teammates spared at King's Table (v1.0.8)
+
+The owner, at King's Table on 2026-12-14: one of his bot Generals destroyed one of his creatures with a spell, and in a game the day before a General countered his spell. "Generals need to ONLY assist their kings, never inconvenience them or attack them."
+
+Both were reproduced at a table in the engine (`KingsTableAlliesTest`, failing before this) and had three causes:
+
+- **The search weighed a teammate's spell like anyone's.** XMage's search leaves the bot's allies out of a harmful spell's options only when its one target is a player or a permanent (patch 0011). A spell or an ability on the stack was never left out, so Counterspell aimed at the King's spell was among the options and won whenever the bot's own score gained by it: the King's Pyroclasm would have killed the General's Bears. The bot's score counts its teammates' permanents with its own, but not their life or hand, so a King's spell whose good the score cannot see costs a General nothing to counter either.
+- **XMage's choice of targets falls back on its own side.** Outside the search (a target chosen as a spell is cast, a triggered ability's target, a spell the search kept without targets) XMage takes opponents' objects first and, when none is left, its own side's least valuable, its allies' included.
+- **XMage chooses a single legal target by itself.** When there are exactly as many legal targets as the spell needs, it takes them without asking the player. A General playing what comes to hand (a weaker bot's habit, every skill under 6) cast Doom Blade with the King's Bears the only creature in its range, and they died.
+
+Since v1.0.8 (`AllyGuard`), at King's Table only:
+
+- **The search leaves such options out** (`FairBot.optimize`, `spareAllies`), for every player in it: an option whose harmful effect is aimed at a teammate of the player, a permanent they control, a spell or ability of theirs on the stack, or a card they own. Harmful is an effect whose XMage outcome is not good (destroy, exile, damage, counter, tap, return to hand, gain control, discard, sacrifice, lose life…). Each selected mode is read with its own targets; an ally's object is hindered when a harmful effect of the mode points at its target (first, second, third or each target pointer), or when the mode has a harmful effect and no good effect points at that target (an effect that finds its target another way). "Destroy target creature. Its controller gains 3 life" hinders; Giant Growth does not; a copy of the King's spell does not.
+- **A bot's own choice of targets spares teammates** (`FairBot.chooseTarget`, `choose`, `chooseTargetAmount`). When XMage chose a teammate's object for a harmful effect, it is put back and XMage's other candidates are taken in their order, never a teammate's: an opponent's, then the bot's own. A choice that cannot be made without a teammate's object stays incomplete. Not while another player controls the bot's turn (723.5).
+- **The game refuses the rest** (`KingsTableGame`, `KingsTableCommanderGame`: `replaceEvent` on `TARGETS_VALID`). XMage asks whether a spell's or an ability's targets are valid after every choice of targets, its own automatic one too, and before the spell is cast; preset targets (the search's plan) are asked as well. A computer player's targets that hinder a teammate are refused: the spell is not cast and the mana is not spent, the ability is not activated, and a triggered ability does nothing. In a search's copies every player is a computer player, so the search never plans a line its bot could not play.
+- **Counted** as `allies_spared` in the bots' numbers ([isolation](isolation.md#what-the-operator-reads)): options the searches left out and targets put back. The game's refusals are not counted.
+
+Human players are not limited, and other formats are unchanged (Two-Headed Giant's teammates share a turn and were left as they were). Effects without targets are weighed as before: the search counts teammates' permanents on the bot's own side, so a board wipe that kills more of the team's than of the opponents' scores worse than passing, but a King's life is not in a General's score.
+
+`KingsTableAlliesTest`: Generals holding Counterspell with two Islands let their human King's Pyroclasm resolve, though it kills their own Bears (before v1.0.8 the Right General countered it); a General that plays what comes to hand at every main-phase priority, holding only Doom Blade with the King's Bears the only creature in its range, does not cast it (before, the Bears died); and the guards read directly at a table.
+
 ## Sacrifice outlets left alone (v0.9.8)
 
 XMage's AI feeds its board to an ability paid for by sacrificing another permanent. The difficulty harness's trace showed it twice in the campaign:

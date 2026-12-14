@@ -98,6 +98,17 @@ Each creature has "{T}: Target teammate in your range gains control of this crea
 - **When it works.** In both deck formats, with the house rule on or off. The table's command zone shows it as each player's "Deploy" emblem.
 - **The bots.** They never deploy, by the owner's choice, but they may be given creatures.
 
+## A General assists its King (v1.0.8)
+
+The owner's rule, after a bot General destroyed one of his creatures with a spell and, in another game, countered his spell (2026-12-14): "Generals need to ONLY assist their kings, never inconvenience them or attack them."
+
+- **A bot never aims anything harmful at a teammate.** Not at the player, a permanent they control, a spell or ability of theirs on the stack, or a card they own. Harmful is any effect that destroys, exiles, damages, counters, taps, returns to hand, takes control, makes them discard, sacrifice or lose life, and the like (XMage's outcome of the effect).
+- **Help is welcome.** A pump, protection, life, an untap, a copy of the King's spell: a bot may aim those at a teammate as before.
+- **Attacks.** A teammate is never a player a bot may attack (809.4b): that was already so.
+- **Both ways.** A bot King never hinders its Generals either, and the rule holds for both teams and at the campaign's court.
+- **When the only legal target is a teammate's.** A bot does not cast that spell or activate that ability. Its triggered ability that must target, with no legal target but a teammate's or the teammate, does nothing: a house rule over 603.3d. Where its own object is a legal target too, it takes its own.
+- **What it does not cover.** Human players decide for themselves: nothing limits what a human aims at a teammate. Effects without targets ("each creature", "each player") are weighed by a bot's search as before, which counts its teammates' permanents on its own side.
+
 ## Winning and losing (809.5)
 
 - **Losing.** Every usual way of losing applies: life, poison, drawing from an empty library, commander damage in Commander, and cards.
@@ -120,6 +131,7 @@ Each creature has "{T}: Target teammate in your range gains control of this crea
   - **Bots.** They spare allies, score allies' permanents with their own, and plan attacks only at players the game lets them attack.
 
   Every default keeps other formats as they were.
+- **The teammates' guard** (v1.0.8, `AllyGuard`): the bots' search leaves out every option that would hinder a teammate (`FairBot.optimize`); a bot's own choice of targets puts back a teammate's object XMage chose for a harmful effect and takes another (`FairBot.chooseTarget`, `choose`, `chooseTargetAmount`); and both game classes refuse a computer player's targets that would hinder a teammate when XMage asks whether they are valid (`replaceEvent`, `TARGETS_VALID`), which it does after every choice of targets, its own automatic choice of a single legal target too ([fair bots](engine/fair-bots.md#teammates-spared-at-kings-table-v108)).
 - **XMage patch 0016** (v0.9.8): the choice of a defender (`TargetDefender`) offers every defender the combat names that is still there, in place of those among them in the attacking player's range. Other games name only defenders in range, so their choice is unchanged.
 - **`KingsTableTest`.** It covers the owner's acceptance checks:
   - every setting combination, each seat's starting life, team and range;
@@ -131,6 +143,7 @@ Each creature has "{T}: Target teammate in your range gains control of this crea
   - a deployed King's creature attacking by the General's rules;
   - six bots playing whole games in both deck formats, every attack checked against the rules;
   - a human King with five bots under every leak check.
+- **`KingsTableAlliesTest`** (v1.0.8). The owner's two reports at a table: a bot General holding Counterspell lets its human King's Pyroclasm resolve though it kills the General's own Bears, and a General that plays what comes to hand does not cast Doom Blade at its King's Bears, the only creature in its range. Both failed before v1.0.8. A third reads the guards directly: the General's choice for its Doom Blade is its own Serra Angel, not the King's Bears; Giant Growth on the King's Bears helps; the game refuses the bot's Doom Blade at the King's Bears and not at its own Angel, and never the human King's.
 - **`KingsTableAttackChoiceTest`** (v0.9.8). It plays the owner's report through a human seat: the Contract and four Demons beat both opposing Generals at the upkeep, and in that turn the other King and his planeswalker are both offered and the attack lands. `KingsTableTest` checks the choice itself, with and without the guard. Both fail without patch 0016.
 
 ## Not built, or to watch in play

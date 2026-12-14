@@ -3,9 +3,11 @@ package com.commanderduels;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import mage.abilities.Ability;
 import mage.constants.MultiplayerAttackOption;
 import mage.constants.RangeOfInfluence;
 import mage.game.GameImpl;
+import mage.game.events.GameEvent;
 import mage.game.match.MatchType;
 import mage.game.mulligan.Mulligan;
 
@@ -53,6 +55,19 @@ final class KingsTableGame extends GameImpl {
     @Override
     public boolean inCombatAcrossRange(UUID playerId, UUID otherPlayerId) {
         return table.acrossRange(this, playerId, otherPlayerId);
+    }
+
+    /**
+     * v1.0.8: a computer player's targets that would hinder an ally are refused ({@link AllyGuard}).
+     * XMage asks this after every choice of targets, its own automatic one too; the spell is then not
+     * cast, the ability not activated, a triggered ability does nothing.
+     */
+    @Override
+    public boolean replaceEvent(GameEvent event, Ability targetAbility) {
+        if (event.getType() == GameEvent.EventType.TARGETS_VALID && AllyGuard.vetoes(this, targetAbility)) {
+            return true;
+        }
+        return super.replaceEvent(event, targetAbility);
     }
 
     @Override
