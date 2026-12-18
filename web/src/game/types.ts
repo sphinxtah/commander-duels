@@ -346,7 +346,7 @@ export interface KingsTableView {
   life: "all_20" | "all_40" | "generals_20_kings_40";
   king_attacks_anyone: boolean;
   /** The house rule's guard (v0.9.7): a King attacks the other King only once one of that King's
-   * Generals is out. Missing from an engine before v0.9.7, which is the guard off. */
+   * Generals is out. Since v1.1.0 always the same as king_attacks_anyone. */
   guarded_kings?: boolean;
 }
 

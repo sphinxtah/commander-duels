@@ -75,6 +75,22 @@ describe("the Play wizard's memory (v1.0.0)", () => {
     });
   });
 
+  it("plays a King's Table setup kept before v1.1.0 with the house rule's guard", () => {
+    // The guard was a choice of its own until v1.1.0; it is the house rule's now.
+    expect(
+      sanitizeLastSetup({
+        ...setup,
+        kings: { ...setup.kings, guarded_kings: false },
+      })?.kings,
+    ).toEqual(setup.kings);
+    expect(
+      sanitizeLastSetup({
+        ...setup,
+        kings: { ...setup.kings, king_attacks_anyone: false },
+      })?.kings,
+    ).toMatchObject({ king_attacks_anyone: false, guarded_kings: false });
+  });
+
   it("reads nothing from text that is not JSON", () => {
     localStorage.setItem("cd.play.last.account-1", "{broken");
     expect(readLastSetup("account-1")).toBeNull();

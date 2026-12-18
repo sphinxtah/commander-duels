@@ -54,7 +54,7 @@ POST /api/v1/practice-games
 | `rules` | Since v0.4.5: which cards the game's own decks may hold, `{"banned": bool, "not_legal": bool}`, as at a human table ([the table's rules](tables.md#the-tables-rules-v045)), and since v0.6.2 `"stand_in": bool` ([below](#stand-ins-v062)). All true, casual, by default; left out, `stand_in` is allowed when both others are. The bots' starter and fixture decks, and SysOp's deck lists, are not checked |
 | `best_of` | Since v0.5.0: 1 (the default), or in Legacy 3 for a best-of-three match with sideboards ([matches](matches.md)) |
 | `seat` | Since v0.8.7, King's Table only: your seat, 0–5 (team A's King, 1, by default) |
-| `kings_table` | Since v0.8.7, King's Table only: its settings, `{"deck_format", "life", "king_attacks_anyone"}` and since v0.9.7 `"guarded_kings"`, each defaulting as at a table ([tables](tables.md#kings-table-v087)) |
+| `kings_table` | Since v0.8.7, King's Table only: its settings, `{"deck_format", "life", "king_attacks_anyone"}` and since v0.9.7 `"guarded_kings"` (since v1.1.0 the house rule's mirror, ignored when sent), each defaulting as at a table ([tables](tables.md#kings-table-v087)) |
 
 The account sits in seat 0, or since v0.8.7 at King's Table in its `seat`. `GET /api/v1/practice-games/options` lists the formats, bot counts and fixture decks, whether the account may use deck lists, and (`own_decks`) whether it may play its own decks; since v0.9.7 also each format's default turn limit by its number of bots (`turn_caps`) and the longest a game may ask (`max_turn_cap`).
 
@@ -110,8 +110,7 @@ Two teams of three, a King and two Generals each, after Magic's Emperor variant 
 ```json
 POST /api/v1/practice-games
 {"format": "kings_table", "deck_id": "…", "seat": 3, "bot_skill": 4,
- "kings_table": {"deck_format": "commander", "life": "generals_20_kings_40", "king_attacks_anyone": true,
-                 "guarded_kings": true},
+ "kings_table": {"deck_format": "commander", "life": "generals_20_kings_40", "king_attacks_anyone": true},
  "bots": [{}, {}, {"deck": "commander-mono-red-raiders"}, {}, {}]}
 ```
 

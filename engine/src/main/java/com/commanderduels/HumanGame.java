@@ -137,11 +137,14 @@ final class HumanGame {
     /** A seat at the table. A seat's snapshot names only its own deck. */
     record SeatSettings(int seat, String player, String deck) {}
 
-    /** A King's Table game's settings (v0.8.7), as the request named them. */
+    /**
+     * A King's Table game's settings (v0.8.7), as the request named them. Since v1.1.0 the guard is
+     * the house rule's own, so {@code guardedKings} is the house rule again.
+     */
     record KingsTableSettings(String deckFormat, String life, boolean kingAttacksAnyone, boolean guardedKings) {
         static KingsTableSettings of(KingsTableRules rules) {
             return rules == null ? null : new KingsTableSettings(rules.deckFormat(), rules.life(),
-                rules.kingAttacksAnyone(), rules.guardedKings());
+                rules.kingAttacksAnyone(), rules.kingAttacksAnyone());
         }
     }
 

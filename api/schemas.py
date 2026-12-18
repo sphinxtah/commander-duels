@@ -465,14 +465,23 @@ class KingsTableSettings(Contract):
     )
     king_attacks_anyone: bool = Field(
         default=False,
-        description="House rule: a King may attack any opponent, not only those in range.",
+        description="House rule: a King may attack any opposing General, not only those in range, "
+        "and the other King only once one of that King's Generals is defeated (the guard, part "
+        "of the rule since v1.1.0).",
     )
     guarded_kings: bool = Field(
         default=False,
-        description='The house rule\'s guard (v0.9.7, "Generals guard their King"): a King may '
-        "attack the other King only once one of that King's Generals is defeated, and the "
-        "opposing Generals at any time. It changes nothing while king_attacks_anyone is false.",
+        description='The house rule\'s guard (v0.9.7, "Generals guard their King"), a setting of '
+        "its own until v1.1.0. Since then always the same as king_attacks_anyone: a value sent is "
+        "ignored, and the settings answer the house rule's.",
     )
+
+    @model_validator(mode="after")
+    def _guard_is_the_house_rules(self) -> "KingsTableSettings":
+        # v1.1.0, the owner's rule: under the house rule a King never attacks the other King while
+        # both of that King's Generals stand. Rows and requests from before say what they said.
+        self.guarded_kings = self.king_attacks_anyone
+        return self
 
 
 class KingsTableChange(Contract):
@@ -481,7 +490,10 @@ class KingsTableChange(Contract):
     deck_format: Literal["legacy", "commander"] | None = None
     life: KingsTableLife | None = None
     king_attacks_anyone: bool | None = None
-    guarded_kings: bool | None = None
+    guarded_kings: bool | None = Field(
+        default=None,
+        description="Accepted and ignored since v1.1.0: the guard is the house rule's own.",
+    )
 
 
 KINGS_TABLE_SEAT_TEXT = (

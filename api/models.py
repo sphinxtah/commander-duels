@@ -275,8 +275,8 @@ class Game(Base):
     bots_passive: Mapped[bool] = mapped_column(default=False, server_default=false())
     passive_bots_used: Mapped[bool] = mapped_column(default=False, server_default=false())
     # King's Table (v0.8.7, api/kings_table.py): the settings it started with, as the engine took
-    # them ({deck_format, life, king_attacks_anyone}, and since v0.9.7 guarded_kings). Null in
-    # other formats.
+    # them ({deck_format, life, king_attacks_anyone}, and since v0.9.7 guarded_kings, the house
+    # rule's mirror since v1.1.0). Null in other formats.
     kings_table: Mapped[dict[str, object] | None] = mapped_column(JsonType)
     # The Rule Zero profile its table's players were ready under when it started (v0.9.12,
     # api/table_profiles.py), copied from the table: the game keeps what was agreed, whatever

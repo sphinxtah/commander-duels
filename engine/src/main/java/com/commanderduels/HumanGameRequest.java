@@ -29,8 +29,9 @@ import java.util.function.LongSupplier;
  *
  * <p>Since v0.8.7 the format may be {@code kings_table}, with exactly six seats in the table's order
  * ({@link KingsTableRules}) and its settings in {@code kings_table}: {@code deck_format},
- * {@code life}, {@code king_attacks_anyone} and, since v0.9.7, {@code guarded_kings}, each
- * defaulting as the owner suggested. A starting seat must then be a King's; without one a King
+ * {@code life} and {@code king_attacks_anyone}, each defaulting as the owner suggested;
+ * {@code guarded_kings} (v0.9.7) is still accepted and, since v1.1.0, ignored: the guard is the
+ * house rule's own. A starting seat must then be a King's; without one a King
  * drawn at random starts.
  */
 public record HumanGameRequest(long seed, GameFormat format, List<Seat> seats, int skill, int turnCap,

@@ -2184,7 +2184,11 @@ export function kingsPlayer(
     attackable =
       opponent &&
       ((distance === 1 && inRange) ||
-        (settings.king_attacks_anyone && (viewer === 1 || viewer === 4)));
+        // The house rule, with its guard (v1.1.0): every General here still stands, so a King
+        // attacks either opposing General but never the other King.
+        (settings.king_attacks_anyone &&
+          (viewer === 1 || viewer === 4) &&
+          !king));
   }
   return player(seat, name, {
     team,

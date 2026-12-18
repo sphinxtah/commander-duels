@@ -61,7 +61,7 @@ class KingsTableAttackChoiceTest {
         }
         // The court's settings: Commander decks, everyone at 40, the house rule with its guard. King A
         // takes the first turn, so the Contract's upkeep is the game's first.
-        var rules = new KingsTableRules(true, KingsTableRules.ALL_40, true, true);
+        var rules = new KingsTableRules(true, KingsTableRules.ALL_40, true);
         var request = new HumanGameRequest(9801L, GameFormat.KINGS_TABLE_COMMANDER, seats, 1, 12, 900, 0, KING_A,
             null, rules);
 

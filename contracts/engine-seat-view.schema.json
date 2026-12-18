@@ -60,11 +60,11 @@
                   "enum": ["all_20", "all_40", "generals_20_kings_40"]
                 },
                 "king_attacks_anyone": {
-                  "description": "The house rule: a King's creatures may attack any opponent still in the game, the other King included (unless guarded_kings); spells and abilities keep to range.",
+                  "description": "The house rule: a King's creatures may attack either opposing General still in the game, and the other King only once one of that King's Generals is out (the guard, the rule's own since v1.1.0); spells and abilities keep to range.",
                   "type": "boolean"
                 },
                 "guarded_kings": {
-                  "description": "The house rule's guard (since v0.9.7): a King's creatures may attack the other King only once one of that King's Generals is out of the game. It changes nothing while king_attacks_anyone is false.",
+                  "description": "The house rule's guard (since v0.9.7): a King's creatures may attack the other King only once one of that King's Generals is out of the game. A setting of its own until v1.1.0; since then always the same as king_attacks_anyone.",
                   "type": "boolean"
                 }
               }

@@ -858,20 +858,18 @@ describe("King's Table in the Play wizard (v0.8.7)", () => {
     await act(async () =>
       screen.getByRole("radio", { name: /^Legacy decks/ }).click(),
     );
-    // The house rule's guard (v0.9.7) belongs to the house rule: it is offered only with it.
-    const guard = () =>
-      screen.getByRole("checkbox", { name: /^Generals guard their King/ });
-    expect(guard()).toBeDisabled();
-    expect(guard()).not.toBeChecked();
-    await act(async () =>
-      screen.getByRole("checkbox", { name: /^King can attack anyone/ }).click(),
+    // The house rule guards the Kings by itself (v1.1.0): no choice of its own for the guard.
+    const houseRule = () =>
+      screen.getByRole("checkbox", { name: /^King can attack anyone/ });
+    expect(
+      screen.queryByRole("checkbox", { name: /^Generals guard their King/ }),
+    ).toBeNull();
+    expect(houseRule()).not.toBeChecked();
+    await act(async () => houseRule().click());
+    expect(houseRule()).toBeChecked();
+    expect(houseRule().closest("label")).toHaveTextContent(
+      "A King's creatures may attack either opposing General; the other King only once one of that King's Generals is defeated",
     );
-    expect(guard()).toBeEnabled();
-    expect(guard().closest("label")).toHaveTextContent(
-      "Except the other King, whom a King's creatures may attack only once one of that King's Generals is defeated",
-    );
-    await act(async () => guard().click());
-    expect(guard()).toBeChecked();
     // Six players at 40 turns each (v0.9.7).
     expect(screen.getByRole("spinbutton", { name: /^Turn limit/ })).toHaveValue(
       240,
@@ -901,11 +899,8 @@ describe("King's Table in the Play wizard (v0.8.7)", () => {
     });
     // The house rule off again takes its guard with it.
     await goTo("The table's rules");
-    await act(async () =>
-      screen.getByRole("checkbox", { name: /^King can attack anyone/ }).click(),
-    );
-    expect(guard()).not.toBeChecked();
-    expect(guard()).toBeDisabled();
+    await act(async () => houseRule().click());
+    expect(houseRule()).not.toBeChecked();
     await startGame();
     expect(started.length).toBe(1);
     expect(

@@ -76,7 +76,8 @@ export function sanitizeLastSetup(raw: unknown): LastSetup | null {
             deck_format: kings.deck_format,
             life: kings.life,
             king_attacks_anyone: flag(kings.king_attacks_anyone),
-            guarded_kings: flag(kings.guarded_kings),
+            // The house rule's own since v1.1.0, whatever an older setup kept.
+            guarded_kings: flag(kings.king_attacks_anyone),
           } as KingsTableSettings)
         : null,
     seat: seat ?? 1,

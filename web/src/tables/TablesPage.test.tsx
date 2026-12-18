@@ -784,16 +784,18 @@ describe("King's Table at a table (v0.8.7)", () => {
     await act(async () =>
       screen.getByRole("radio", { name: /^Generals 20, Kings 40/ }).click(),
     );
-    // The house rule, and its guard (v0.9.7), which is offered only with it.
-    const guard = screen.getByRole("checkbox", {
-      name: /^Generals guard their King/,
+    // The house rule, guarding the Kings (v1.1.0): one choice, the guard no longer one of its own.
+    expect(
+      screen.queryByRole("checkbox", { name: /^Generals guard their King/ }),
+    ).toBeNull();
+    const houseRule = screen.getByRole("checkbox", {
+      name: /^King can attack anyone/,
     });
-    expect(guard).toBeDisabled();
-    await act(async () =>
-      screen.getByRole("checkbox", { name: /^King can attack anyone/ }).click(),
+    expect(houseRule).toHaveAccessibleName(
+      /either opposing General; the other King only once one of that King's Generals is defeated/,
     );
-    await act(async () => guard.click());
-    expect(guard).toBeChecked();
+    await act(async () => houseRule.click());
+    expect(houseRule).toBeChecked();
     // Team A's King by default; Team B's Right General instead, and bots in two seats.
     expect(screen.getByRole("radio", { name: /^Team A's King/ })).toBeChecked();
     await act(async () =>
@@ -851,9 +853,9 @@ describe("King's Table at a table (v0.8.7)", () => {
     ).not.toHaveProperty("turn_cap");
   });
 
-  it("says the house rule's guard in the lobby, at the table and to its host (v0.9.7)", async () => {
+  it("says the house rule, guarding the Kings, at the table and to its host (v1.1.0)", async () => {
     const api = mockApi();
-    const guarded = {
+    const on = {
       ...settings,
       king_attacks_anyone: true,
       guarded_kings: true,
@@ -875,11 +877,11 @@ describe("King's Table at a table (v0.8.7)", () => {
             : p,
         ),
       });
-    let current = hosting({ ...settings, king_attacks_anyone: true });
+    let current = hosting({ ...settings, king_attacks_anyone: false });
     api.on("GET /api/v1/tables/{code}", () => reply(200, current));
     api.on("GET /api/v1/decks", () => reply(200, [commanderDeck]));
     api.on("PATCH /api/v1/tables/{code}", () => {
-      current = hosting(guarded);
+      current = hosting(on);
       return reply(200, current);
     });
     render(<TablesPage me={ada} heading={createRef()} code={CODE} />);
@@ -887,12 +889,17 @@ describe("King's Table at a table (v0.8.7)", () => {
     expect(
       screen.getByText(/^Commander decks for all six players/),
     ).toHaveTextContent(
-      "House rule on: a King's creatures may attack any opponent, the other King included; spells and abilities still keep to range.",
+      "House rule off: a King attacks only an opponent beside them and in range, as a General does.",
     );
     const host = screen.getByRole("region", { name: "Change the table" });
+    expect(
+      within(host).queryByRole("checkbox", {
+        name: /^Generals guard their King/,
+      }),
+    ).toBeNull();
     await act(async () =>
       within(host)
-        .getByRole("checkbox", { name: /^Generals guard their King/ })
+        .getByRole("checkbox", { name: /^King can attack anyone/ })
         .click(),
     );
     await settle();
@@ -900,17 +907,18 @@ describe("King's Table at a table (v0.8.7)", () => {
       api.calls
         .filter((c) => c.route === "PATCH /api/v1/tables/{code}")
         .map((c) => (c.options as { body: unknown }).body),
-    ).toEqual([{ kings_table: { guarded_kings: true } }]);
-    // The table says the rule as it now plays.
+    ).toEqual([
+      { kings_table: { king_attacks_anyone: true, guarded_kings: true } },
+    ]);
+    // The table says the rule as it now plays: the opposing Generals, the other King once he is
+    // guarded no longer.
     expect(
       screen.getByText(/^Commander decks for all six players/),
     ).toHaveTextContent(
-      "House rule on, Generals guarding their King: a King's creatures may attack any opposing General, and the other King once one of that King's Generals is defeated; spells and abilities still keep to range.",
+      "House rule on: a King's creatures may attack any opposing General, and the other King once one of that King's Generals is defeated; spells and abilities still keep to range.",
     );
     expect(
-      within(host).getByRole("checkbox", {
-        name: /^Generals guard their King/,
-      }),
+      within(host).getByRole("checkbox", { name: /^King can attack anyone/ }),
     ).toBeChecked();
   });
 

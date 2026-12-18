@@ -44,8 +44,11 @@ __all__ = ["url"]
 KINGS = "kings_table"
 SETTINGS = {"deck_format", "life", "king_attacks_anyone", "guarded_kings"}
 LIVES = ("all_20", "all_40", "generals_20_kings_40")
-# The house rule off, on, and on with its guard (v0.9.7).
-HOUSE_RULES = ((False, False), (True, False), (True, True))
+TEAM_GENERALS = ((0, 2), (3, 5))
+# The house rule as asked for: (king_attacks_anyone, guarded_kings). Since v1.1.0 the guard is the
+# house rule's own, so the second is ignored and the settings answer the first in both: off, off
+# with a stale guard, on with the guard asked off.
+HOUSE_RULES = ((False, False), (False, True), (True, False))
 COMBINATIONS = list(itertools.product(("legacy", "commander"), LIVES, HOUSE_RULES))
 # Rows these tests leave behind, removed before the tables' own cleanup.
 KINGS_TABLES = (
@@ -112,7 +115,9 @@ class KingsGame(TableGame):
                 or (
                     king
                     and self.settings["king_attacks_anyone"]
-                    and not (self.settings["guarded_kings"] and other in (1, 4))
+                    # The guard (v1.1.0: always the house rule's): the other King only once one
+                    # of his Generals is out.
+                    and not (other in (1, 4) and not set(TEAM_GENERALS[other // 3]) & set(self.out))
                 )
             ),
         }
@@ -324,9 +329,14 @@ def test_the_settings_and_the_seats() -> None:
         "king_attacks_anyone": False,
         "guarded_kings": False,
     }
-    # A row from before v0.9.7 names no guard: that is the guard off.
+    # A row from before v0.9.7 names no guard, and one from v0.9.7 to v1.0.9 may name it off: since
+    # v1.1.0 the guard is the house rule's own, whatever the row says.
     old = {"deck_format": "legacy", "life": "all_20", "king_attacks_anyone": True}
-    assert kings_table.engine_settings(kings_table.config_of(old)) == old | {"guarded_kings": False}
+    assert kings_table.engine_settings(kings_table.config_of(old)) == old | {"guarded_kings": True}
+    unguarded = old | {"guarded_kings": False}
+    assert kings_table.config_of(unguarded).guarded_kings is True
+    stale = old | {"king_attacks_anyone": False, "guarded_kings": True}
+    assert kings_table.config_of(stale).guarded_kings is False
     # A practice game asked for without settings takes the practice defaults (v0.9.1); tables
     # keep the plain defaults.
     assert kings_table.practice_config(None).king_attacks_anyone is True
@@ -359,12 +369,13 @@ def test_the_play_page_and_the_practice_options_list_it(client):
         found["id"]: found for found in ada.get("/api/v1/practice-games/options").json()["formats"]
     }
     assert options[KINGS]["bots"] == [5] and options[KINGS]["best_of"] == [1]
-    # Practice defaults the house rule on (v0.9.1), so a table of bots doesn't stall.
+    # Practice defaults the house rule on (v0.9.1), so a table of bots doesn't stall; its guard
+    # with it (v1.1.0).
     assert options[KINGS]["kings_table"] == {
         "deck_format": "commander",
         "life": "all_40",
         "king_attacks_anyone": True,
-        "guarded_kings": False,
+        "guarded_kings": True,
     }
     assert options["legacy"]["kings_table"] is None
     # Its fixture decks by deck format (v0.8.8), each list of its own format; others have none.
@@ -385,26 +396,28 @@ def test_every_combination_of_settings_reaches_the_engine(
         "king_attacks_anyone": house_rule[0],
         "guarded_kings": house_rule[1],
     }
+    # What the table, the game and the engine keep: the guard follows the house rule (v1.1.0).
+    kept = settings | {"guarded_kings": house_rule[0]}
     mine = deck(ada, client, deck_format, "Mine")
 
     # At the practice table, from team B's Right General's seat.
     started = practice(ada, mine, seat=3, kings_table=settings)
     assert started.status_code == 201, started.text
     body = engine.created[-1]
-    assert body["format"] == KINGS and body["kings_table"] == settings
+    assert body["format"] == KINGS and body["kings_table"] == kept
     assert "starting_seat" not in body
     assert [seat["player"] for seat in body["seats"]] == ["bot"] * 3 + ["human"] + ["bot"] * 2
     assert body["seats"][3]["deck_list"]["cards"]
     assert ("commanders" in body["seats"][3]["deck_list"]) == (deck_format == "commander")
     assert all("deck" not in seat and "deck_list" not in seat for seat in body["seats"][:3])
     summary = started.json()
-    assert summary["kings_table"] == settings and summary["your_seat"] == 3
+    assert summary["kings_table"] == kept and summary["your_seat"] == 3
     assert [(s["team"], s["role"], s["starting_life"]) for s in summary["seats"]] == [
         (seat // 3, kings_table.role_of(seat), life_of(settings, seat)) for seat in range(6)
     ]
     with Session(client.app.state.database) as db:  # type: ignore[attr-defined]
         game = db.get(Game, uuid.UUID(summary["id"]))
-        assert game is not None and game.kings_table == settings
+        assert game is not None and game.kings_table == kept
     # The seat's view passes through as the engine made it.
     view = ada.get(f"/api/v1/games/{summary['id']}").json()["snapshot"]["view"]
     shown = sorted([view["you"], *view["opponents"]], key=lambda player: player["seat"])
@@ -416,7 +429,7 @@ def test_every_combination_of_settings_reaches_the_engine(
 
     # At a table: the host alone in team A's King's seat, bots in the five others.
     table = kings_table_of(ada, mine, kings_table=settings, bot_seats=[0, 2, 3, 4, 5])
-    assert table["kings_table"] == settings and table["bots"] == 5 and table["can_start"] is True
+    assert table["kings_table"] == kept and table["bots"] == 5 and table["can_start"] is True
     assert [(p["seat"], p["player"], p["role"], p["starting_life"]) for p in table["players"]] == [
         (seat, "human" if seat == 1 else "bot", kings_table.role_of(seat), life_of(settings, seat))
         for seat in range(6)
@@ -424,7 +437,7 @@ def test_every_combination_of_settings_reaches_the_engine(
     begun = ada.send("POST", f"/api/v1/tables/{table['code']}/start")
     assert begun.status_code == 200, begun.text
     body = engine.created[-1]
-    assert body["kings_table"] == settings and "starting_seat" not in body
+    assert body["kings_table"] == kept and "starting_seat" not in body
     assert [seat["player"] for seat in body["seats"]] == [
         "bot",
         "human",
@@ -434,7 +447,7 @@ def test_every_combination_of_settings_reaches_the_engine(
         "bot",
     ]
     game_id = begun.json()["game_id"]
-    assert ada.get(f"/api/v1/games/{game_id}").json()["game"]["kings_table"] == settings
+    assert ada.get(f"/api/v1/games/{game_id}").json()["game"]["kings_table"] == kept
 
 
 # Tables.
@@ -569,7 +582,7 @@ def test_the_start_locks_the_table_and_the_team_result_counts_for_every_teammate
         "deck_format": "legacy",
         "life": "all_20",
         "king_attacks_anyone": True,
-        "guarded_kings": False,
+        "guarded_kings": True,
     }
     assert [seat["player"] for seat in body["seats"]] == [
         "human",
@@ -660,22 +673,29 @@ def test_a_draw_pays_nobody_and_is_every_players(client, engine):
     assert finished["tokens"] == 0
 
 
-def test_the_host_guards_the_kings_under_the_house_rule(client, engine):
-    """The house rule's guard (v0.9.7): a setting the host changes like the others, kept by the
-    table and its game and sent to the engine as chosen."""
+def test_the_house_rule_guards_the_kings(client, engine):
+    """The house rule's guard (v0.9.7), a setting of its own until v1.1.0 and the house rule's
+    since (the owner's rule): it comes and goes with the house rule, whatever is asked of it,
+    kept by the table and its game and sent to the engine."""
     ada = Account(client, "ada", admin=True)
     table = kings_table_of(ada, deck(ada, client, "commander", "Mine"), bot_seats=[0, 2, 3, 4, 5])
     code = table["code"]
     assert table["kings_table"]["guarded_kings"] is False
-    guarded = change(
-        ada, code, kings_table={"king_attacks_anyone": True, "guarded_kings": True}
-    ).json()
+    # Asked for without the house rule, the guard holds nothing.
+    alone = change(ada, code, kings_table={"guarded_kings": True}).json()
+    assert alone["kings_table"]["king_attacks_anyone"] is False
+    assert alone["kings_table"]["guarded_kings"] is False
+    # The house rule alone brings it.
+    guarded = change(ada, code, kings_table={"king_attacks_anyone": True}).json()
     assert guarded["kings_table"] == {
         "deck_format": "commander",
         "life": "all_40",
         "king_attacks_anyone": True,
         "guarded_kings": True,
     }
+    # It cannot be asked off while the house rule stands.
+    kept = change(ada, code, kings_table={"guarded_kings": False}).json()
+    assert kept["kings_table"]["guarded_kings"] is True
     # A setting left out stays.
     assert change(ada, code, kings_table={"life": "all_20"}).json()["kings_table"] == {
         "deck_format": "commander",
@@ -751,12 +771,13 @@ def test_practice_from_every_seat(client, engine, seat):
     started = practice(ada, mine, seat=seat, bot_skill=2, bots=bots)
     assert started.status_code == 201, started.text
     body = engine.created[-1]
-    # No settings asked for: the practice defaults, the house rule on (v0.9.1).
+    # No settings asked for: the practice defaults, the house rule on (v0.9.1), guarding the
+    # Kings (v1.1.0).
     assert body["kings_table"] == {
         "deck_format": "commander",
         "life": "all_40",
         "king_attacks_anyone": True,
-        "guarded_kings": False,
+        "guarded_kings": True,
     }
     # 40 turns for each of the six players (v0.9.7).
     assert body["turn_cap"] == 240

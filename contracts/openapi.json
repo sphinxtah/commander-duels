@@ -8838,6 +8838,7 @@
                 "type": "null"
               }
             ],
+            "description": "Accepted and ignored since v1.1.0: the guard is the house rule's own.",
             "title": "Guarded Kings"
           },
           "king_attacks_anyone": {
@@ -8887,13 +8888,13 @@
           },
           "guarded_kings": {
             "default": false,
-            "description": "The house rule's guard (v0.9.7, \"Generals guard their King\"): a King may attack the other King only once one of that King's Generals is defeated, and the opposing Generals at any time. It changes nothing while king_attacks_anyone is false.",
+            "description": "The house rule's guard (v0.9.7, \"Generals guard their King\"), a setting of its own until v1.1.0. Since then always the same as king_attacks_anyone: a value sent is ignored, and the settings answer the house rule's.",
             "title": "Guarded Kings",
             "type": "boolean"
           },
           "king_attacks_anyone": {
             "default": false,
-            "description": "House rule: a King may attack any opponent, not only those in range.",
+            "description": "House rule: a King may attack any opposing General, not only those in range, and the other King only once one of that King's Generals is defeated (the guard, part of the rule since v1.1.0).",
             "title": "King Attacks Anyone",
             "type": "boolean"
           },

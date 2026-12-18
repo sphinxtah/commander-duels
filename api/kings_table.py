@@ -9,10 +9,12 @@ describes the mode; this module holds what the API needs of it.
   starts: the decks' format (Legacy or Commander, for all six decks, checked by that format's
   own legality and banned list), the starting life (20 or 40 for everyone, or 20 for the
   Generals and 40 for the Kings, whatever the deck format would give), whether a King may
-  attack anyone (a house rule the engine enforces) and, since v0.9.7, whether that rule is
-  guarded: a King then attacks the other King only once one of that King's Generals is defeated
-  (the campaign's court plays so). Kept with the table and with its game; a row from before
-  v0.9.7 has no guard, which is the guard off.
+  attack anyone (a house rule the engine enforces). Since v1.1.0 the rule is always guarded
+  (v0.9.7's guard, until then a setting of its own that the campaign's court used): a King
+  attacks any opposing General, and the other King only once one of that King's Generals is
+  defeated. guarded_kings stays in the settings as the house rule's mirror, so a row or a
+  request from before says what it said and plays the guard whenever it has the house rule.
+  Kept with the table and with its game.
 - **The result.** A King's elimination loses their team the game; both Kings at once is a draw. An
   eliminated General leaves and their team plays on, and the team's result is theirs too: the
   engine's winner_seats leaves such a General out, so the API takes the winning team from any

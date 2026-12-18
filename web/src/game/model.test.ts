@@ -432,14 +432,18 @@ describe("King's Table (v0.8.7)", () => {
       life: "all_20" as const,
       king_attacks_anyone: true,
     };
-    // A King under the house rule may attack any opponent, in range or not.
+    // A King under the house rule may attack either opposing General, but not the other King
+    // while both of his Generals stand (v1.1.0).
     expect(kingsPlayer(3, "Bot 4", 1, settings)).toMatchObject({
       in_range: true,
       attackable: true,
     });
+    expect(kingsPlayer(5, "Bot 6", 1, settings)).toMatchObject({
+      attackable: true,
+    });
     expect(kingsPlayer(4, "Bot 5", 1, settings)).toMatchObject({
       in_range: false,
-      attackable: true,
+      attackable: false,
       starting_life: 20,
     });
     // A General keeps to the usual restriction.

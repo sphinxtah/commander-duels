@@ -42,7 +42,7 @@ const options = {
         deck_format: "commander",
         life: "all_40",
         king_attacks_anyone: true,
-        guarded_kings: false,
+        guarded_kings: true,
       },
     },
   ],

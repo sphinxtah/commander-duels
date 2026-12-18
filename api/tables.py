@@ -1666,7 +1666,10 @@ def change_table(code: Code, body: TableChange, principal: Player, db: Db) -> Ta
                 row.profile_seen = table.profile_changes
     if body.kings_table is not None:
         before = kings_table.config_of(table.kings_table)
-        after = before.model_copy(update=body.kings_table.model_dump(exclude_none=True))
+        # Validated again, not copied: the guard follows the house rule (v1.1.0).
+        after = kings_table.config_of(
+            before.model_dump() | body.kings_table.model_dump(exclude_none=True)
+        )
         if after != before:
             table.kings_table = kings_table.engine_settings(after)
             changed = True

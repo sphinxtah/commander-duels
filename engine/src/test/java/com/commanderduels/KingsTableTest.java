@@ -134,10 +134,10 @@ class KingsTableTest {
                     assertEquals(Set.of(2), table.attackable(3), where);
                     assertEquals(Set.of(0), table.attackable(5), where);
                     if (anyone) {
-                        // The house rule: either King attacks any opponent, the other King included,
-                        // while all four Generals live.
-                        assertEquals(Set.of(3, 4, 5), table.attackable(1), where);
-                        assertEquals(Set.of(0, 1, 2), table.attackable(4), where);
+                        // The house rule (v1.1.0, guarding the Kings): either King attacks both
+                        // opposing Generals, never the other King while all four Generals live.
+                        assertEquals(Set.of(3, 5), table.attackable(1), where);
+                        assertEquals(Set.of(0, 2), table.attackable(4), where);
                     } else {
                         assertEquals(Set.of(), table.attackable(1), "a King cannot attack at the start" + where);
                         assertEquals(Set.of(), table.attackable(4), "a King cannot attack at the start" + where);
@@ -207,16 +207,17 @@ class KingsTableTest {
         // whoever owns the creatures (a deployed King's creature included).
         Seated table = seated(new KingsTableRules(true, KingsTableRules.ALL_40, true), 11L);
         assertEquals(Set.of(3), table.attackable(2), "a General keeps the General's restriction");
-        assertEquals(Set.of(3, 4, 5), table.attackable(1));
+        assertEquals(Set.of(3, 5), table.attackable(1), "the King: both opposing Generals, not the guarded King");
     }
 
     /**
-     * The house rule's guard (v0.9.7, the campaign's court): a King attacks any opposing General
-     * from the start, and the other King only once one of that King's own Generals is out.
+     * The house rule's guard (v0.9.7, the campaign's court; since v1.1.0 the house rule's own at every
+     * table, the owner's v1.1.0 request): a King attacks any opposing General from the start, and the
+     * other King only once one of that King's own Generals is out.
      */
     @Test
     void generalsGuardTheirKingFromTheOtherKing() throws Exception {
-        Seated table = seated(new KingsTableRules(true, KingsTableRules.ALL_40, true, true), 14L);
+        Seated table = seated(new KingsTableRules(true, KingsTableRules.ALL_40, true), 14L);
         Game game = table.game();
         UUID kingA = table.ids().get(1);
         UUID kingB = table.ids().get(4);
@@ -260,10 +261,10 @@ class KingsTableTest {
     }
 
     @Test
-    void theGuardChangesNothingWithoutTheHouseRule() throws Exception {
+    void withoutTheHouseRuleTheKingsMeetOnlyBesideEachOther() throws Exception {
         // 809.4b alone already keeps the Kings apart until the Generals on one side are both out,
-        // one of each King's: the guard has nothing to add, whatever the request says.
-        Seated table = seated(new KingsTableRules(true, KingsTableRules.ALL_40, false, true), 15L);
+        // one of each King's: the guard has nothing to add.
+        Seated table = seated(new KingsTableRules(true, KingsTableRules.ALL_40, false), 15L);
         assertEquals(Set.of(), table.attackable(1), "a King cannot attack at the start");
         assertEquals(Set.of(), table.attackable(4), "a King cannot attack at the start");
         assertEquals(Set.of(3), table.attackable(2));
@@ -285,7 +286,7 @@ class KingsTableTest {
      */
     @Test
     void theChoiceOfADefenderOffersEveryDefenderTheCombatNames() throws Exception {
-        Seated table = seated(new KingsTableRules(true, KingsTableRules.ALL_40, true, true), 16L);
+        Seated table = seated(new KingsTableRules(true, KingsTableRules.ALL_40, true), 16L);
         Game game = table.game();
         UUID kingA = table.ids().get(1);
         UUID kingB = table.ids().get(4);
@@ -308,13 +309,13 @@ class KingsTableTest {
         assertFalse(choice.possibleTargets(kingA, null, game).contains(table.ids().get(0)));
         game.getCombat().clear();
 
-        // The house rule without its guard, all four Generals standing: the faraway King is offered
-        // beside the Generals in range.
+        // The house rule, all four Generals standing (v1.1.0: the guard is always the rule's): both
+        // opposing Generals are offered, the one out of range too, and never the King behind them.
         Seated open = seated(new KingsTableRules(true, KingsTableRules.ALL_40, true), 17L);
         UUID king = open.ids().get(1);
         open.game().getCombat().setAttacker(king);
         open.game().getCombat().setDefenders(open.game());
-        assertEquals(Set.of(open.ids().get(3), open.ids().get(4), open.ids().get(5)),
+        assertEquals(Set.of(open.ids().get(3), open.ids().get(5)),
             new mage.target.common.TargetDefender(open.game().getCombat().getDefenders())
                 .possibleTargets(king, null, open.game()));
         // A General's choice is the combat's too: the one opponent beside them.
@@ -359,6 +360,8 @@ class KingsTableTest {
         Game game = table.game();
         UUID kingA = table.ids().get(1);
         UUID kingB = table.ids().get(4);
+        // The guard (v1.1.0, the house rule's own): King B is open once one of his Generals is out.
+        table.player(5).lostForced(game);
         Permanent attacker = creature(table, 1);
         Permanent blocker = creature(table, 4);
         game.getCombat().setAttacker(kingA);
@@ -426,17 +429,25 @@ class KingsTableTest {
         HumanGameRequest defaults = HumanGameRequest.parse("{\"format\": \"kings_table\"}", () -> 1L, true);
         assertEquals(GameFormat.KINGS_TABLE_COMMANDER, defaults.format());
         assertEquals(KingsTableRules.DEFAULT, defaults.kingsTable());
-        assertFalse(defaults.kingsTable().guardedKings(), "the guard is off unless the request names it");
         assertEquals(6, defaults.seats().size());
         assertEquals(1, defaults.humanSeats());
         assertEquals(240, defaults.turnCap(), "40 turns for each of the six players (v0.9.7)");
-        // The house rule's guard (v0.9.7) is a setting like the others, and the settings echo it.
-        HumanGameRequest guarded = HumanGameRequest.parse("{\"format\": \"kings_table\", \"kings_table\": "
-            + "{\"king_attacks_anyone\": true, \"guarded_kings\": true}}", () -> 1L, true);
-        assertEquals(new KingsTableRules(true, KingsTableRules.ALL_40, true, true), guarded.kingsTable());
-        assertTrue(guarded.kingsTable().json().get("guarded_kings").getAsBoolean());
-        assertEquals(new HumanGame.KingsTableSettings("commander", KingsTableRules.ALL_40, true, true),
-            HumanGame.KingsTableSettings.of(guarded.kingsTable()));
+        // The house rule's guard (v0.9.7) was a setting of its own until v1.1.0; it is the house rule's
+        // now. A request may still name it, whatever its value, and the settings echo the rule's.
+        for (boolean named : new boolean[] {true, false}) {
+            HumanGameRequest guarded = HumanGameRequest.parse("{\"format\": \"kings_table\", \"kings_table\": "
+                + "{\"king_attacks_anyone\": true, \"guarded_kings\": " + named + "}}", () -> 1L, true);
+            assertEquals(new KingsTableRules(true, KingsTableRules.ALL_40, true), guarded.kingsTable());
+            assertTrue(guarded.kingsTable().json().get("guarded_kings").getAsBoolean(), "named " + named);
+            assertEquals(new HumanGame.KingsTableSettings("commander", KingsTableRules.ALL_40, true, true),
+                HumanGame.KingsTableSettings.of(guarded.kingsTable()));
+        }
+        HumanGameRequest off = HumanGameRequest.parse("{\"format\": \"kings_table\", \"kings_table\": "
+            + "{\"king_attacks_anyone\": false, \"guarded_kings\": true}}", () -> 1L, true);
+        assertEquals(new KingsTableRules(true, KingsTableRules.ALL_40, false), off.kingsTable());
+        assertFalse(off.kingsTable().json().get("guarded_kings").getAsBoolean(), "no house rule, no guard");
+        assertThrows(JsonRequest.Invalid.class, () -> HumanGameRequest.parse("{\"format\": \"kings_table\", "
+            + "\"kings_table\": {\"guarded_kings\": \"yes\"}}", () -> 1L, true), "still a boolean");
         assertThrows(JsonRequest.Invalid.class, () -> HumanGameRequest.parse(
             "{\"format\": \"kings_table\", \"kings_table\": {\"guarded_kings\": \"yes\"}}", () -> 1L, true));
         assertThrows(JsonRequest.Invalid.class, () -> HumanGameRequest.parse(
@@ -491,7 +502,7 @@ class KingsTableTest {
         HumanGame.Snapshot last = played.last();
         assertEquals("kings_table", last.settings().format());
         assertEquals("kings_table_commander", last.settings().rulesProfile());
-        assertEquals(new HumanGame.KingsTableSettings("commander", KingsTableRules.GENERALS_20_KINGS_40, true, false),
+        assertEquals(new HumanGame.KingsTableSettings("commander", KingsTableRules.GENERALS_20_KINGS_40, true, true),
             last.settings().kingsTable());
         SeatView.PlayerState you = last.view().you();
         assertEquals("king", you.role());
@@ -517,11 +528,11 @@ class KingsTableTest {
                    List<String> violations, int engineErrors, String criticalError) {}
 
     /**
-     * Six bots play whole games in each deck format, with and without the house rule, and (v0.9.7)
-     * under the house rule's guard, as the campaign's court plays. Every attack must go at a player
+     * Six bots play whole games in each deck format, with and without the house rule (which since
+     * v1.1.0 always holds its guard, as the campaign's court plays). Every attack must go at a player
      * the table's rules allow at that moment, never at a teammate; with the house rule off no King
-     * attacks while both their Generals live; under the guard no King attacks a King whose Generals
-     * both live; the first turn is a King's; a finished game has a winning team (all its players
+     * attacks while both their Generals live; under the house rule no King attacks a King whose
+     * Generals both live; the first turn is a King's; a finished game has a winning team (all its players
      * still in the game) or a draw.
      */
     @Test
@@ -536,7 +547,6 @@ class KingsTableTest {
                     anyone));
             }
         }
-        tables.add(new KingsTableRules(true, KingsTableRules.ALL_20, true, true));
         for (KingsTableRules rules : tables) {
             BotGame played = playBots(rules, seed++, 40);
             System.out.println("King's Table bots, " + rules + ": " + played);
@@ -654,9 +664,9 @@ class KingsTableTest {
                     violations.add(attack + ": a King attacked while both their Generals live");
                 }
             }
-            // The guard (v0.9.7), counted here by itself: a King never attacks a King whose two
-            // Generals are both still in the game.
-            if (table.rules().guardedKings() && KingsTableRules.king(from) && KingsTableRules.king(to)
+            // The guard (v0.9.7; the house rule's own since v1.1.0), counted here by itself: a King
+            // never attacks a King whose two Generals are both still in the game.
+            if (table.rules().kingAttacksAnyone() && KingsTableRules.king(from) && KingsTableRules.king(to)
                 && table.team(KingsTableRules.team(to)).stream().filter(id -> !id.equals(defender))
                     .allMatch(id -> game.getPlayer(id).isInGame())) {
                 violations.add(attack + ": a King attacked a King both of whose Generals live");

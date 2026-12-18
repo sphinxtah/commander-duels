@@ -8481,7 +8481,10 @@ export interface components {
         KingsTableChange: {
             /** Deck Format */
             deck_format?: ("legacy" | "commander") | null;
-            /** Guarded Kings */
+            /**
+             * Guarded Kings
+             * @description Accepted and ignored since v1.1.0: the guard is the house rule's own.
+             */
             guarded_kings?: boolean | null;
             /** King Attacks Anyone */
             king_attacks_anyone?: boolean | null;
@@ -8503,13 +8506,13 @@ export interface components {
             deck_format: "legacy" | "commander";
             /**
              * Guarded Kings
-             * @description The house rule's guard (v0.9.7, "Generals guard their King"): a King may attack the other King only once one of that King's Generals is defeated, and the opposing Generals at any time. It changes nothing while king_attacks_anyone is false.
+             * @description The house rule's guard (v0.9.7, "Generals guard their King"), a setting of its own until v1.1.0. Since then always the same as king_attacks_anyone: a value sent is ignored, and the settings answer the house rule's.
              * @default false
              */
             guarded_kings: boolean;
             /**
              * King Attacks Anyone
-             * @description House rule: a King may attack any opponent, not only those in range.
+             * @description House rule: a King may attack any opposing General, not only those in range, and the other King only once one of that King's Generals is defeated (the guard, part of the rule since v1.1.0).
              * @default false
              */
             king_attacks_anyone: boolean;

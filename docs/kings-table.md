@@ -1,6 +1,6 @@
 # King's Table (v0.8.7)
 
-King's Table is the owner's six-player mode: Magic's Emperor variant (rule 809) with the owner's settings and one house rule, which since v0.9.7 has a guard. Two teams of three each have a **King**, the variant's emperor, and two **Generals**. A team wins when the other team's King is out. "King" and "General" are player roles, apart from commanders and the monarch: losing a commander changes neither.
+King's Table is the owner's six-player mode: Magic's Emperor variant (rule 809) with the owner's settings and one house rule, which since v1.1.0 always guards the Kings (v0.9.7's guard, a setting of its own until then). Two teams of three each have a **King**, the variant's emperor, and two **Generals**. A team wins when the other team's King is out. "King" and "General" are player roles, apart from commanders and the monarch: losing a commander changes neither.
 
 It is played at [tables](tables.md#kings-table-v087), with humans in any seats and bots filling the rest, and on the practice table, one player and five bots. It isn't in the public queues. The owner asked for it on 2026-11-03 as "Emperor", renamed King's Table the same day.
 
@@ -12,8 +12,7 @@ The host picks them before the game. Every combination plays. The table shows th
 | --- | --- | --- |
 | Deck format, for all six players | Legacy or Commander | Commander |
 | Starting life | Everyone 20, everyone 40, or Generals 20 and Kings 40 | Everyone 40 |
-| House rule: "King can attack anyone" | Off or on | Off at a table; on in a practice game (v0.9.1) |
-| The house rule's guard: "Generals guard their King" (v0.9.7) | Off or on, with the house rule on | Off; on at [the campaign's court](campaign.md) |
+| House rule: "King can attack anyone", guarding the Kings | Off or on | Off at a table; on in a practice game (v0.9.1) and at [the campaign's court](campaign.md) |
 
 - **Legacy decks.** They use the format's own legality and banned list: at least 60 cards and four copies at most. There are no commanders, no commander tax and no commander damage. Single games have no sideboard.
 - **Commander decks.** They use the format's own legality and banned list: 100 cards with a commander or a legal pair, singleton and colour identity. Every player has their own commander, Generals included, with the command zone, commander tax and 21 combat damage from one commander (903.10a). That 21 holds at any starting life and counts across control and zone changes. Noncombat damage doesn't count.
@@ -59,23 +58,20 @@ A General reaches one seat each way and a King two (809.4a). A player is always 
 - **At the start.** Each General faces the opposing General beside them, and neither King can attack.
 - **After eliminations.** A player leaving opens new neighbours at once, and new range at the next turn. Eliminating a General never opens the whole table.
 
-**With the house rule on.** Either King's creatures may attack any opponent still in the game, the other King included, even while all four Generals live. That also covers the planeswalkers and battles those opponents defend. The King's attackers may be split among them. Every other attack requirement, restriction and cost still applies.
+**With the house rule on.** Either King's creatures may attack either opposing General, whatever the range, and the planeswalkers and battles they defend, but not the other King while both of that King's Generals are still in the game (the guard). The King's attackers may be split among those it may attack. Every other attack requirement, restriction and cost still applies.
 
-- **The Generals.** They keep the usual restriction.
-- **Who the permission follows.** It goes with the attacking player, the creatures' controller: a King's creature that a General controls attacks as the General's.
-
-**With the house rule's guard on (v0.9.7, "Generals guard their King").** The owner's rule of 2026-11-10 for the campaign's court: "Kings can attack anyone, except other kings, unless a general is defeated."
-
-- **From the start.** Either King's creatures may attack either opposing General, and the planeswalkers and battles they defend, but not the other King.
+- **The owner's rule.** "Kings can attack anyone, except other kings, unless a general is defeated" (2026-11-10, for the campaign's court, where it was a setting of its own, "Generals guard their King"). Since v1.1.0 it is the house rule itself, at every table (the owner, 2026-12-18: "kings can attack any opposing general, but not the opposing king. The kings cannot attack each other, though, until one of the generals on the opposing side is taken out"). Until then the house rule alone let a King attack the other King from the first turn.
 - **Once a General is out.** A King may attack the other King as soon as one of *that* King's Generals is out of the game: defeated, conceded or removed. Which of the two doesn't matter. The guard is each King's own: beating one of team B's Generals opens team B's King to team A's King, and team A's King stays guarded while both of its Generals stand.
-- **The Generals** attack as ever: the opponent beside them and in range, which is the opposing King once the General facing them is out.
-- **It belongs to the house rule.** With the house rule off the guard changes nothing: by 809.4b the two Kings sit beside each other only once the Generals on one side of the table are both out, one of each King's. The setting is offered only with the house rule on, and turning the house rule off in the app turns it off.
-- **In the engine** it is one more test in the single attack hook (`KingsTable.attackable`, `KingsTable.guarded`), so the seat views' `attackable` flags, the bots' attack plans and combat across range follow it.
+- **The Generals.** They keep the usual restriction: the opponent beside them and in range, which is the opposing King once the General facing them is out.
+- **Who the permission follows.** It goes with the attacking player, the creatures' controller: a King's creature that a General controls attacks as the General's.
+- **With the house rule off** the guard has nothing to add: by 809.4b the two Kings sit beside each other only once the Generals on one side of the table are both out, one of each King's.
+- **Settings from before v1.1.0.** `guarded_kings` stays in the settings as the house rule's mirror: a table, a saved Play setup or a request that asked the guard off with the house rule on plays guarded, and one that asked it on with the house rule off plays as the house rule off. The forms offer the house rule alone.
+- **In the engine** the guard is one more test in the single attack hook (`KingsTable.attackable`, `KingsTable.guarded`), so the seat views' `attackable` flags, the bots' attack plans and combat across range follow it.
 
 **Choosing whom to attack (fixed in v0.9.8).** When an attacker has more than one thing it may attack, the player is asked which: every player the rules above let them attack, with the planeswalkers and battles those players defend, whatever the range.
 
 - **The owner's report.** At the campaign's court, Liliana's Contract made both of The Sphinx's Generals lose at the player's upkeep, and in that turn's combat neither The Sphinx nor his planeswalker could be chosen. The guard had fallen and the combat named both, but the choice kept to the attacking player's range, which is set as a turn begins, so it offered nothing.
-- **Who else it reached.** Any King the house rule let a human King attack across range, whenever there was a second thing to attack: the faraway King beside the Generals (without the guard, since v0.8.7), or a King with a planeswalker or a battle. With one thing to attack nothing is asked, which hid it.
+- **Who else it reached.** Any King the house rule let a human King attack across range, whenever there was a second thing to attack: the faraway King beside the Generals (before v1.1.0, without the guard), or a King with a planeswalker or a battle. With one thing to attack nothing is asked, which hid it.
 - **What stays.** Range still holds for spells, abilities and effects until the next turn begins: only the attack reaches across it.
 
 **Combat across range.** An attack that the house rule sends out of range is a whole combat:
@@ -126,7 +122,7 @@ The owner's rule, after a bot General destroyed one of his creatures with a spel
 ## In the engine
 
 - **Game classes.** `KingsTableGame` (Legacy decks) and `KingsTableCommanderGame` (Commander decks) share `KingsTable`'s rules. `KingsTableRules` holds the settings and the seats.
-- **The request.** `"format": "kings_table"`, six seats, and `"kings_table": {"deck_format", "life", "king_attacks_anyone", "guarded_kings"}` (the last since v0.9.7; each left out takes its default). A starting seat must be a King's. Without one, a King drawn at random starts. A request without a `turn_cap` takes 240 turns, 40 for each of the six players (v0.9.7).
+- **The request.** `"format": "kings_table"`, six seats, and `"kings_table": {"deck_format", "life", "king_attacks_anyone"}` (each left out takes its default; `guarded_kings`, from v0.9.7, is still accepted and since v1.1.0 ignored, and the settings echo it as the house rule). A starting seat must be a King's. Without one, a King drawn at random starts. A request without a `turn_cap` takes 240 turns, 40 for each of the six players (v0.9.7).
 - **The seat views.** Each player carries `team`, `role`, `starting_life`, `in_range` and `attackable`. The settings echo `kings_table` ([the seat-view contract](../contracts/engine-seat-view.schema.json)).
 - **XMage patch 0011** ([the patches](../engine/xmage/patches/README.md)):
   - **Allies.** Players of a team who keep their own turns, apart from patch 0001's shared-turn teammates.
@@ -140,7 +136,7 @@ The owner's rule, after a bot General destroyed one of his creatures with a spel
 - **`KingsTableTest`.** It covers the owner's acceptance checks:
   - every setting combination, each seat's starting life, team and range;
   - the Kings' attacks with the house rule off and on;
-  - the guard (v0.9.7): a King attacking the opposing Generals from the start and the other King only once one of that King's Generals is out, each King by its own Generals, and the guard changing nothing with the house rule off;
+  - the guard (v0.9.7; the house rule's own since v1.1.0): a King attacking the opposing Generals from the start and the other King only once one of that King's Generals is out, each King by its own Generals; a request's `guarded_kings` read and ignored;
   - a General's exit opening neighbours at once and range at the next turn;
   - a King's loss ending the game for the whole team, a General out earlier included, and both Kings at once as a draw;
   - a King's attack across range: blocks, and no new targets or "each opponent";
@@ -152,6 +148,6 @@ The owner's rule, after a bot General destroyed one of his creatures with a spel
 
 ## Not built, or to watch in play
 
-- **Bots and the house rule.** A bot King rarely uses it: the bots plan attacks at every player they may attack, but seldom choose the faraway King.
+- **Bots and the house rule.** The bots plan attacks at every player they may attack: under the house rule a bot King's choices are the two opposing Generals until one of them is out, and only then the other King (v1.1.0; before it, the faraway King from the start, which they seldom chose).
 - **Effects that make a player win or stop a player losing.** Cards rarely do this, and these edge cases follow XMage's own range rules (801.14 to 801.16). If a General of a beaten team "can't lose", the game still ends and their team still loses.
 - **XMage's range of influence.** Range is XMage's own for every card. A few cards' code may not follow limited range (XMage's own note on `getPlayersInRange`). Watch for any card that reaches a player out of range.
