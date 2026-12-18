@@ -30,6 +30,7 @@ import mage.MageItem;
 import mage.MageObject;
 import mage.abilities.Ability;
 import mage.abilities.ActivatedAbility;
+import mage.abilities.Mode;
 import mage.abilities.PlayLandAbility;
 import mage.abilities.SpellAbility;
 import mage.abilities.costs.Cost;
@@ -787,8 +788,9 @@ class FairBot extends ComputerPlayerControllableProxy {
     /**
      * King's Table (v1.0.8): the search leaves out every option that would hinder an ally of the
      * player whose option it is ({@link AllyGuard#hindersAlly}): Counterspell aimed at the King's
-     * spell, Doom Blade at the King's creature. The game would refuse those targets anyway; leaving
-     * them out spares the search a copy of the game for each.
+     * spell, Doom Blade at the King's creature, and since v1.0.9 Oko's +1 at the King's Voltaic Key,
+     * whatever XMage calls it. The game would refuse those targets anyway; leaving them out spares
+     * the search the line of play.
      */
     private void spareAllies(Game game, List<Ability> allActions) {
         if (!AllyGuard.guards(game)) {
@@ -1040,8 +1042,8 @@ class FairBot extends ComputerPlayerControllableProxy {
     }
 
     /**
-     * King's Table (v1.0.8): XMage's choice of targets, but never an ally's object for a harmful
-     * effect ({@link #spareAllies(boolean, Outcome, Target, Ability, Game)}).
+     * King's Table (v1.0.8): XMage's choice of targets, but never an ally's object for an effect that
+     * hinders ({@link #spareAllies(boolean, Outcome, Target, Ability, Game)}).
      */
     @Override
     public boolean chooseTarget(Outcome outcome, Target target, Ability source, Game game) {
@@ -1067,9 +1069,14 @@ class FairBot extends ComputerPlayerControllableProxy {
      * completed without an ally's object stays incomplete, so the spell is not cast and a triggered
      * ability does nothing. Not while another player controls this bot (723.5): then the choice is
      * theirs.
+     *
+     * <p>v1.0.9: the same for an effect XMage calls good and that hinders all the same, by its
+     * wording or when tried on a copy of the game ({@link AllyGuard#hindrance}): Oko, Thief of
+     * Crowns' +1, which XMage aims at its own side's objects, the King's Voltaic Key among them. Such
+     * an effect is then aimed as the harmful one it is: at an opponent's object first.
      */
     private boolean spareAllies(boolean chosen, Outcome outcome, Target target, Ability source, Game game) {
-        if (!isGameUnderControl() || !AllyGuard.guards(game) || !AllyGuard.harmful(outcome)) {
+        if (!isGameUnderControl() || !AllyGuard.guards(game)) {
             return chosen;
         }
         UUID chooser = target.getAffectedAbilityControllerId(getId());
@@ -1077,9 +1084,14 @@ class FairBot extends ComputerPlayerControllableProxy {
         if (aimed.isEmpty()) {
             return chosen;
         }
+        boolean harmful = AllyGuard.harmful(outcome);
+        if (!harmful && !(aimsThrough(source, target) && AllyGuard.hindersAlly(source, game))) {
+            return chosen;
+        }
         stats.spared.incrementAndGet();
         aimed.forEach(target::remove);
-        PossibleTargetsSelector others = new PossibleTargetsSelector(outcome, target, chooser, source, game);
+        Outcome as = harmful ? outcome : Outcome.Detriment;
+        PossibleTargetsSelector others = new PossibleTargetsSelector(as, target, chooser, source, game);
         others.findNewTargets(null);
         List<MageItem> candidates = new ArrayList<>(others.getGoodTargets());
         candidates.addAll(others.getBadTargets());
@@ -1100,6 +1112,20 @@ class FairBot extends ComputerPlayerControllableProxy {
             }
         }
         return enough(target);
+    }
+
+    /** Whether the target being chosen is one of the spell's or ability's own (not a choice made as it resolves). */
+    private static boolean aimsThrough(Ability source, Target target) {
+        if (source == null) {
+            return false;
+        }
+        for (UUID modeId : source.getModes().getSelectedModes()) {
+            Mode mode = source.getModes().get(modeId);
+            if (mode != null && mode.getTargets().stream().anyMatch(own -> own == target)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**

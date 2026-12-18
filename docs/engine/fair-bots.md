@@ -197,7 +197,29 @@ Since v1.0.8 (`AllyGuard`), at King's Table only:
 
 Human players are not limited, and other formats are unchanged (Two-Headed Giant's teammates share a turn and were left as they were). Effects without targets are weighed as before: the search counts teammates' permanents on the bot's own side, so a board wipe that kills more of the team's than of the opponents' scores worse than passing, but a King's life is not in a General's score.
 
-`KingsTableAlliesTest`: Generals holding Counterspell with two Islands let their human King's Pyroclasm resolve, though it kills their own Bears (before v1.0.8 the Right General countered it); a General that plays what comes to hand at every main-phase priority, holding only Doom Blade with the King's Bears the only creature in its range, does not cast it (before, the Bears died); and the guards read directly at a table.
+### Judged by what it does (v1.0.9)
+
+The owner, at King's Table on 2026-12-18: his bot General cast Oko, Thief of Crowns and aimed the +1 ("Target artifact or creature loses all abilities and becomes a green Elk creature with base power and toughness 3/3") at his Voltaic Key. "That's not the kind of moves an ally makes."
+
+Reproduced at a table (`KingsTableAlliesTest.aBotGeneralNeverMakesAnElkOfItsKingsKey`, failing on v1.0.8): a General with Oko, its King's Key the only artifact or creature in its range, made an Elk of it in its first main phase. The cause was in v1.0.8's own rule: **harmful was XMage's outcome of the effect, and that outcome is a hint to XMage's AI, not what the card does.** XMage gives Oko's +1 the outcome Benefit (its AI should aim it at its own Food), and gives a good outcome to Turn to Frog and Snakeform (`BecomesCreatureTargetEffect`), to a flicker (Otherworldly Journey), to "choose new targets for target spell" (Neutral). The guard let those through; XMage's choice of targets prefers its own side for a good outcome, teammates' objects included; and to the search a 3/3 on its own side scored higher than a Food.
+
+Since v1.0.9 the three guards ask `AllyGuard.hindrance`, which reads an aim at a teammate three ways. Any one refuses it:
+
+1. **The label**, as before: a harmful outcome pointing at the teammate's object.
+2. **The wording** (`AllyGuard.TAKES`): the rules text of the mode that is aimed, lower-cased, matched against words that take away or bind: destroy, exile, sacrifice, counter target, return or put (it, target…) to a hand, library or graveyard, loses, can't attack or block (and the like), doesn't untap, skip, discard, mill, deals damage, tap (not untap), a minus in "gets +X/-Y", becomes, base power, switch, exchange, gains control, phases out, fights, goad, detain, change the target, new targets, shuffle, transform, face down, "if able", must attack or block, remove, a -1/-1 or stun counter, unless, under your control. For a permanent spell (an Aura, whose spell says only what it enchants) the whole card's text is read. It is blunt on purpose: it also catches what no copy of the game shows yet (Berserk's "destroy that creature" at the end step), and a text it stops wrongly is help the bot gives itself instead.
+3. **The trial** (`AllyTrial`): a copy of the game (every seat a computer player, as in XMage's own search), the spell's or ability's effects applied with the targets chosen so far, and the teammates' sides compared before and after. A loss is:
+   - a teammate with less life, a smaller hand, fewer cards in the library than were drawn, more poison or rad counters, or out of the game;
+   - a permanent they controlled that is gone, under another's control, phased out, newly tapped, face down or transformed, renamed, of other types or colour, without an ability it had (by rules text), a creature with less power or toughness, more damage, fewer counters of a kind, new counters other than +1/+1, shield, loyalty, defense, charge or a keyword's, without something that was attached to it, or with one more restriction or requirement applying to it;
+   - a spell or ability of theirs on the stack gone, or with other targets;
+   - a card in their graveyard anywhere but there, their hand or the battlefield under their control.
+
+   The trial pays no cost and resolves nothing else, so a permanent spell's own arrival (an Aura attaching) is not in it: those go by label and wording. A trial that fails counts as a loss. A trial runs nothing inside itself: what the copy's players choose meanwhile is read by label and wording. Measured over the King's Table tests' games: 562 trials, 2.2 ms each.
+
+A bot's own choice of targets (`FairBot.spareAllies`) now also puts back a teammate's object XMage chose for an effect it calls good, when the aim hinders by wording or trial, and then aims it as the harmful effect it is: at an opponent's object first, then its own. Oko's +1, the King's Bears and Key and an opposing Hill Giant in range: the Giant.
+
+Help still goes through all three: Giant Growth, Burst of Strength (a +1/+1 counter and an untap), Death Ward (regenerate), Mending Hands (prevent damage), Stave Off (protection) and Rancor on the King's creature, Natural Spring on the King.
+
+`KingsTableAlliesTest`: Generals holding Counterspell with two Islands let their human King's Pyroclasm resolve, though it kills their own Bears (before v1.0.8 the Right General countered it); a General that plays what comes to hand at every main-phase priority, holding only Doom Blade with the King's Bears the only creature in its range, does not cast it (before, the Bears died); and the guards read directly at a table. Since v1.0.9: the General with Oko leaves its King's Voltaic Key alone and makes a Food (before, the Key was an Elk); the guard is read aim by aim for sixteen spells and Oko, by wording and by trial; and the patterns of the wording are read against eleven texts that help and twenty that take.
 
 ## Sacrifice outlets left alone (v0.9.8)
 
