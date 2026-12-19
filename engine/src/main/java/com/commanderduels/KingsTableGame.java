@@ -67,6 +67,10 @@ final class KingsTableGame extends GameImpl {
         if (event.getType() == GameEvent.EventType.TARGETS_VALID && AllyGuard.vetoes(this, targetAbility)) {
             return true;
         }
+        // v1.1.2: nor a spell that would sweep its own team, whatever it is aimed at (Balance).
+        if (event.getType() == GameEvent.EventType.CAST_SPELL_LATE && AllyGuard.keeps(this, targetAbility)) {
+            return true;
+        }
         return super.replaceEvent(event, targetAbility);
     }
 

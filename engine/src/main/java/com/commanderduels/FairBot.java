@@ -256,7 +256,8 @@ class FairBot extends ComputerPlayerControllableProxy {
         private final AtomicLong idle = new AtomicLong();
         private final AtomicLong stood = new AtomicLong();
         // King's Table (v1.0.8): options a search left out and targets put back because they
-        // would have hindered an ally.
+        // would have hindered an ally; since v1.1.2 also spells and abilities the bot was kept
+        // from because they would have swept its own team.
         private final AtomicLong spared = new AtomicLong();
 
         /** Determinized copies made: one per search. */
@@ -797,8 +798,36 @@ class FairBot extends ComputerPlayerControllableProxy {
             return;
         }
         int before = allActions.size();
-        allActions.removeIf(action -> AllyGuard.hindersAlly(action, game));
+        // v1.1.2: an activated ability that would sweep its own team (Nevinyrral's Disk, Pestilence)
+        // is left out here. A spell that would is refused by the game as the copy casts it, with the
+        // X and the modes it is then cast for.
+        allActions.removeIf(action -> AllyGuard.hindersAlly(action, game)
+            || (!(action instanceof SpellAbility) && AllyGuard.sweeps(action, game) != null));
         stats.spared.addAndGet(before - allActions.size());
+    }
+
+    /** King's Table (v1.1.2): the game kept this bot from a spell or ability that would have swept its team. */
+    void sparedAnAlly() {
+        stats.spared.incrementAndGet();
+    }
+
+    /**
+     * King's Table (v1.1.2): an activated ability is stopped here when it would sweep the bot's own
+     * team ({@link AllyGuard#keeps}): XMage asks the game nothing before an ability without targets
+     * is paid for, as it does for a spell. Only in the real game and for the bot's own decisions; a
+     * search's copies never list such an ability ({@link #spareAllies(Game, List)}).
+     */
+    @Override
+    public boolean activateAbility(ActivatedAbility ability, Game game) {
+        if (ability != null && !(ability instanceof SpellAbility) && ability.isNonManaActivatedAbility()
+                && !game.isSimulation() && isGameUnderControl() && AllyGuard.guards(game)) {
+            Ability asked = ability.copy();
+            asked.setControllerId(getId());
+            if (AllyGuard.keeps(game, asked)) {
+                return false;
+            }
+        }
+        return super.activateAbility(ability, game);
     }
 
     /**

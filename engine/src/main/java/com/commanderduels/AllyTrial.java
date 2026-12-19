@@ -10,6 +10,8 @@ import java.util.TreeSet;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicLong;
 import mage.abilities.Ability;
+import mage.abilities.SpellAbility;
+import mage.abilities.costs.VariableCost;
 import mage.cards.Card;
 import mage.constants.Zone;
 import mage.counters.Counter;
@@ -31,8 +33,9 @@ import mage.players.Player;
  * what they have after. Anything less is a loss, and the aim is refused ({@link AllyGuard}):
  *
  * <ul>
- *   <li>a teammate: less life, a smaller hand, cards gone from the library other than drawn, more
- *       poison or rad counters, out of the game;
+ *   <li>a teammate: less life, a smaller hand or a card gone from it other than onto the battlefield
+ *       (v1.1.2: a hand shuffled away and drawn again is not the hand they had), cards gone from the
+ *       library other than drawn, more poison or rad counters, out of the game;
  *   <li>a permanent they control: gone, under another's control, phased out, newly tapped, turned
  *       face down or over, renamed, of other types or colour, without an ability it had, weaker (a
  *       creature's power or toughness), more damaged, with fewer counters of a kind or with new ones
@@ -45,7 +48,14 @@ import mage.players.Player;
  *
  * <p>The trial applies the spell's or ability's effects with the targets chosen so far; it pays no
  * cost and resolves nothing else. A permanent spell's own arrival (an Aura's attachment) is therefore
- * not seen: those are read by label and wording. A trial that cannot be run counts as a loss.
+ * not seen: those are read by label and wording. A trial of an aim at a teammate that cannot be run
+ * counts as a loss.
+ *
+ * <p>v1.1.2 (the owner's report of 2026-12-19: his bot General's Balance took three of his lands, his
+ * commander, another creature and three cards from his hand): the same trial judges what is aimed at
+ * no teammate at all ({@link AllyGuard#sweeps}). Every mode a spell was cast with is tried, with the X it was cast
+ * for. There a trial that cannot be run settles nothing, and the spell is cast: a bot that could no
+ * longer cast a card because its trial fails would be a worse teammate than one that sometimes errs.
  */
 final class AllyTrial {
     private AllyTrial() {}
@@ -208,12 +218,13 @@ final class AllyTrial {
 
     /** Everything the allies have, by what it is. */
     private record Sides(Map<UUID, Seat> seats, Map<UUID, Thing> things, Map<UUID, Cast> casts,
-                         Map<UUID, UUID> buried) {
+                         Map<UUID, UUID> buried, Map<UUID, UUID> held) {
         static Sides of(Game game, Set<UUID> allies) {
             Map<UUID, Seat> seats = new HashMap<>();
             Map<UUID, Thing> things = new HashMap<>();
             Map<UUID, Cast> casts = new HashMap<>();
             Map<UUID, UUID> buried = new HashMap<>();
+            Map<UUID, UUID> held = new HashMap<>();
             for (UUID allyId : allies) {
                 Player ally = game.getPlayer(allyId);
                 if (ally == null) {
@@ -228,21 +239,33 @@ final class AllyTrial {
                 for (UUID cardId : ally.getGraveyard()) {
                     buried.put(cardId, allyId);
                 }
+                for (UUID cardId : ally.getHand()) {
+                    held.put(cardId, allyId);
+                }
             }
             for (StackObject object : game.getStack()) {
                 if (allies.contains(object.getControllerId())) {
                     casts.put(object.getId(), Cast.of(object));
                 }
             }
-            return new Sides(seats, things, casts, buried);
+            return new Sides(seats, things, casts, buried, held);
         }
     }
 
     /**
      * What an ally of the ability's controller would lose if its effects were applied now, with the
-     * targets chosen so far, in words for a log; null when nothing. Inside another trial: null.
+     * targets chosen so far, in words for a log; null when nothing. Inside another trial: null. A
+     * trial that cannot be run is a loss.
      */
     static String loss(Game game, Ability ability, Set<UUID> allies) {
+        return loss(game, ability, allies, true);
+    }
+
+    /**
+     * As {@link #loss(Game, Ability, Set)}; a trial that cannot be run is a loss only when
+     * {@code unrunIsLoss}, and otherwise settles nothing (null).
+     */
+    static String loss(Game game, Ability ability, Set<UUID> allies, boolean unrunIsLoss) {
         if (RUNNING.get()) {
             return null;
         }
@@ -254,7 +277,7 @@ final class AllyTrial {
             loss = tried(game, ability, allies);
         } catch (RuntimeException | StackOverflowError failure) {
             FAILURES.incrementAndGet();
-            loss = "the trial could not be run: " + failure;
+            loss = unrunIsLoss ? "the trial could not be run: " + failure : null;
         } finally {
             RUNNING.set(Boolean.FALSE);
             NANOS.addAndGet(System.nanoTime() - started);
@@ -279,7 +302,17 @@ final class AllyTrial {
             sim.getState().getPlayers().put(copied.getId(), player);
         }
         Ability probe = ability.copy();
-        probe.resolve(sim);
+        announceX(probe);
+        if (probe instanceof SpellAbility) {
+            // A spell resolves one mode at a time (XMage's Spell does the walking): each mode it was
+            // cast with is tried, not only the one that happens to be active.
+            for (UUID modeId : new ArrayList<>(probe.getModes().getSelectedModes())) {
+                probe.getModes().setActiveMode(modeId);
+                probe.resolve(sim);
+            }
+        } else {
+            probe.resolve(sim);
+        }
         // The events of the resolution are handled and every continuous effect applied again. No
         // state-based action is needed: what would die of it shows as weaker or damaged already.
         sim.processAction();
@@ -304,6 +337,18 @@ final class AllyTrial {
                 return "a teammate's spell or ability: " + (object == null ? "gone" : "aimed elsewhere");
             }
         }
+        for (Map.Entry<UUID, UUID> card : before.held.entrySet()) {
+            Zone zone = sim.getState().getZone(card.getKey());
+            Player ally = sim.getPlayer(card.getValue());
+            if (zone == Zone.HAND && ally != null && ally.getHand().contains(card.getKey())) {
+                continue;
+            }
+            Permanent permanent = zone == Zone.BATTLEFIELD ? sim.getPermanent(card.getKey()) : null;
+            if (permanent == null || !card.getValue().equals(permanent.getControllerId())) {
+                // Not named: a hand is its player's own knowledge.
+                return "a teammate: a card out of their hand";
+            }
+        }
         for (Map.Entry<UUID, UUID> card : before.buried.entrySet()) {
             Zone zone = sim.getState().getZone(card.getKey());
             if (zone == Zone.GRAVEYARD || zone == Zone.HAND) {
@@ -316,5 +361,21 @@ final class AllyTrial {
             }
         }
         return null;
+    }
+
+    /**
+     * The X a search's option was listed for, said as XMage says it when the spell is cast: an
+     * effect reads X from the ability's cost tags, which an option that has only its mana cost set
+     * does not carry yet (Earthquake for 5 would be tried as Earthquake for nothing).
+     */
+    private static void announceX(Ability probe) {
+        Map<String, Object> tags = probe.getCostsTagMap();
+        if (tags != null && tags.containsKey("X")) {
+            return;
+        }
+        List<VariableCost> variable = probe.getManaCostsToPay().getVariableCosts();
+        if (!variable.isEmpty() && variable.get(0).getAmount() > 0) {
+            probe.setCostsTag("X", variable.get(0).getAmount());
+        }
     }
 }

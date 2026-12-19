@@ -113,7 +113,7 @@ The live site's v0.9.10, from the owner's browser: 13.0 s for the practice game'
 | `kept_shallow` | Searches kept shallow for a heavy game or a heap under pressure |
 | `response_searches` | Since v0.9.14: searches that had a response's share of a round, not the bot's whole budget ([fair bots](fair-bots.md#a-round-of-responses-v0914)) |
 | `nothing_to_play`, `stood_by_passes` | Since v1.0.5: responses passed at once because the bot had nothing it could play, and because it stood by a pass while the stack was worked down ([fair bots](fair-bots.md#a-pass-stood-by-v105)) |
-| `allies_spared` | Since v1.0.8, King's Table only: options the searches left out and targets put back because they would have hindered a teammate ([fair bots](fair-bots.md#teammates-spared-at-kings-table-v108)); since v1.0.9 also those that hinder by their wording or when tried on a copy of the game ([fair bots](fair-bots.md#judged-by-what-it-does-v109)) |
+| `allies_spared` | Since v1.0.8, King's Table only: options the searches left out and targets put back because they would have hindered a teammate ([fair bots](fair-bots.md#teammates-spared-at-kings-table-v108)); since v1.0.9 also those that hinder by their wording or when tried on a copy of the game ([fair bots](fair-bots.md#judged-by-what-it-does-v109)); since v1.1.2 also spells and abilities a bot was kept from in the game itself because they would have swept its own team ([fair bots](fair-bots.md#what-sweeps-v112)) |
 | `passed_unsearched` | Decisions where the search could not start or did not stop: the bot passed, a legal move |
 | `failed` | Searches XMage's simulation ended with an error |
 | `weaker_habits` | A weaker bot's slips, naive plays and the like: its skill, never a shortage |
