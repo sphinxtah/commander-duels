@@ -952,17 +952,24 @@ describe("Planeswalker portraits (v0.3.1)", () => {
   });
 
   it("take the sharper file at 4K, keeping the one shown until it comes", async () => {
-    const table = new Table("duel", allied());
+    const table = new Table("duel", allied("chandra"));
     await table.start("none");
-    const small = table.internals.portraitPictures.get("rowan|256|false");
+    const small = table.internals.portraitPictures.get("chandra|256|true");
+    expect(small).toBeInstanceOf(Texture);
     portraits = "hang";
     table.scene.resize(stageFit(3840, 2160, 1));
     await new Promise((resolve) => setTimeout(resolve, 350));
     await run(50);
-    expect(asked()).toContain("/portraits/rowan-512.webp");
-    const yours = table.internals.portraits.get(0)!;
-    expect(yours.picture.visible).toBe(true);
-    expect(yours.picture.texture).toBe(small);
+    // The opponent's diamond is 124 su a side: 322 device pixels of picture at 4K.
+    expect(asked()).toContain("/portraits/chandra-512.webp");
+    const theirs = table.internals.portraits.get(1)!;
+    expect(theirs.picture.visible).toBe(true);
+    expect(theirs.picture.texture).toBe(small);
+    // Your own is 96 su a side since v1.1.2, 250 device pixels at 4K: its 256 file is enough.
+    expect(asked()).not.toContain("/portraits/rowan-512.webp");
+    expect(table.internals.portraits.get(0)!.picture.texture).toBe(
+      table.internals.portraitPictures.get("rowan|256|false"),
+    );
     table.scene.destroy();
     // Stopping the scene stops the request; nothing arrives after it.
     expect(table.internals.portraitLoads.size).toBe(0);

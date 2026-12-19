@@ -1,10 +1,10 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { client } from "../api";
 import { GameContext, type GameContextValue } from "./Board";
 import type { GameState } from "./connection";
 import { objectIndex, optionsByObject, optionsBySeat } from "./model";
-import { PromptPanel } from "./PromptPanel";
+import { PromptPanel, SETTLE_MS } from "./PromptPanel";
 import type { TimerView } from "./table/types";
 import type {
   AmountEntry,
@@ -553,6 +553,245 @@ describe("paying mana", () => {
         button.getAttribute("data-option"),
       ),
     ).toEqual(["3", "1", "2"]);
+  });
+});
+
+describe("the choices keep their place (v1.1.2)", () => {
+  // The owner's report of 2026-12-19: paying from his mana pool, the cost's line shrank, the
+  // choices slid up under his pointer, and the next press sacrificed his Black Lotus.
+  const source = (id: string, label: string): PromptOption => ({
+    ...option(id, "tap_source"),
+    label,
+  });
+  const pay = (
+    id: string,
+    message: string,
+    options: PromptOption[],
+  ): Prompt => ({
+    id,
+    kind: "pay_mana",
+    message,
+    detail: null,
+    options: [...options, option("x", "cancel")],
+    amounts: null,
+    piles: null,
+    xmage_query: null,
+  });
+  const spacer = () => document.querySelector<HTMLElement>("[data-steady]")!;
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.useRealTimers();
+  });
+
+  /** jsdom lays nothing out: the first choice is at `natural`, lower by the spacer before it. */
+  function layOut(top: { natural: number; apart?: number }) {
+    vi.spyOn(HTMLElement.prototype, "offsetTop", "get").mockImplementation(
+      function (this: HTMLElement) {
+        const before = this.previousElementSibling;
+        if (!(before instanceof HTMLElement) || !before.dataset.steady)
+          return 0;
+        const height = parseFloat(before.style.height) || 0;
+        // A spacer with a height keeps the margins around it apart.
+        return top.natural + height + (height > 0 ? (top.apart ?? 0) : 0);
+      },
+    );
+  }
+
+  it("never moves the first choice up while one kind of question is asked again", () => {
+    const top = { natural: 120 };
+    layOut(top);
+    const swamps = [source("1", "Swamp"), source("2", "Swamp")];
+    const { rerender } = render(
+      <Panel game={state(snapshot(1, pay("a", "Pay {4}{B}{B}{B}", swamps)))} />,
+    );
+    expect(spacer().dataset.steady).toBe("true");
+    expect(spacer().style.height).toBe("");
+    // The cost is on one line now: the room its second line took is kept.
+    top.natural = 96;
+    rerender(<Panel game={state(snapshot(2, pay("b", "Pay {B}", swamps)))} />);
+    expect(spacer().style.height).toBe("24px");
+    // A longer question takes more, and keeps that.
+    top.natural = 130;
+    rerender(<Panel game={state(snapshot(3, pay("c", "Pay {B}", swamps)))} />);
+    expect(spacer().style.height).toBe("");
+    top.natural = 96;
+    rerender(<Panel game={state(snapshot(4, pay("d", "Pay {B}", swamps)))} />);
+    expect(spacer().style.height).toBe("34px");
+    // The table waits in between: the next payment's choices are still where they were.
+    rerender(<Panel game={state(snapshot(5, null))} />);
+    rerender(<Panel game={state(snapshot(6, pay("e", "Pay {B}", swamps)))} />);
+    expect(spacer().style.height).toBe("34px");
+    // Another kind of question starts again from its own lines, and so does the payment after it.
+    top.natural = 80;
+    rerender(<Panel game={state(snapshot(7, priority("f")))} />);
+    expect(spacer().style.height).toBe("");
+    top.natural = 96;
+    rerender(<Panel game={state(snapshot(8, pay("g", "Pay {B}", swamps)))} />);
+    expect(spacer().style.height).toBe("");
+  });
+
+  it("takes back what the spacer's own margins add", () => {
+    const top = { natural: 120, apart: 6 };
+    layOut(top);
+    const swamps = [source("1", "Swamp")];
+    const { rerender } = render(
+      <Panel game={state(snapshot(1, pay("a", "Pay {4}{B}{B}{B}", swamps)))} />,
+    );
+    top.natural = 96;
+    rerender(<Panel game={state(snapshot(2, pay("b", "Pay {B}", swamps)))} />);
+    expect(spacer().style.height).toBe("18px");
+  });
+
+  /** A press of the mouse at a place, as a browser sends it. */
+  const press = (control: Element) =>
+    fireEvent.click(control, { detail: 1, clientX: 40, clientY: 200 });
+  /** jsdom draws nothing: the choice the resting pointer is over has a box around the press. */
+  function pointerOver(id: () => string | null) {
+    const box = (x: number, y: number, w: number, h: number) =>
+      ({
+        x,
+        y,
+        width: w,
+        height: h,
+        left: x,
+        top: y,
+        right: x + w,
+        bottom: y + h,
+        toJSON: () => ({}),
+      }) as DOMRect;
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(
+      function (this: HTMLElement) {
+        const under = id();
+        return under !== null && this.dataset.option === under
+          ? box(20, 180, 400, 40)
+          : box(0, 0, 0, 0);
+      },
+    );
+  }
+  const choice = (id: string) =>
+    document.querySelector<HTMLElement>(`[data-option="${id}"]`)!;
+
+  it("holds a choice that slid under a resting pointer, unless it is the same again", () => {
+    vi.useFakeTimers();
+    let under: string | null = null;
+    pointerOver(() => under);
+    const choose = vi.fn();
+    const lotus = source("3", "Black Lotus");
+    const { rerender } = render(
+      <Panel
+        choose={choose}
+        game={state(
+          snapshot(
+            1,
+            pay("a", "Pay {B}{B}", [
+              source("1", "Swamp"),
+              source("2", "Swamp"),
+              lotus,
+            ]),
+          ),
+        )}
+      />,
+    );
+    press(choice("1"));
+    expect(choose).toHaveBeenCalledTimes(1);
+    // The other Swamp came under the pointer: the same again, pressed at once.
+    under = "2";
+    rerender(
+      <Panel
+        choose={choose}
+        game={state(
+          snapshot(2, pay("b", "Pay {B}", [source("2", "Swamp"), lotus])),
+        )}
+      />,
+    );
+    expect(choice("2").dataset.settling).toBeUndefined();
+    press(choice("2"));
+    expect(choose).toHaveBeenCalledTimes(2);
+    // Now the Black Lotus did: a press already on its way does nothing.
+    under = "3";
+    rerender(
+      <Panel
+        choose={choose}
+        game={state(snapshot(3, pay("c", "Pay {B}", [lotus])))}
+      />,
+    );
+    expect(choice("3").dataset.settling).toBe("true");
+    press(choice("3"));
+    expect(choose).toHaveBeenCalledTimes(2);
+    // Cancel beside it is not held: only what is under the pointer is.
+    expect(choice("x").dataset.settling).toBeUndefined();
+    // A moment later it is a choice like any other.
+    act(() => {
+      vi.advanceTimersByTime(SETTLE_MS);
+    });
+    expect(choice("3").dataset.settling).toBeUndefined();
+    press(choice("3"));
+    expect(choose).toHaveBeenCalledTimes(3);
+    expect(choose).toHaveBeenLastCalledWith(lotus);
+  });
+
+  it("never holds the keyboard, nor a pointer that has moved", () => {
+    vi.useFakeTimers();
+    let under: string | null = null;
+    pointerOver(() => under);
+    const choose = vi.fn();
+    const lotus = source("3", "Black Lotus");
+    const first = pay("a", "Pay {B}{B}", [source("1", "Swamp"), lotus]);
+    const { rerender } = render(
+      <Panel choose={choose} game={state(snapshot(1, first))} />,
+    );
+    press(choice("1"));
+    under = "3";
+    rerender(
+      <Panel
+        choose={choose}
+        game={state(snapshot(2, pay("b", "Pay {B}", [lotus])))}
+      />,
+    );
+    expect(choice("3").dataset.settling).toBe("true");
+    // Enter or Space on the focused choice: a click with no place.
+    fireEvent.click(choice("3"));
+    expect(choose).toHaveBeenCalledTimes(2);
+
+    // The same slide again; this time the player moves the pointer onto the choice they mean.
+    rerender(<Panel choose={choose} game={state(snapshot(3, first))} />);
+    press(choice("1"));
+    rerender(
+      <Panel
+        choose={choose}
+        game={state(snapshot(4, pay("c", "Pay {B}", [lotus])))}
+      />,
+    );
+    expect(choice("3").dataset.settling).toBe("true");
+    fireEvent.pointerMove(choice("3"), { clientX: 40, clientY: 230 });
+    expect(choice("3").dataset.settling).toBeUndefined();
+    press(choice("3"));
+    expect(choose).toHaveBeenCalledTimes(4);
+  });
+
+  it("holds nothing where the pointer rests on no choice", () => {
+    pointerOver(() => null);
+    const choose = vi.fn();
+    const lotus = source("3", "Black Lotus");
+    const { rerender } = render(
+      <Panel
+        choose={choose}
+        game={state(
+          snapshot(1, pay("a", "Pay {B}{B}", [source("1", "Swamp"), lotus])),
+        )}
+      />,
+    );
+    press(choice("1"));
+    rerender(
+      <Panel
+        choose={choose}
+        game={state(snapshot(2, pay("b", "Pay {B}", [lotus])))}
+      />,
+    );
+    expect(choice("3").dataset.settling).toBeUndefined();
+    press(choice("3"));
+    expect(choose).toHaveBeenCalledTimes(2);
   });
 });
 

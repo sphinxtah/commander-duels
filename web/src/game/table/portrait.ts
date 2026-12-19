@@ -26,7 +26,8 @@ export function portraitUrl(id: string, size: PortraitSize): string {
 }
 
 /** The file for a box `px` device pixels wide: the 256 up to a little past its own size, the 512
- * beyond (1440p and 4K). */
+ * beyond: an opponent's 124 su diamond at 4K. Your own diamond, 96 su since v1.1.2, is 250 device
+ * pixels of picture at 4K, so its 256 file always does. */
 export function portraitSize(px: number): 256 | 512 {
   return px <= 288 ? 256 : 512;
 }

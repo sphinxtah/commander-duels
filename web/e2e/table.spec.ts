@@ -480,11 +480,11 @@ test.describe("Planeswalker portraits", () => {
     await expect(page.getByRole("img", { name: /portrait/ })).toHaveCount(3);
 
     // Points where a portrait rises past its frame, which a sigil never does: Rowan's red cloak
-    // at your right shoulder (your diamond ◇(118,912) 124), Ugin's glowing horn above Bob's
+    // at your right shoulder (your diamond ◇(118,932) 96 since v1.1.2), Ugin's glowing horn above Bob's
     // (◇(880,86) 100), and the same place above Carol's (◇(1840,86) 100), which shows the stone.
     await expect
       .poll(async () => {
-        const cloak = await colourAt(page, 189, 946);
+        const cloak = await colourAt(page, 173, 958);
         return cloak.red > 120 && cloak.red > 2.5 * cloak.green;
       })
       .toBe(true);
@@ -1403,4 +1403,166 @@ test.describe("one answer for the rest of a group (v1.0.0)", () => {
       });
       expect(await table.problems()).toEqual([]);
     });
+});
+
+test.describe("the choices keep their place (v1.1.2)", () => {
+  // The owner's report of 2026-12-19: paying a spell from his mana pool, the cost's line went from
+  // two lines to one, the choices slid up under his resting pointer, and the next press
+  // sacrificed his Black Lotus.
+  type Snapshot = TableFixture["snapshot"];
+  const option = (id: string, action: string, label: string | null) => ({
+    id,
+    action,
+    label,
+    object_id: null,
+    seat: null,
+    selected: false,
+  });
+  const CHOICES = [
+    option("p1", "use_pool", "Black mana from your pool"),
+    option("p2", "use_pool", "Black mana from your pool"),
+    option("s1", "tap_source", "Swamp"),
+    option("lotus", "tap_source", "Black Lotus"),
+    option("x", "cancel", null),
+  ];
+  const paying = (
+    base: Snapshot,
+    id: string,
+    revision: number,
+    message: string,
+    options: typeof CHOICES,
+  ): Snapshot =>
+    ({
+      ...base,
+      revision,
+      status: "your_prompt",
+      prompt: {
+        id,
+        kind: "pay_mana",
+        message,
+        detail: null,
+        options,
+        amounts: null,
+        piles: null,
+        xmage_query: null,
+      },
+    }) as Snapshot;
+
+  test("a payment's first choice never moves up, and one that slides under the pointer waits", async ({
+    page,
+  }, testInfo) => {
+    await page.setViewportSize({ width: 1920, height: 1080 });
+    const fixture = tableFixture("duel");
+    const base = fixture.snapshot;
+    fixture.snapshot = paying(
+      base,
+      "a",
+      base.revision,
+      "Pay {4}{B}{B}{B} for Peer into the Abyss, cast from your hand",
+      CHOICES,
+    );
+    const table = await openTable(page, { fixture });
+    await sizeChecks(page, { width: 1920, height: 1080, dpr: 1 });
+    const column = page.locator("[data-column]");
+    const choice = (id: string) => column.locator(`[data-option="${id}"]`);
+    const top = async (id: string) => (await choice(id).boundingBox())!.y;
+    const question = () =>
+      column
+        .locator("#prompt-message")
+        .evaluate((line) => (line as HTMLElement).offsetHeight);
+
+    // The column is 316 units of the stage's 1,080, and ends above your portrait and mana pool.
+    expect(await column.boundingBox()).toEqual({
+      x: 16,
+      y: 540,
+      width: 444,
+      height: 316,
+    });
+    const first = await top("p1");
+    const lines = await question();
+    await page.screenshot({
+      path: testInfo.outputPath("payment-two-lines.jpg"),
+      quality: 85,
+    });
+
+    // Every held choice is noted as it is drawn, with whether it takes the pointer, and pressed
+    // at once where it lies: a press already on its way.
+    await page.evaluate(() => {
+      const held: { option: string; pointerEvents: string }[] = [];
+      (window as unknown as { __held: typeof held }).__held = held;
+      new MutationObserver((records) => {
+        for (const record of records) {
+          const control = record.target as HTMLElement;
+          if (!control.dataset.settling) continue;
+          const box = control.getBoundingClientRect();
+          held.push({
+            option: control.dataset.option ?? "",
+            pointerEvents: getComputedStyle(control).pointerEvents,
+          });
+          control.dispatchEvent(
+            new MouseEvent("click", {
+              bubbles: true,
+              cancelable: true,
+              detail: 1,
+              clientX: box.left + box.width / 2,
+              clientY: box.top + box.height / 2,
+            }),
+          );
+        }
+      }).observe(document.querySelector("[data-column]")!, {
+        subtree: true,
+        attributes: true,
+        attributeFilter: ["data-settling"],
+      });
+    });
+    const held = () =>
+      page.evaluate(
+        () =>
+          (
+            window as unknown as {
+              __held: { option: string; pointerEvents: string }[];
+            }
+          ).__held,
+      );
+
+    await choice("p1").click();
+    await expect.poll(() => table.commands.length).toBe(1);
+    // The cost is on one line now. The pool's other mana is where the first was: the same again.
+    table.send(
+      paying(base, "b", base.revision + 1, "Pay {B}", CHOICES.slice(1)),
+    );
+    await expect(page.locator("[data-prompt='b']")).toHaveCount(1);
+    expect(await question()).toBeLessThan(lines);
+    expect(Math.abs((await top("p2")) - first)).toBeLessThanOrEqual(1);
+    await page.screenshot({
+      path: testInfo.outputPath("payment-one-line.jpg"),
+      quality: 85,
+    });
+    await choice("p2").click();
+    await expect.poll(() => table.commands.length).toBe(2);
+    expect(await held()).toEqual([]);
+
+    // The Swamp can no longer pay what is left, and the Black Lotus is under the pointer.
+    table.send(
+      paying(base, "c", base.revision + 2, "Pay {B}", CHOICES.slice(3)),
+    );
+    await expect(page.locator("[data-prompt='c']")).toHaveCount(1);
+    expect(Math.abs((await top("lotus")) - first)).toBeLessThanOrEqual(1);
+    await expect
+      .poll(held)
+      .toEqual([{ option: "lotus", pointerEvents: "none" }]);
+    // The press that was on its way sent nothing.
+    await page.waitForTimeout(200);
+    expect(table.commands).toHaveLength(2);
+    // A moment later it is a choice like any other: this click waits for it.
+    await choice("lotus").click();
+    await expect.poll(() => table.commands.length).toBe(3);
+    expect(table.commands.map((command) => command.payload)).toEqual([
+      { option_id: "p1" },
+      { option_id: "p2" },
+      { option_id: "lotus" },
+    ]);
+    expect(await occluded(page)).toEqual([]);
+    expect(await table.problems()).toEqual([]);
+  });
 });

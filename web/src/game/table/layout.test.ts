@@ -7,7 +7,15 @@ import {
   type FixtureName,
   type TableFixture,
 } from "./fixtures";
-import { MIN_ROW_SCALE, SIX, diamondBox, rowCard } from "./geometry";
+import {
+  MIN_ROW_SCALE,
+  REGIONS,
+  SIX,
+  YOU,
+  diamondBox,
+  overlaps,
+  rowCard,
+} from "./geometry";
 import {
   dropZoneAt,
   fanHand,
@@ -22,6 +30,7 @@ import {
   validateHits,
   type RowUnitBox,
 } from "./layout";
+import { portraitBox } from "./portrait";
 import { buildTableModel } from "./tableModel";
 import type { CardNode, MoreNode, TableLayout, TableModel } from "./types";
 
@@ -321,10 +330,40 @@ describe("the geometry", () => {
     expect(m.hand).toEqual([]);
     const l = layout(m);
     expect(l.arrangement).toBe("three");
-    expect(l.players.get(0)?.target).toEqual({ x: 30, y: 824, w: 176, h: 220 });
+    expect(l.players.get(0)?.target).toEqual({ x: 30, y: 864, w: 176, h: 180 });
     expect(
       [...l.nodes.values()].some((n) => n.kind === "card" && n.role === "hand"),
     ).toBe(false);
+  });
+
+  it("gives the prompt column 316 su, clear of your plate under it (v1.1.2)", () => {
+    // The owner's word of 2026-12-19: the column was too short for the choices of a payment. Your
+    // portrait is smaller and lower, and the mana pool, the phase caption and its bar went down
+    // with it; your name, title, pills and counts stay where they were.
+    const column = REGIONS.column;
+    expect(column).toEqual({ x: 16, y: 540, w: 444, h: 316 });
+    for (const name of FIXTURE_NAMES) {
+      const l = layout(fixtureModel(name));
+      // The anchored player is the one the phase is drawn beside.
+      const you = [...l.players.values()].find((p) => p.phase !== null);
+      if (!you) continue;
+      expect(l.regions.column).toEqual(column);
+      for (const box of [
+        diamondBox(you.portrait),
+        portraitBox(you.portrait),
+        you.target,
+        you.statusRow,
+        ...(you.phase ? [you.phase.caption, you.phase.bar] : []),
+      ])
+        expect(overlaps(column, box), name).toBe(false);
+    }
+    // The portrait's lower corner is where it was, behind the life badge.
+    const half = (YOU.portrait.side * Math.SQRT2) / 2;
+    expect(YOU.portrait.cy + half).toBeCloseTo(999.9, 1);
+    // The phase bar ends above your name's line (24 su of text on a baseline at 952).
+    expect(YOU.phaseBar.y + YOU.phaseBar.h).toBeLessThanOrEqual(
+      YOU.name.anchor.y - YOU.name.size,
+    );
   });
 
   it("lines a defender's blockers up under the attackers they block", () => {

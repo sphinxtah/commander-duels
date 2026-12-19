@@ -164,11 +164,15 @@ export interface SeatGeometry {
 }
 
 /* ---------- your side (§8.4) ---------- */
+// v1.1.2 (the owner's word: the prompt column wanted more room, "maybe we can shrink the player
+// image"): your portrait is 96 su a side, not 124, and stands lower, with its lower corner where it
+// was; the mana pool, the phase caption and its bar moved down with it into the room that was
+// empty above your name. The column above them is 44 su taller (REGIONS.column).
 export const YOU = {
   area: rect(0, 532, 1920, 1080),
-  portrait: diamond(118, 912, 124),
+  portrait: diamond(118, 932, 96),
   life: diamond(118, 1004, 56),
-  target: rect(30, 824, 206, 1044),
+  target: rect(30, 864, 206, 1044),
   counts: {
     hand: diamond(186, 1022, 30),
     graveyard: diamond(232, 1022, 30),
@@ -187,9 +191,9 @@ export const YOU = {
     maxWidth: 250,
   },
   pills: rect(220, 981, 470, 1000),
-  statusRow: rect(226, 826, 490, 850),
-  phaseCaption: rect(220, 856, 470, 876),
-  phaseBar: rect(220, 882, 470, 890),
+  statusRow: rect(226, 862, 490, 886),
+  phaseCaption: rect(220, 890, 470, 910),
+  phaseBar: rect(220, 916, 470, 924),
   expand: diamond(330, 1022, 26),
   front: { y: 668, x0: 480, x1: 1560 },
   back: { y: 846, x0: 500, x1: 1560 },
@@ -489,7 +493,8 @@ export function chipOf(arrangement: Arrangement): typeof CHIP {
 
 /* ---------- regions (§8.9) ---------- */
 export const REGIONS: Regions = {
-  column: rect(16, 540, 460, 812),
+  // 316 su tall since v1.1.2 (272 before): it ends where your portrait and mana pool now begin.
+  column: rect(16, 540, 460, 856),
   drawer: rect(1416, 24, 1896, 1056),
   gameMenu: rect(16, 140, 356, 480),
   alerts: rect(560, 330, 1360, 470),

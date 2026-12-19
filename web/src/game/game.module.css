@@ -631,6 +631,18 @@ button.life[data-selected] {
 .options button:disabled {
   opacity: 0.5;
 }
+/* A choice that has just slid under a resting pointer (v1.1.2): it cannot be pressed for a moment,
+   and looks it. A press falls through to the list behind it, which does nothing; a browser test's
+   click waits for the choice to take the pointer again. The spacer before the choices has no look
+   of its own. */
+.prompt [data-settling] {
+  opacity: 0.55;
+  pointer-events: none;
+}
+.prompt [data-steady] {
+  margin: 0;
+  padding: 0;
+}
 .amounts {
   display: grid;
   gap: 8px;
