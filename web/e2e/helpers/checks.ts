@@ -83,6 +83,9 @@ export async function occluded(page: Page): Promise<string[]> {
     )) {
       if ((element as HTMLButtonElement).disabled) continue;
       if (element.closest("[hidden], [role=menu], dialog")) continue;
+      // A choice that has just slid under the resting pointer takes no pointer events for a
+      // moment (v1.1.2): that is its design, not something drawn over it.
+      if (element.dataset.settling) continue;
       const column = element.closest("[data-column]");
       if (column) element.scrollIntoView({ block: "nearest" });
       const box = element.getBoundingClientRect();
