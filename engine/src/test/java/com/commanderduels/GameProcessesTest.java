@@ -496,4 +496,31 @@ class GameProcessesTest {
         assertEquals(200, service("POST", GAMES + "/" + id + "/bots", null, "{\"passive\":true}").statusCode());
         assertEquals(404, service("GET", GAMES + "/" + UUID.randomUUID() + "/inspection", null, null).statusCode());
     }
+
+    /**
+     * A deck of stand-ins XMage has never heard of starts its game (v1.1.1): the owner's Star Trek
+     * deck We Are the Borg, as the API sent it ({@link DeckListLookupTest}). Each of its fourteen
+     * unknown names used to cost a reading of the whole card database, twice, here and again in the
+     * game's process, which the front process ends after thirty seconds without a game: the create
+     * answered 503 after more than a minute, and the API had given it up after thirty seconds.
+     */
+    @Test
+    void aDeckOfStandInsXmageLacksStartsItsGame() throws Exception {
+        start(16_384, 0);
+        String id = UUID.randomUUID().toString();
+        var created = service("POST", GAMES, null, DeckListLookupTest.game(id));
+        assertEquals(201, created.statusCode(), created.body());
+        assertEquals(id, json(created).get("game_id").getAsString());
+        // The game's own process read the list too, its commander's name with it, and asks its player.
+        JsonObject asked = untilAsked(id, token(json(created), 0));
+        assertTrue(asked.get("result").isJsonNull(), asked.get("result").toString());
+        JsonObject you = asked.getAsJsonObject("view").getAsJsonObject("you");
+        assertEquals("The Borg Queen",
+            you.getAsJsonArray("commanders").get(0).getAsJsonObject().get("name").getAsString());
+        assertEquals("duel", gameMetrics(id).get("size").getAsString());
+        // And it plays on, the bot at the skill the owner chose, with no error of the engine's.
+        JsonObject later = play(id, new ScriptedPlayer(1118), 40, token(json(created), 0));
+        assertTrue(later.get("result").isJsonNull()
+            || !"error".equals(later.getAsJsonObject("result").get("kind").getAsString()), later.get("result").toString());
+    }
 }

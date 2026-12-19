@@ -48,6 +48,16 @@ Since v0.9.11 the front process copies the database's file (`db/cards.h2.mv.db`,
 
 Opening XMage's repositories wrote to the database (a version row, a build row, `CREATE TABLE IF NOT EXISTS`). A process starting while another read the cards took the schema's lock. [XMage patch 0020](../../engine/xmage/patches/README.md) lets a process that reads a database another serves take it as it is: game processes start with `-Dxmage.cardsDatabase.shared=true` and write nothing; with the copy's folder too, they open the copy.
 
+Since v1.1.1 each process reads the names the database holds as it opens it (`DeckLists.warm`, called by `CardDatabase.load`): one reading of the card table, half a second to 1.3 seconds on two cores, counted in the "database opened in" line. A name in a deck list is then looked up only when the database holds it (`DeckLists.find`). Before, every name was asked of XMage, and XMage answers a name it does not find by reading every printing for another face of that name: four columns without an index, so the whole table. The table does not fit H2's cache at the front process's heap, so each such name took 0.7 to 2.7 seconds there. Reading a deck list also looked every entry and every stand-in up, to see whether it was Cryptic Spires and needed its choice (v0.9.12). A deck of stand-ins XMage has never heard of paid for each of them twice, in the front process and again in the game's own:
+
+| Star Trek's We Are the Borg: fourteen such cards, its commander among them (two cores) | Until v1.1.0 | v1.1.1 |
+| --- | --- | --- |
+| The front process reads the request and checks its names | 40 to 73 s | 0.1 to 0.5 s (the list in 25 ms; its 77 other cards looked up once each) |
+| The game's process reads it again | more than 28 s: the front process ends a process with no game after thirty seconds | within the create's 1.3 s |
+| The create's answer | 503 `game_process_failed` after 68 to 74 s; the API had given the create up after thirty | 201 in 1.3 s |
+
+Now reading a deck list asks the database nothing (only Cryptic Spires's own name is looked up, for its choice), a card the list names is asked for once when the game is made, and a name the database lacks is never asked for. If XMage cannot list its names, every name is asked of the database as before.
+
 ## Memory and admission
 
 Each process has its own heap, so a game that fills it ends its own process (`-XX:+ExitOnOutOfMemoryError`, exit code 3) and nothing else; the front process records why, and the game is taken up again when the API asks. Within its heap, a bot's search stops when the heap fills, as since v0.9.8 ([fair bots](fair-bots.md#a-searchs-memory-v098)), now against that game's heap alone.

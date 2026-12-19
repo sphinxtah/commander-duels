@@ -42,6 +42,10 @@ public final class CardDatabase {
         // creates its helper emblems at the start). Games starting together on a fresh engine raced
         // there and failed with a ConcurrentModificationException; fill it once, before any game.
         TokenRepository.instance.init();
+        // The names the database holds, read once here (v1.1.1): a deck list's names are checked
+        // against them before the database is asked for a card (DeckLists.find), and no game's
+        // start waits for the reading.
+        DeckLists.warm();
         return new Stats(counts[0], counts[1], (System.nanoTime() - started) / 1_000_000, built);
     }
 

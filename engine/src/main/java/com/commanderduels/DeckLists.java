@@ -11,6 +11,8 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicLong;
+import java.util.concurrent.locks.ReentrantLock;
 import mage.cards.Card;
 import mage.cards.c.CrypticSpires;
 import mage.cards.decks.Deck;
@@ -65,8 +67,23 @@ final class DeckLists {
         "colors", "power", "toughness", "loyalty", "defense");
     static final int MAX_STAND_IN_TEXT = 64;
     static final int MAX_STAND_IN_WORDS = 16;
-    /** Lower-case name to XMage's spelling, built from the database's names on first use. */
-    private static volatile Map<String, String> namesIgnoringCase;
+    /** What joins the halves of a card's name: XMage looks such a name up by its indexed name alone. */
+    private static final String HALVES = " // ";
+    /** Cryptic Spires's name in lower case: the one card that takes a choice as a deck is built. */
+    private static final String SPIRES = "cryptic spires";
+    /** The database's names, read once ({@link #warm}). */
+    private static volatile Names names;
+    private static final ReentrantLock NAMES_LOCK = new ReentrantLock();
+    private static final AtomicLong ASKED = new AtomicLong();
+
+    /**
+     * Every name the database finds a card by (each face's, and a split card's halves), as XMage
+     * spells it and by its lower case. Empty when the database could not list them: every name is
+     * then asked of it, as before v1.1.1.
+     */
+    private record Names(Set<String> exact, Map<String, String> ignoringCase) {
+        static final Names UNLISTED = new Names(Set.of(), Map.of());
+    }
 
     /**
      * A deck list's entry. Since v0.9.12 it may carry a {@code choice} made as the deck was built:
@@ -384,8 +401,15 @@ final class DeckLists {
             : new StringBuilder(letters).reverse().toString();
     }
 
-    /** Whether the card with this name takes a choice as a deck is built: Cryptic Spires. */
+    /**
+     * Whether the card with this name takes a choice as a deck is built: Cryptic Spires. It has one
+     * face, so only its own name names it and no other name is looked up (v1.1.1): reading a deck
+     * list asks the database nothing.
+     */
     static boolean takesChoice(String name) {
+        if (!SPIRES.equals(name.toLowerCase(Locale.ROOT))) {
+            return false;
+        }
         CardInfo card = find(name);
         return card != null && CrypticSpires.class.getName().equals(card.getClassName());
     }
@@ -484,16 +508,39 @@ final class DeckLists {
         return names;
     }
 
-    /** XMage's preferred printing of the card with this name (any face), or null. */
+    /**
+     * XMage's preferred printing of the card with this name (any face), or null.
+     *
+     * <p>Since v1.1.1 the database is asked only for a name it holds. For a name it does not find
+     * XMage reads every printing for another face of that name (four columns without an index):
+     * a tenth of a second to seconds each time, by how much of the database its cache holds. A deck
+     * of stand-ins XMage has never heard of paid that for each of them, twice, in the front process
+     * and again in the game's own, and its game was given up before it started. The names the
+     * database holds are read once ({@link #warm}); the answer for each is the one XMage gives.
+     */
     static CardInfo find(String name) {
-        CardInfo card = CardRepository.instance.findPreferredCoreExpansionCard(name);
+        Names known = names();
+        // Both halves named: XMage looks the name up whole and then by its first half, each by the
+        // indexed name. No listing: the database is asked, as it always was.
+        boolean held = name.contains(HALVES) || known.exact().isEmpty() || known.exact().contains(name);
+        CardInfo card = held ? ask(name) : null;
         if (card == null) {
-            String spelled = names().get(name.toLowerCase(Locale.ROOT));
+            String spelled = known.ignoringCase().get(name.toLowerCase(Locale.ROOT));
             if (spelled != null && !spelled.equals(name)) {
-                card = CardRepository.instance.findPreferredCoreExpansionCard(spelled);
+                card = ask(spelled);
             }
         }
         return card;
+    }
+
+    /** How often XMage's database has been asked for a name, for the tests. */
+    static long asked() {
+        return ASKED.get();
+    }
+
+    private static CardInfo ask(String name) {
+        ASKED.incrementAndGet();
+        return CardRepository.instance.findPreferredCoreExpansionCard(name);
     }
 
     /**
@@ -505,7 +552,7 @@ final class DeckLists {
         if (needle.isEmpty()) {
             return List.of();
         }
-        return names().entrySet().stream()
+        return names().ignoringCase().entrySet().stream()
             .filter(entry -> entry.getKey().contains(needle))
             .sorted(Comparator.<Map.Entry<String, String>, Boolean>comparing(entry -> !entry.getKey().startsWith(needle))
                 .thenComparing(Map.Entry::getKey))
@@ -514,21 +561,38 @@ final class DeckLists {
             .toList();
     }
 
-    private static Map<String, String> names() {
-        Map<String, String> names = namesIgnoringCase;
-        if (names == null) {
-            synchronized (DeckLists.class) {
-                names = namesIgnoringCase;
-                if (names == null) {
-                    Map<String, String> built = new HashMap<>();
-                    for (String name : CardRepository.instance.getNames()) {
-                        built.putIfAbsent(name.toLowerCase(Locale.ROOT), name);
+    /**
+     * Reads the database's names, once for the process: the engine does it as it opens the database
+     * (v1.1.1), so that no game's start waits for it.
+     */
+    static void warm() {
+        names();
+    }
+
+    private static Names names() {
+        Names found = names;
+        if (found == null) {
+            // A lock, not a monitor: a request's virtual thread may wait here.
+            NAMES_LOCK.lock();
+            try {
+                found = names;
+                if (found == null) {
+                    Set<String> listed = CardRepository.instance.getNames();
+                    if (listed.isEmpty()) {
+                        // XMage could not list them (it has logged why): asked again the next time.
+                        return Names.UNLISTED;
                     }
-                    names = Map.copyOf(built);
-                    namesIgnoringCase = names;
+                    Map<String, String> ignoringCase = new HashMap<>();
+                    for (String name : listed) {
+                        ignoringCase.putIfAbsent(name.toLowerCase(Locale.ROOT), name);
+                    }
+                    found = new Names(Set.copyOf(listed), Map.copyOf(ignoringCase));
+                    names = found;
                 }
+            } finally {
+                NAMES_LOCK.unlock();
             }
         }
-        return names;
+        return found;
     }
 }
