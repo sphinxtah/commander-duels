@@ -1749,8 +1749,9 @@ function randomPermanents(
  * 0–25, command zones, eliminated players, and the spectator's and SysOp's views. As Two-Headed
  * Giant (four players, v0.5.1) the teams share their life, and seat 0's view shows its
  * teammate's hand of 0–20 cards. At six players the board is King's Table's (v0.8.7): random
- * settings, each player's team, role, starting life, range and attack seen from seat 0, the
- * Deploy emblem in every command zone, and seat 0's two teammates' hands of 0–20 cards. */
+ * settings, each player's team, role, starting life, range and attack seen from seat 0, and
+ * seat 0's two teammates' hands of 0–20 cards. The engine's Deploy emblem is in no command zone
+ * since v1.1.3: the seat views leave it out. */
 export function randomFixture(
   seed: number,
   players: 2 | 3 | 4 | 6,
@@ -2002,7 +2003,6 @@ export function randomFixture(
       p.starting_life = made.starting_life;
       p.in_range = made.in_range;
       p.attackable = made.attackable;
-      p.command_zone = [o.card(DEPLOY_EMBLEM), ...p.command_zone];
     }
     // Seat 0's teammates' hands, in seat 0's view (a spectator's has none).
     if (!spectating)
@@ -2144,15 +2144,6 @@ function stress(): TableFixture {
 export const DEPLOY_RULE =
   "{T}: Target teammate in your range gains control of this creature. Activate only as a sorcery. (Deploy)";
 
-/** The command zone's Deploy emblem, each player's. */
-const DEPLOY_EMBLEM = printed(
-  "Deploy",
-  null,
-  "Emblem",
-  null,
-  'Creatures you control have "{T}: Target teammate in your range gains control of this creature. Activate only as a sorcery." (804, deploying creatures)',
-);
-
 /** A King's Table player as a seat's view gives them: team, role and starting life, and, seen
  * from `viewer`, whether they are in range (a General's one seat each way, a King's two) and
  * whether the viewer may attack them (an opponent beside the viewer and in range; any opponent
@@ -2212,7 +2203,9 @@ const KINGS_SETTINGS: KingsTableView = {
  * Right General, beside her and in her range, the one she may attack), Bot 5 (team B's King) and
  * Bot 6 (team B's Left General), out of her range, then her teammates Bot 1 (team A's Left
  * General) and Bot 2 (team A's King, in her range), whose hands she sees. Each player has their
- * commander and the Deploy emblem; her Grizzly Bears may be deployed. */
+ * commander, alone in the command zone as the engine sends it since v1.1.3 (until then its
+ * Deploy emblem came with it, and was drawn behind the commander under the picture of a real
+ * card of that name); her Grizzly Bears may be deployed. */
 function kings(): TableFixture {
   const o = new Objects("k");
   const settings = KINGS_SETTINGS;
@@ -2220,11 +2213,11 @@ function kings(): TableFixture {
     ...face,
     rules: [...face.rules, DEPLOY_RULE],
   });
-  // Each command zone: the Deploy emblem and the player's commander.
+  // Each command zone: the player's commander.
   const zones = (face: Printed) => {
     const commanderCard = o.card(face);
     return {
-      command_zone: [o.card(DEPLOY_EMBLEM), commanderCard],
+      command_zone: [commanderCard],
       commanders: [commander(commanderCard, "command")],
     };
   };

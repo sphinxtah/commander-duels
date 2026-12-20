@@ -167,7 +167,10 @@ final class SeatViews {
         }
         List<SeatView.CardInfo> commandZone = new ArrayList<>();
         for (CommandObject object : game.getState().getCommand()) {
-            if (object.isControlledBy(player.getId())) {
+            // King's Table's Deploy emblem is how the engine gives every creature its Deploy
+            // ability, not something a player has: no view lists it (v1.1.3). The table drew it
+            // behind the commander under the picture of a real card of that name.
+            if (object.isControlledBy(player.getId()) && !(object instanceof KingsTable.DeployEmblem)) {
                 commandZone.add(commandObject(object));
             }
         }

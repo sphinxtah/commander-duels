@@ -508,6 +508,14 @@ class KingsTableTest {
         assertEquals("king", you.role());
         assertEquals(40, you.startingLife());
         assertEquals(0, you.team());
+        // No view's command zone lists the Deploy emblem (v1.1.3): it is the engine's own, not a
+        // player's. The commanders were listed, so the zones were read; and the emblem is still in
+        // XMage's command zone, where the creatures' Deploy ability comes from.
+        assertFalse(check.commandZoneNames.isEmpty(), "no view listed a command zone");
+        assertFalse(check.commandZoneNames.contains(KingsTable.DeployEmblem.NAME),
+            "a view listed the Deploy emblem: " + check.commandZoneNames);
+        assertTrue(check.reached.contains("deploy emblem in XMage's command zone"),
+            "XMage's command zone holds the Deploy emblem");
         for (SeatView.PlayerState other : last.view().opponents()) {
             assertEquals(KingsTableRules.role(other.seat()), other.role());
             assertEquals(KingsTableRules.king(other.seat()) ? 40 : 20, other.startingLife());

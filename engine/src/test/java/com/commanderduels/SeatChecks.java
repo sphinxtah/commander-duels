@@ -68,6 +68,8 @@ class SeatChecks implements HumanGame.Hooks {
     final AtomicInteger logLinesChecked = new AtomicInteger();
     /** Commander situations the views showed, for coverage reports. */
     final Set<String> reached = ConcurrentHashMap.newKeySet();
+    /** Every name any view's command zone listed, any player's (v1.1.3). */
+    final Set<String> commandZoneNames = ConcurrentHashMap.newKeySet();
     final AtomicInteger maxTax = new AtomicInteger();
     final AtomicInteger maxCommanderDamage = new AtomicInteger();
     /** Log lines naming a card that was not public yet; it must be public by the next event. */
@@ -348,6 +350,11 @@ class SeatChecks implements HumanGame.Hooks {
             check(state.lost() == player.hasLost(), "lost flag" + where + state.lost() + ", XMage " + player.hasLost());
             if (state.lost()) {
                 reached.add("eliminated player shown");
+            }
+            state.commandZone().forEach(card -> commandZoneNames.add(card.name()));
+            if (game.getState().getCommand().stream().anyMatch(object -> object instanceof KingsTable.DeployEmblem
+                    && object.isControlledBy(player.getId()))) {
+                reached.add("deploy emblem in XMage's command zone");
             }
             commanders(game, refs, viewer, state, player);
             teams(game, state, player, where);

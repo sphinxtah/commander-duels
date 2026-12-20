@@ -787,8 +787,21 @@ describe("King's Table's six seats (v0.8.7)", () => {
         node.area.x + node.area.w,
       );
     }
-    // Every command zone holds the Deploy emblem: each opponent has a command tile.
-    expect(l.zones.filter((t) => t.zone === "command")).toHaveLength(6);
+    // A Commander table: every player has a command tile, and nothing in it but their
+    // commander (v1.1.3: the engine's Deploy emblem is no longer sent).
+    const commandTiles = l.zones.filter((t) => t.zone === "command");
+    expect(commandTiles).toHaveLength(6);
+    expect(commandTiles.map((t) => t.count)).toEqual([1, 1, 1, 1, 1, 1]);
+    expect(commandTiles.every((t) => /^Command 1 · Tax /.test(t.label))).toBe(
+      true,
+    );
+    // Yours is your commander whole, with no card behind it (the owner's report of
+    // 2026-12-19: "that random card behind the Commander").
+    const yours = [...l.nodes.values()].filter(
+      (node) => node.kind === "card" && node.role === "command",
+    );
+    expect(yours).toHaveLength(1);
+    expect(l.nodes.has("more:command")).toBe(false);
     // A groove between each two columns.
     expect(
       l.table.grooves

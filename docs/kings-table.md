@@ -91,7 +91,8 @@ Each creature has "{T}: Target teammate in your range gains control of this crea
 - **What it changes.** Control, not ownership. The creature stays tapped, and the usual rules for a creature that has just changed control apply.
 - **Afterwards.** The creature plays by its new controller's role and range.
 - **Commanders.** A deployed commander stays a commander.
-- **When it works.** In both deck formats, with the house rule on or off. The table's command zone shows it as each player's "Deploy" emblem.
+- **When it works.** In both deck formats, with the house rule on or off.
+- **Where it shows.** On each creature, as its own ability ("Deploy — {T}: …"), and among a creature's abilities when it is chosen. Nowhere else since v1.1.3: the engine gives the ability through an emblem in each player's command zone (`KingsTable.DeployEmblem`), which the seat views listed until then, and the table drew it as a card behind the commander, under the picture of a real card called Deploy. The owner, 2026-12-19: "In Kings Table matches, that random card behind the Commander can go. As far as I can tell it serves no purpose, but to confuse players." The emblem stays where XMage needs it; `SeatViews` leaves it out of every view, a spectator's and the inspection drawer's included, so a Legacy table's command zones are empty and a Commander table's hold the commanders alone.
 - **The bots.** They never deploy, by the owner's choice, but they may be given creatures.
 
 ## A General assists its King (v1.0.8)

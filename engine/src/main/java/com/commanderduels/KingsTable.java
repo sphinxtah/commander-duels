@@ -340,7 +340,12 @@ final class KingsTable implements Serializable {
         }
     }
 
-    /** 804: each player's creatures may be deployed. The command zone shows it as "Deploy". */
+    /**
+     * 804: each player's creatures may be deployed. The emblem is in each player's command zone for
+     * XMage, where its static ability works from; the seat views leave it out (v1.1.3, the owner's
+     * request of 2026-12-19: "that random card behind the Commander can go"), and each creature
+     * shows the ability itself.
+     */
     static final class DeployEmblem extends Emblem {
         private static final long serialVersionUID = 1L;
         static final String NAME = "Deploy";

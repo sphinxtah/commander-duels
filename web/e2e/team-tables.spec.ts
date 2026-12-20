@@ -432,6 +432,16 @@ test.describe("team tables in several browsers", () => {
       expect(seats[1].latest!.view!.seat).toBe(4);
       expect([...seats[0].handsSeen].sort()).toEqual([0, 2]);
       expect([...seats[1].handsSeen].sort()).toEqual([3, 5]);
+      // Legacy decks have no commanders, and no command zone holds the engine's Deploy emblem
+      // (v1.1.3), which was drawn behind each commander under the picture of a real card of
+      // that name: every command zone is empty.
+      for (const seat of seats) {
+        const view = seat.latest!.view!;
+        const zones = [view.you, ...view.opponents].flatMap(
+          (player) => player?.command_zone ?? [],
+        );
+        expect(zones.map((card) => card.name)).toEqual([]);
+      }
       await host.screenshot({
         path: testInfo.outputPath("kings-table.jpg"),
         type: "jpeg",
