@@ -1408,7 +1408,8 @@ test.describe("one answer for the rest of a group (v1.0.0)", () => {
 test.describe("the choices keep their place (v1.1.2)", () => {
   // The owner's report of 2026-12-19: paying a spell from his mana pool, the cost's line went from
   // two lines to one, the choices slid up under his resting pointer, and the next press
-  // sacrificed his Black Lotus.
+  // sacrificed his Black Lotus. And his word of 2026-12-20 (v1.1.4), after a spell of 39 paid
+  // from the pool took far too long: nothing may slow the presses down, and nothing highlights.
   type Snapshot = TableFixture["snapshot"];
   const option = (id: string, action: string, label: string | null) => ({
     id,
@@ -1418,9 +1419,10 @@ test.describe("the choices keep their place (v1.1.2)", () => {
     seat: null,
     selected: false,
   });
-  const CHOICES = [
-    option("p1", "use_pool", "Black mana from your pool"),
-    option("p2", "use_pool", "Black mana from your pool"),
+  /** The pool's choice as the engine words it: it reads differently after every press. */
+  const pool = (left: number) =>
+    option(`pool${left}`, "use_pool", `${left} black mana in pool`);
+  const SOURCES = [
     option("s1", "tap_source", "Swamp"),
     option("lotus", "tap_source", "Black Lotus"),
     option("x", "cancel", null),
@@ -1430,7 +1432,7 @@ test.describe("the choices keep their place (v1.1.2)", () => {
     id: string,
     revision: number,
     message: string,
-    options: typeof CHOICES,
+    options: typeof SOURCES,
   ): Snapshot =>
     ({
       ...base,
@@ -1447,20 +1449,25 @@ test.describe("the choices keep their place (v1.1.2)", () => {
         xmage_query: null,
       },
     }) as Snapshot;
+  /** What is highlighted on the page. */
+  const highlighted = (page: Page) =>
+    page.evaluate(() => String(window.getSelection() ?? ""));
 
-  test("a payment's first choice never moves up, and one that slides under the pointer waits", async ({
+  test("a payment's first choice never moves up, and every press is taken at once", async ({
     page,
   }, testInfo) => {
     await page.setViewportSize({ width: 1920, height: 1080 });
     const fixture = tableFixture("duel");
     const base = fixture.snapshot;
-    fixture.snapshot = paying(
-      base,
-      "a",
-      base.revision,
-      "Pay {4}{B}{B}{B} for Peer into the Abyss, cast from your hand",
-      CHOICES,
-    );
+    const POOL = 6;
+    const cost = (left: number) =>
+      left === POOL
+        ? "Pay {4}{B}{B} for Peer into the Abyss, cast from your hand"
+        : `Pay {${left}}`;
+    fixture.snapshot = paying(base, `p${POOL}`, base.revision, cost(POOL), [
+      pool(POOL),
+      ...SOURCES,
+    ]);
     const table = await openTable(page, { fixture });
     await sizeChecks(page, { width: 1920, height: 1080, dpr: 1 });
     const column = page.locator("[data-column]");
@@ -1478,91 +1485,127 @@ test.describe("the choices keep their place (v1.1.2)", () => {
       width: 444,
       height: 316,
     });
-    const first = await top("p1");
+    const box = (await choice(`pool${POOL}`).boundingBox())!;
+    const first = box.y;
     const lines = await question();
     await page.screenshot({
       path: testInfo.outputPath("payment-two-lines.jpg"),
       quality: 85,
     });
 
-    // Every held choice is noted as it is drawn, with whether it takes the pointer, and pressed
-    // at once where it lies: a press already on its way.
+    // A choice that is ever kept from the pointer, however briefly, is noted as it is drawn.
     await page.evaluate(() => {
-      const held: { option: string; pointerEvents: string }[] = [];
-      (window as unknown as { __held: typeof held }).__held = held;
-      new MutationObserver((records) => {
-        for (const record of records) {
-          const control = record.target as HTMLElement;
-          if (!control.dataset.settling) continue;
-          const box = control.getBoundingClientRect();
-          held.push({
-            option: control.dataset.option ?? "",
-            pointerEvents: getComputedStyle(control).pointerEvents,
-          });
-          control.dispatchEvent(
-            new MouseEvent("click", {
-              bubbles: true,
-              cancelable: true,
-              detail: 1,
-              clientX: box.left + box.width / 2,
-              clientY: box.top + box.height / 2,
-            }),
-          );
-        }
-      }).observe(document.querySelector("[data-column]")!, {
-        subtree: true,
-        attributes: true,
-        attributeFilter: ["data-settling"],
-      });
-    });
-    const held = () =>
-      page.evaluate(
-        () =>
-          (
-            window as unknown as {
-              __held: { option: string; pointerEvents: string }[];
-            }
-          ).__held,
+      const kept: string[] = [];
+      (window as unknown as { __kept: string[] }).__kept = kept;
+      const look = () => {
+        for (const control of document.querySelectorAll<HTMLElement>(
+          "[data-column] [data-option]:not(:disabled)",
+        ))
+          if (
+            control.dataset.settling ||
+            getComputedStyle(control).pointerEvents === "none"
+          )
+            kept.push(control.dataset.option ?? "");
+      };
+      new MutationObserver(look).observe(
+        document.querySelector("[data-column]")!,
+        { subtree: true, childList: true, attributes: true },
       );
+    });
+    const kept = () =>
+      page.evaluate(() => (window as unknown as { __kept: string[] }).__kept);
 
-    await choice("p1").click();
-    await expect.poll(() => table.commands.length).toBe(1);
-    // The cost is on one line now. The pool's other mana is where the first was: the same again.
-    table.send(
-      paying(base, "b", base.revision + 1, "Pay {B}", CHOICES.slice(1)),
-    );
-    await expect(page.locator("[data-prompt='b']")).toHaveCount(1);
-    expect(await question()).toBeLessThan(lines);
-    expect(Math.abs((await top("p2")) - first)).toBeLessThanOrEqual(1);
+    // The pointer goes to the pool's choice once and never moves again: every press after the
+    // first is made where it rests, the moment the next question is drawn.
+    const x = box.x + box.width / 2;
+    const y = box.y + box.height / 2;
+    await page.mouse.move(x, y);
+    const sent: string[] = [];
+    for (let left = POOL; left >= 1; left -= 1) {
+      await page.mouse.down();
+      await page.mouse.up();
+      sent.push(`pool${left}`);
+      await expect.poll(() => table.commands.length).toBe(sent.length);
+      // Presses that land while the answer is on its way do nothing, and highlight nothing.
+      await page.mouse.click(x, y, { clickCount: 3 });
+      expect(table.commands).toHaveLength(sent.length);
+      expect(await highlighted(page)).toBe("");
+      const next = left - 1;
+      table.send(
+        paying(
+          base,
+          `p${next}`,
+          base.revision + sent.length,
+          cost(Math.max(next, 1)),
+          next > 0 ? [pool(next), ...SOURCES] : SOURCES,
+        ),
+      );
+      await expect(page.locator(`[data-prompt='p${next}']`)).toHaveCount(1);
+      // The cost is on one line now, and what is asked next is where the first choice was.
+      expect(await question()).toBeLessThan(lines);
+      const under = next > 0 ? `pool${next}` : "s1";
+      expect(Math.abs((await top(under)) - first)).toBeLessThanOrEqual(1);
+      await expect(choice(under)).toBeEnabled();
+    }
     await page.screenshot({
       path: testInfo.outputPath("payment-one-line.jpg"),
       quality: 85,
     });
-    await choice("p2").click();
-    await expect.poll(() => table.commands.length).toBe(2);
-    expect(await held()).toEqual([]);
-
-    // The Swamp can no longer pay what is left, and the Black Lotus is under the pointer.
-    table.send(
-      paying(base, "c", base.revision + 2, "Pay {B}", CHOICES.slice(3)),
+    // The pool is spent and the list has closed up: the Swamp is under the pointer, and is
+    // tapped by the very next press.
+    await page.mouse.down();
+    await page.mouse.up();
+    sent.push("s1");
+    await expect.poll(() => table.commands.length).toBe(sent.length);
+    expect(table.commands.map((command) => command.payload)).toEqual(
+      sent.map((option_id) => ({ option_id })),
     );
-    await expect(page.locator("[data-prompt='c']")).toHaveCount(1);
-    expect(Math.abs((await top("lotus")) - first)).toBeLessThanOrEqual(1);
-    await expect
-      .poll(held)
-      .toEqual([{ option: "lotus", pointerEvents: "none" }]);
-    // The press that was on its way sent nothing.
-    await page.waitForTimeout(200);
-    expect(table.commands).toHaveLength(2);
-    // A moment later it is a choice like any other: this click waits for it.
-    await choice("lotus").click();
-    await expect.poll(() => table.commands.length).toBe(3);
-    expect(table.commands.map((command) => command.payload)).toEqual([
-      { option_id: "p1" },
-      { option_id: "p2" },
-      { option_id: "lotus" },
-    ]);
+    expect(await kept()).toEqual([]);
+    expect(await highlighted(page)).toBe("");
     expect(await occluded(page)).toEqual([]);
+    expect(await table.problems()).toEqual([]);
+  });
+
+  test("nothing on the table highlights, by quick presses or by a drag (v1.1.4)", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1920, height: 1080 });
+    const fixture = tableFixture("duel");
+    const base = fixture.snapshot;
+    fixture.snapshot = paying(base, "a", base.revision, "Pay {1}", [
+      pool(1),
+      ...SOURCES,
+    ]);
+    const table = await openTable(page, { fixture });
+    const column = page.locator("[data-column]");
+    const centre = async (locator: Locator) => {
+      const box = (await locator.boundingBox())!;
+      return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+    };
+    // The question, its heading and a group's title: words that are no control at all.
+    for (const words of [
+      column.locator("#prompt-message"),
+      column.locator("#prompt-title"),
+      column.getByRole("heading", { name: "Mana", exact: true }),
+    ]) {
+      const at = await centre(words);
+      await page.mouse.click(at.x, at.y, { clickCount: 2 });
+      expect(await highlighted(page)).toBe("");
+      await page.mouse.click(at.x, at.y, { clickCount: 3 });
+      expect(await highlighted(page)).toBe("");
+    }
+    // A drag from the question down across the choices.
+    const from = await centre(column.locator("#prompt-message"));
+    const to = await centre(column.locator('[data-option="lotus"]'));
+    await page.mouse.move(from.x - 60, from.y);
+    await page.mouse.down();
+    await page.mouse.move(to.x, to.y, { steps: 8 });
+    await page.mouse.up();
+    expect(await highlighted(page)).toBe("");
+    // Select all.
+    await page.keyboard.press("ControlOrMeta+a");
+    expect(await highlighted(page)).toBe("");
+    expect(table.commands).toHaveLength(0);
     expect(await table.problems()).toEqual([]);
   });
 });

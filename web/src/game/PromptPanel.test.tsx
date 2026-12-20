@@ -4,7 +4,7 @@ import { client } from "../api";
 import { GameContext, type GameContextValue } from "./Board";
 import type { GameState } from "./connection";
 import { objectIndex, optionsByObject, optionsBySeat } from "./model";
-import { PromptPanel, SETTLE_MS } from "./PromptPanel";
+import { PromptPanel } from "./PromptPanel";
 import type { TimerView } from "./table/types";
 import type {
   AmountEntry,
@@ -672,126 +672,47 @@ describe("the choices keep their place (v1.1.2)", () => {
   const choice = (id: string) =>
     document.querySelector<HTMLElement>(`[data-option="${id}"]`)!;
 
-  it("holds a choice that slid under a resting pointer, unless it is the same again", () => {
-    vi.useFakeTimers();
+  it("never keeps a choice from being pressed, whatever came under the pointer (v1.1.4)", () => {
+    // The owner's report of 2026-12-20: a spell of 39 paid from his pool took far too long. The
+    // pool's choice reads differently after every press ("39 black mana in pool", then 38), and
+    // v1.1.2 kept a choice that read differently from the one pressed before it from being
+    // pressed for 0.4 seconds. Nothing waits now: each press is taken as the choice is drawn.
     let under: string | null = null;
     pointerOver(() => under);
     const choose = vi.fn();
-    const lotus = source("3", "Black Lotus");
-    const { rerender } = render(
-      <Panel
-        choose={choose}
-        game={state(
-          snapshot(
-            1,
-            pay("a", "Pay {B}{B}", [
-              source("1", "Swamp"),
-              source("2", "Swamp"),
-              lotus,
-            ]),
-          ),
-        )}
-      />,
-    );
-    press(choice("1"));
-    expect(choose).toHaveBeenCalledTimes(1);
-    // The other Swamp came under the pointer: the same again, pressed at once.
-    under = "2";
-    rerender(
-      <Panel
-        choose={choose}
-        game={state(
-          snapshot(2, pay("b", "Pay {B}", [source("2", "Swamp"), lotus])),
-        )}
-      />,
-    );
-    expect(choice("2").dataset.settling).toBeUndefined();
-    press(choice("2"));
-    expect(choose).toHaveBeenCalledTimes(2);
-    // Now the Black Lotus did: a press already on its way does nothing.
-    under = "3";
-    rerender(
-      <Panel
-        choose={choose}
-        game={state(snapshot(3, pay("c", "Pay {B}", [lotus])))}
-      />,
-    );
-    expect(choice("3").dataset.settling).toBe("true");
-    press(choice("3"));
-    expect(choose).toHaveBeenCalledTimes(2);
-    // Cancel beside it is not held: only what is under the pointer is.
-    expect(choice("x").dataset.settling).toBeUndefined();
-    // A moment later it is a choice like any other.
-    act(() => {
-      vi.advanceTimersByTime(SETTLE_MS);
+    const pool = (left: number): PromptOption => ({
+      ...option(`pool${left}`, "use_pool"),
+      label: `${left} black mana in pool`,
     });
-    expect(choice("3").dataset.settling).toBeUndefined();
-    press(choice("3"));
-    expect(choose).toHaveBeenCalledTimes(3);
+    const lotus = source("lotus", "Black Lotus");
+    const paying = (left: number) =>
+      state(
+        snapshot(
+          40 - left,
+          pay(
+            `p${left}`,
+            `Pay {${left}}`,
+            left > 1 ? [pool(left), lotus] : [lotus],
+          ),
+        ),
+      );
+    const { rerender } = render(<Panel choose={choose} game={paying(39)} />);
+    for (let left = 39; left > 1; left -= 1) {
+      under = `pool${left}`;
+      rerender(<Panel choose={choose} game={paying(left)} />);
+      expect(choice(under).dataset.settling).toBeUndefined();
+      press(choice(under));
+      expect(choose).toHaveBeenCalledTimes(40 - left);
+      expect(choose).toHaveBeenLastCalledWith(pool(left));
+    }
+    // The pool is spent and the list has closed up: what is under the pointer now is a choice
+    // like any other, the player's to press or not.
+    under = "lotus";
+    rerender(<Panel choose={choose} game={paying(1)} />);
+    expect(document.querySelector("[data-settling]")).toBeNull();
+    press(choice("lotus"));
+    expect(choose).toHaveBeenCalledTimes(39);
     expect(choose).toHaveBeenLastCalledWith(lotus);
-  });
-
-  it("never holds the keyboard, nor a pointer that has moved", () => {
-    vi.useFakeTimers();
-    let under: string | null = null;
-    pointerOver(() => under);
-    const choose = vi.fn();
-    const lotus = source("3", "Black Lotus");
-    const first = pay("a", "Pay {B}{B}", [source("1", "Swamp"), lotus]);
-    const { rerender } = render(
-      <Panel choose={choose} game={state(snapshot(1, first))} />,
-    );
-    press(choice("1"));
-    under = "3";
-    rerender(
-      <Panel
-        choose={choose}
-        game={state(snapshot(2, pay("b", "Pay {B}", [lotus])))}
-      />,
-    );
-    expect(choice("3").dataset.settling).toBe("true");
-    // Enter or Space on the focused choice: a click with no place.
-    fireEvent.click(choice("3"));
-    expect(choose).toHaveBeenCalledTimes(2);
-
-    // The same slide again; this time the player moves the pointer onto the choice they mean.
-    rerender(<Panel choose={choose} game={state(snapshot(3, first))} />);
-    press(choice("1"));
-    rerender(
-      <Panel
-        choose={choose}
-        game={state(snapshot(4, pay("c", "Pay {B}", [lotus])))}
-      />,
-    );
-    expect(choice("3").dataset.settling).toBe("true");
-    fireEvent.pointerMove(choice("3"), { clientX: 40, clientY: 230 });
-    expect(choice("3").dataset.settling).toBeUndefined();
-    press(choice("3"));
-    expect(choose).toHaveBeenCalledTimes(4);
-  });
-
-  it("holds nothing where the pointer rests on no choice", () => {
-    pointerOver(() => null);
-    const choose = vi.fn();
-    const lotus = source("3", "Black Lotus");
-    const { rerender } = render(
-      <Panel
-        choose={choose}
-        game={state(
-          snapshot(1, pay("a", "Pay {B}{B}", [source("1", "Swamp"), lotus])),
-        )}
-      />,
-    );
-    press(choice("1"));
-    rerender(
-      <Panel
-        choose={choose}
-        game={state(snapshot(2, pay("b", "Pay {B}", [lotus])))}
-      />,
-    );
-    expect(choice("3").dataset.settling).toBeUndefined();
-    press(choice("3"));
-    expect(choose).toHaveBeenCalledTimes(2);
   });
 });
 

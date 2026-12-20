@@ -1,6 +1,4 @@
 import {
-  createContext,
-  useContext,
   useEffect,
   useLayoutEffect,
   useRef,
@@ -73,48 +71,14 @@ const FILTER_FROM = 12;
 // mana pool, the question's text went from two lines to one as the cost shrank, the choices slid up
 // under his resting pointer, and the next press sacrificed his Black Lotus).
 //
-// Two things hold them. The first choice never moves up while questions of one kind follow each
-// other: the room the question's own lines took is kept until another kind of question is asked.
-// And a choice that has just come under a pointer that has not moved, and is not the same again
-// (a second Swamp after a Swamp is, a Black Lotus is not), cannot be pressed for a moment: a
-// press already on its way does nothing. The keyboard is never held, nor a pointer that has moved.
-// A held choice takes no pointer events (game.module.css), so a press falls through to the list
-// behind it; the panel also refuses one that reaches it all the same.
-
-/** How long a choice that slid under a resting pointer cannot be pressed, in milliseconds. */
-export const SETTLE_MS = 400;
-/** How far a pointer may drift, in CSS pixels, and still be the one that pressed. */
-const SETTLE_DRIFT = 6;
-
-/** The option that is held for a moment, by its id; null when none is. */
-const Settling = createContext<string | null>(null);
-
-const labelOf = (control: Element): string =>
-  (control.textContent ?? "").trim();
-
-/**
- * The choice drawn at a place on the screen, by its box: a choice that is held takes no pointer
- * events, so the browser's own answer (elementFromPoint) would look through it. Nothing where
- * the place is outside the column that scrolls the choices.
- */
-function choiceAt(
-  panel: HTMLElement,
-  x: number,
-  y: number,
-): HTMLElement | null {
-  const inside = (box: DOMRect) =>
-    box.width > 0 &&
-    box.height > 0 &&
-    x >= box.left &&
-    x < box.right &&
-    y >= box.top &&
-    y < box.bottom;
-  const column = panel.closest<HTMLElement>("[data-column]");
-  if (column && !inside(column.getBoundingClientRect())) return null;
-  for (const control of panel.querySelectorAll<HTMLElement>("[data-option]"))
-    if (inside(control.getBoundingClientRect())) return control;
-  return null;
-}
+// One thing holds them: the first choice never moves up while questions of one kind follow each
+// other. The room the question's own lines took is kept until another kind of question is asked.
+//
+// Nothing else does, and no choice ever waits (v1.1.4, the owner's word of 2026-12-20). v1.1.2
+// also kept a choice that had just come under a resting pointer from being pressed for 0.4
+// seconds unless it read the same as the one pressed before. The pool's choice never reads the
+// same twice ("39 black mana in pool", then 38), so every press of a payment from the pool waited:
+// a spell of 39 took far too long to pay. A choice is pressed the moment it is drawn.
 
 /** A long list of choices, narrowed by what the player types; Enter takes the only match. */
 function LongChoice({
@@ -445,26 +409,6 @@ export function PromptPanel({
     return () => window.removeEventListener("resize", forget);
   }, []);
 
-  // A choice that slid under a resting pointer waits a moment (see above).
-  const rested = useRef<{ x: number; y: number; label: string } | null>(null);
-  const [settling, setSettling] = useState<string | null>(null);
-  const revision = snapshot?.revision;
-  useLayoutEffect(() => {
-    const press = rested.current;
-    const under =
-      press && promptId && panel.current
-        ? choiceAt(panel.current, press.x, press.y)
-        : null;
-    const id =
-      press && under && labelOf(under) !== press.label
-        ? (under.dataset.option ?? null)
-        : null;
-    setSettling(id);
-    if (id === null) return;
-    const timer = window.setTimeout(() => setSettling(null), SETTLE_MS);
-    return () => window.clearTimeout(timer);
-  }, [promptId, revision]);
-
   let body: ReactNode;
   if (!snapshot) body = <p role="status">Connecting to the table…</p>;
   else if (snapshot.result) body = <p>The game is over.</p>;
@@ -695,39 +639,6 @@ export function PromptPanel({
         const next = event.relatedTarget;
         if (next && !panel.current?.contains(next)) working.current = false;
       }}
-      onPointerMove={(event) => {
-        // A pointer that moves is aimed again: nothing is held for it.
-        const press = rested.current;
-        if (
-          press &&
-          Math.hypot(event.clientX - press.x, event.clientY - press.y) >
-            SETTLE_DRIFT
-        ) {
-          rested.current = null;
-          setSettling(null);
-        }
-      }}
-      onClickCapture={(event) => {
-        const control = (event.target as Element).closest<HTMLElement>(
-          "[data-option]",
-        );
-        if (!control) return;
-        // A press from the keyboard has no place on the screen, and is never held.
-        if (event.detail === 0) {
-          rested.current = null;
-          return;
-        }
-        if (settling !== null && control.dataset.option === settling) {
-          event.preventDefault();
-          event.stopPropagation();
-          return;
-        }
-        rested.current = {
-          x: event.clientX,
-          y: event.clientY,
-          label: labelOf(control),
-        };
-      }}
     >
       <h2 id="prompt-title" ref={title} tabIndex={-1}>
         {prompt ? words(prompt.kind) : "Table"}
@@ -765,7 +676,7 @@ export function PromptPanel({
               : "You are observing this game."}
         </p>
       )}
-      <Settling.Provider value={settling}>{body}</Settling.Provider>
+      {body}
       {busy && (
         <p role="status" className={styles.hint}>
           Sending…
@@ -840,7 +751,6 @@ function Lead({
   ring?: boolean;
 }) {
   const game = useGameContext();
-  const settling = useContext(Settling);
   const text = optionText(option, game.index, game.view, game.observing);
   const { label, icon, hidden } = duelsLabel(option, prompt, text);
   return (
@@ -850,7 +760,6 @@ function Lead({
       data-first={first || undefined}
       data-option={option.id}
       data-action={option.action}
-      data-settling={settling === option.id || undefined}
       disabled={disabled}
       aria-keyshortcuts={first ? "P" : undefined}
       onClick={() => game.choose(option)}
@@ -971,7 +880,6 @@ function OptionList({
   disabled: boolean;
 }) {
   const game = useGameContext();
-  const settling = useContext(Settling);
   return (
     <ul className={styles.options}>
       {options.map((option) => (
@@ -985,7 +893,6 @@ function OptionList({
             data-selected={option.selected || undefined}
             data-option={option.id}
             data-action={option.action}
-            data-settling={settling === option.id || undefined}
             onClick={() => game.choose(option)}
             onMouseEnter={() => {
               const located = option.object_id
