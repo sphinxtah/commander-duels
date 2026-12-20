@@ -91,6 +91,29 @@ button {
 h1:focus {
   outline: none;
 }
+/* Nothing on the site highlights (v1.1.4, the owner's word of 2026-12-20: pressing through a
+   payment faster than the table answered, his presses landed on a choice that was waiting and
+   highlighted its words). No text is selected anywhere, by presses in quick succession or by a
+   drag, but for two things: what is typed into, and what is there to be copied, which is a code
+   or an id in <code> and whatever a page marks data-selectable (the e-mail addresses in
+   Administration). A code inside a button or a link is that control's word, and is not. */
+:root {
+  -webkit-user-select: none;
+  user-select: none;
+}
+input,
+textarea,
+[contenteditable]:not([contenteditable="false"]),
+code,
+pre,
+[data-selectable] {
+  -webkit-user-select: text;
+  user-select: text;
+}
+:is(button, a, label, summary, [role="button"]) :is(code, pre) {
+  -webkit-user-select: none;
+  user-select: none;
+}
 ::selection {
   background: #d4b47a;
   color: #101819;

@@ -330,7 +330,12 @@ function Users({
                       <small>
                         {manage || (approve && user.status === "pending") ? (
                           <>
-                            {user.email ?? "No email"}
+                            {/* An address is there to be copied: it still selects (v1.1.4). */}
+                            {user.email ? (
+                              <span data-selectable>{user.email}</span>
+                            ) : (
+                              "No email"
+                            )}
                             {/* Google did not verify the address: it proves nothing. */}
                             {user.email && !user.email_verified && (
                               <>

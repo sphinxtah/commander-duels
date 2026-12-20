@@ -306,7 +306,8 @@ function Who({ line }: { line: AccountLine }) {
       {line.handle && line.display_name !== line.handle && (
         <small>{line.display_name} </small>
       )}
-      {line.email && <small>{line.email}</small>}
+      {/* An address is there to be copied: it still selects (v1.1.4). */}
+      {line.email && <small data-selectable>{line.email}</small>}
     </span>
   );
 }
@@ -710,7 +711,8 @@ function AccountCard({
           {facts.map(([name, said]) => (
             <div key={name}>
               <dt>{name}</dt>
-              <dd>{said}</dd>
+              {/* The address is there to be copied: it still selects (v1.1.4). */}
+              <dd data-selectable={name === "Email" || undefined}>{said}</dd>
             </div>
           ))}
         </dl>

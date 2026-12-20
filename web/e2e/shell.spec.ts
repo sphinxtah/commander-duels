@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { test, expect } from "@playwright/test";
+import { test, expect, type Locator } from "@playwright/test";
 import { standIn } from "./accounts";
 
 const version = readFileSync(
@@ -107,6 +107,103 @@ test("the skip link moves to the content and stays on the page", async ({
   await expect(
     page.getByRole("heading", { name: "Make yourself at home." }),
   ).toBeVisible();
+});
+
+test("nothing on the site highlights, but a field and a code still select (v1.1.4)", async ({
+  page,
+}) => {
+  // The owner's word of 2026-12-20: pressing fast highlighted the words under the pointer, and
+  // that should happen nowhere on the site. What is typed into still selects, and so does what is
+  // there to be copied: a code or an id, and what a page marks data-selectable.
+  const highlighted = () =>
+    page.evaluate(() => String(window.getSelection() ?? ""));
+  const pressFast = async (words: Locator) => {
+    const box = (await words.boundingBox())!;
+    const x = box.x + box.width / 2;
+    const y = box.y + box.height / 2;
+    await page.mouse.click(x, y, { clickCount: 2 });
+    expect(await highlighted()).toBe("");
+    await page.mouse.click(x, y, { clickCount: 3 });
+    expect(await highlighted()).toBe("");
+    // A drag across the words, and well past them.
+    await page.mouse.move(box.x + 2, y);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width + 200, y + 120, { steps: 6 });
+    await page.mouse.up();
+    expect(await highlighted()).toBe("");
+  };
+
+  await page.goto("/");
+  const greeting = page.getByRole("heading", {
+    name: "Welcome back, stand-in",
+  });
+  await expect(greeting).toBeVisible();
+  await pressFast(greeting);
+  await page.keyboard.press("ControlOrMeta+a");
+  expect(await highlighted()).toBe("");
+
+  // Another page, with its own stylesheet: the settings.
+  await page.goto("/#settings");
+  const settings = page.getByRole("heading", {
+    name: "Make yourself at home.",
+  });
+  await expect(settings).toBeVisible();
+  await pressFast(settings);
+  await pressFast(page.getByRole("main").locator("p").first());
+
+  // And the guide, the page with the most words on it.
+  await page.goto("/#how-to-play");
+  const guide = page.getByRole("heading", { name: "Learn to play Magic" });
+  await expect(guide).toBeVisible();
+  await pressFast(guide);
+  await pressFast(page.getByRole("main").locator("p").first());
+
+  // A field still selects what is typed into it: two presses take the word.
+  const field = page.getByLabel("Search the rules");
+  await field.fill("sphinx");
+  await field.dblclick();
+  expect(
+    await field.evaluate((input) => {
+      const { selectionStart, selectionEnd, value } = input as HTMLInputElement;
+      return value.slice(selectionStart ?? 0, selectionEnd ?? 0);
+    }),
+  ).toBe("sphinx");
+
+  // The rules as the browser reads them: a code and a marked address select, a code that is a
+  // button's or a link's own word does not, and nothing else does.
+  expect(
+    await page.evaluate(() => {
+      const host = document.createElement("div");
+      host.innerHTML =
+        "<p>words</p><code>M15</code><span data-selectable>a@b.example</span>" +
+        "<button type=button><code>LEA</code> Alpha</button><a href='#x'><code>701.3</code></a>" +
+        "<textarea></textarea><input>";
+      document.body.append(host);
+      const read = (selector: string) =>
+        getComputedStyle(host.querySelector(selector)!).userSelect;
+      const rules = {
+        words: read("p"),
+        code: read(":scope > code"),
+        marked: read("[data-selectable]"),
+        button: read("button"),
+        buttonCode: read("button code"),
+        linkCode: read("a code"),
+        textarea: read("textarea"),
+        input: read("input"),
+      };
+      host.remove();
+      return rules;
+    }),
+  ).toEqual({
+    words: "none",
+    code: "text",
+    marked: "text",
+    button: "none",
+    buttonCode: "none",
+    linkCode: "none",
+    textarea: "text",
+    input: "text",
+  });
 });
 
 test("service outage is visible and retry recovers", async ({ page }) => {
