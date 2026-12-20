@@ -11,6 +11,7 @@ opened out into packs as they are bought.
 import json
 from pathlib import Path
 from typing import Any
+from uuid import uuid4
 
 import httpx
 import pytest
@@ -33,6 +34,9 @@ DECK = "22222222-2222-5222-8222-222222222222"
 BOX = "33333333-3333-5333-8333-333333333333"
 CASE = "44444444-4444-5444-8444-444444444444"
 BUNDLE = "55555555-5555-5555-8555-555555555555"
+KIT = "66666666-6666-5666-8666-666666666666"
+SEEDED = "77777777-7777-5777-8777-777777777777"
+SAMPLE = "88888888-8888-5888-8888-888888888888"
 
 # What the catalogue says of the test set's products: the shelf each sits on, and its value in
 # US dollars, which the shop turns into tokens at 150 a dollar (v1.0.1).
@@ -106,6 +110,72 @@ CATALOGUE: list[dict[str, Any]] = [
         "contents": {
             "sealed": [{"uuid": PACK, "count": 2}],
             "decks": [{"set": "ZNR", "name": "Zendikar Welcome Deck"}],
+        },
+    },
+    # A prerelease kit as MTGJSON describes the real ones (v1.1.3): it names a booster (the
+    # real one's promo pack; here the draft booster again) and holds two more, and has no deck
+    # or card of its own.
+    {
+        "uuid": KIT,
+        "set": "ZNR",
+        "set_name": "Zendikar Rising",
+        "name": "Zendikar Rising Prerelease Pack",
+        "category": "limited_aid_tool",
+        "subtype": "prerelease_kit",
+        "kind": "bundle",
+        "released": "2020-09-18",
+        "card_count": 1,
+        "usd": 30.0,
+        "method": "market",
+        "contents": {
+            "packs": [{"set": "ZNR", "code": "draft"}],
+            "sealed": [{"uuid": PACK, "count": 2}],
+        },
+    },
+    # A kit with a seeded pack drawn among two, one of which has no booster data (the bonus
+    # card's set has no file): most real ones are whole, and one that is not is not sold.
+    {
+        "uuid": SEEDED,
+        "set": "ZNR",
+        "set_name": "Zendikar Rising",
+        "name": "Zendikar Rising Prerelease Guild Kit",
+        "category": "limited_aid_tool",
+        "subtype": "prerelease_kit",
+        "kind": "bundle",
+        "released": "2020-09-18",
+        "usd": 12.0,
+        "method": "market",
+        "contents": {
+            "sealed": [{"uuid": PACK, "count": 1}],
+            "variable": [
+                [
+                    {"weight": 1, "packs": [{"set": "ZNR", "code": "draft"}]},
+                    {"weight": 1, "packs": [{"set": "ZNB", "code": "bonus-test"}]},
+                ]
+            ],
+        },
+    },
+    # A sample deck as the catalogue's fifteen are: nothing but a deck list drawn among
+    # several, which a purchase cannot hand over.
+    {
+        "uuid": SAMPLE,
+        "set": "ZNR",
+        "set_name": "Zendikar Rising",
+        "name": "Zendikar Rising Sample Deck",
+        "category": "deck",
+        "subtype": "starter_deck",
+        "kind": "deck",
+        "released": "2020-09-25",
+        "card_count": 10,
+        "usd": 5.0,
+        "method": "estimate",
+        "contents": {
+            "variable": [
+                [
+                    {"weight": 1, "decks": [{"set": "ZNR", "name": "Zendikar Welcome Deck"}]},
+                    {"weight": 1, "decks": [{"set": "ZNR", "name": "Zendikar Welcome Deck"}]},
+                ]
+            ]
         },
     },
     # A component: the shop knows it, and does not shelve it.
@@ -350,11 +420,18 @@ def test_a_box_whose_packs_cannot_open_is_not_sold(client):
         shop = ada.get("/api/v1/shop").json()
         assert shop["balance"] == before
         assert shop["inventory"] == []
+        # Since v1.1.3 it is not on the shelves either, nor is anything else that holds the
+        # pack: the case of boxes, the bundle, the kits.
+        counted = {shelf["id"]: shelf["count"] for shelf in shop["shelves"]}
+        assert counted["box"] == 0 and counted["bundle"] == 0
+        assert ada.get("/api/v1/shop", shelf="box").json()["products"] == []
     finally:
         with Session(client.app.state.database) as db:  # type: ignore[attr-defined]
             row(db, PACK).data_status = status
             db.commit()
     assert buy(ada, box_id).status_code == 201
+    counted = {shelf["id"]: shelf["count"] for shelf in ada.get("/api/v1/shop").json()["shelves"]}
+    assert counted["box"] == 2 and counted["bundle"] == 2
 
 
 def test_a_bundle_gives_its_packs_and_its_own_cards(client):
@@ -390,7 +467,9 @@ def test_the_shop_is_read_one_shelf_at_a_time(client):
         "special",
     ]
     counted = {shelf["id"]: shelf["count"] for shelf in view["shelves"]}
-    assert counted["deck"] == 1 and counted["bundle"] == 1 and counted["box"] == 2
+    # The bundle and the prerelease kit; not the kit one of whose seeded packs cannot be opened,
+    # and on Decks not the sample deck that hands nothing over (v1.1.3).
+    assert counted["deck"] == 1 and counted["bundle"] == 2 and counted["box"] == 2
     assert {product["shelf"] for product in view["products"]} == {"pack"}
     decks = ada.get("/api/v1/shop", shelf="deck").json()
     assert [product["name"] for product in decks["products"]] == ["Zendikar Welcome Deck"]
@@ -401,3 +480,203 @@ def test_the_shop_is_read_one_shelf_at_a_time(client):
         ("Zendikar Rising Draft Booster", 3)
     ]
     assert ada.get("/api/v1/shop", shelf="nowhere").status_code == 422
+
+
+# What cannot be opened is not sold (v1.1.3, the owner's request of 2026-12-19).
+
+
+def test_a_kit_is_opened_out_and_its_receipt_is_no_pack(client):
+    """The owner's report, with "Your packs" showing a Reality Fracture Prerelease Pack and "Its
+    booster data has not been read yet.": a kit names a booster and holds others, and has no
+    cards of its own, so no collation is ever built for it. It was counted as a pack to open
+    all the same, and its receipt stayed in the inventory for good once the packs it handed over
+    were opened. It is opened out like a box, and what it names is handed over with what it
+    holds."""
+    ada, root = Account(client, "ada-kit"), Account(client, "root-ada-kit", kind="sysop")
+    given = root.send(
+        "POST", f"/api/v1/admin/users/{ada.id}/tokens", {"amount": 10_000, "reason": "For a kit"}
+    )
+    assert given.status_code == 200, given.text
+    with Session(client.app.state.database) as db:  # type: ignore[attr-defined]
+        kit, pack_id = row(db, KIT), row(db, PACK).id
+        kit_id = kit.id
+        # As the booster data job leaves a kit: ready, with nothing to draw from.
+        assert (kit.data_status, kit.collation_id) == ("ready", None)
+        assert products.gives_cards(kit) is False
+    shelf = ada.get("/api/v1/shop", shelf="bundle").json()
+    card = next(product for product in shelf["products"] if product["id"] == str(kit_id))
+    # The shelf says all it hands over: the two it holds and the one it names.
+    assert [(item["name"], item["count"]) for item in card["holds"]] == [
+        ("Zendikar Rising Draft Booster", 3)
+    ]
+    bought = buy(ada, kit_id)
+    assert bought.status_code == 201, bought.text
+    assert bought.json()["openable"] is False
+    assert [(item["name"], item["count"]) for item in bought.json()["holds"]] == [
+        ("Zendikar Rising Draft Booster", 3)
+    ]
+    inventory = ada.get("/api/v1/shop").json()["inventory"]
+    assert {item["product"]["id"]: item["count"] for item in inventory} == {str(pack_id): 3}
+    assert all(item["openable"] for item in inventory)
+    with Session(client.app.state.database) as db:  # type: ignore[attr-defined]
+        # The receipt is there, as for a box, and as it is for every kit bought before v1.1.3.
+        receipt = db.scalars(
+            select(Pack).where(Pack.user_id == ada.id, Pack.product_id == kit_id)
+        ).one()
+        assert receipt.tokens == products.rate_price(30.0)
+    # With every pack opened, nothing is left in the inventory.
+    for _ in range(3):
+        held = ada.get("/api/v1/shop").json()["inventory"][0]
+        assert ada.send("POST", f"/api/v1/shop/packs/{held['next_pack']}/open").status_code == 200
+    assert ada.get("/api/v1/shop").json()["inventory"] == []
+    # Nor in what an administrator sees of the account's packs.
+    assert root.get(f"/api/v1/admin/users/{ada.id}/packs").json() == []
+
+
+def test_what_cannot_be_opened_is_not_on_the_shelves(client):
+    """A product is sold only while everything a purchase of it would put in the inventory can
+    be opened, whatever it draws, and it puts something there."""
+    ada = funded(client, "ada-unopenable", 10_000)
+    with Session(client.app.state.database) as db:  # type: ignore[attr-defined]
+        sample, seeded = row(db, SAMPLE), row(db, SEEDED)
+        sample_id, seeded_id = sample.id, seeded.id
+        today = sample.released
+        # By what each says of itself, both would sell: priced, on sale, released, and ready
+        # as the booster data job reads a product that only holds a choice.
+        assert products.selling(sample, today) and products.selling(seeded, today)
+        everything = list(db.scalars(select(ShopProduct)))
+        shelved = {product.id for product in products.on_the_shelves(everything, today)}
+        assert sample_id not in shelved and seeded_id not in shelved
+        assert row(db, KIT).id in shelved and row(db, BOX).id in shelved
+    decks = ada.get("/api/v1/shop", shelf="deck").json()
+    assert [product["name"] for product in decks["products"]] == ["Zendikar Welcome Deck"]
+    bundles = ada.get("/api/v1/shop", shelf="bundle").json()
+    assert sorted(product["name"] for product in bundles["products"]) == [
+        "Zendikar Rising Bundle",
+        "Zendikar Rising Prerelease Pack",
+    ]
+    before = bundles["balance"]
+    # The sample deck holds nothing Leng can hand over, as before.
+    refused = buy(ada, sample_id)
+    assert (refused.status_code, refused.json()["code"]) == (409, "nothing_inside")
+    # The kit is refused whichever seeded pack the purchase drew: the one without booster data
+    # by name, the other because the kit is not on sale.
+    codes = set()
+    for _ in range(12):
+        refused = buy(ada, seeded_id)
+        assert refused.status_code == 409, refused.text
+        codes.add(refused.json()["code"])
+    assert codes <= {"contents_not_ready", "not_on_sale"}
+    after = ada.get("/api/v1/shop").json()
+    assert after["balance"] == before and after["inventory"] == []
+    # Administration says why neither is sold.
+    staff = Account(client, "staff-unopenable", admin=True)
+    listed = {
+        product["name"]: product for product in staff.get("/api/v1/admin/shop").json()["products"]
+    }
+    for name in ("Zendikar Rising Sample Deck", "Zendikar Rising Prerelease Guild Kit"):
+        assert (listed[name]["selling"], listed[name]["opens"]) == (False, False)
+        assert (listed[name]["on_sale"], listed[name]["data_status"]) == (True, "ready")
+    for name in ("Zendikar Rising Prerelease Pack", "Zendikar Rising Draft Booster Box"):
+        assert (listed[name]["selling"], listed[name]["opens"]) == (True, True)
+    # A product changed alone is still read against the whole shop.
+    changed = staff.send(
+        "PUT",
+        f"/api/v1/admin/shop/products/{listed['Zendikar Rising Draft Booster Box']['id']}/sale",
+        {"on_sale": True, "reason": "Still on the shelf"},
+    )
+    assert changed.status_code == 200, changed.text
+    assert (changed.json()["selling"], changed.json()["opens"]) == (True, True)
+
+
+def product(**given: Any) -> ShopProduct:
+    """A product as the rule reads one, without a database: ready, and a pack by default."""
+    fields: dict[str, Any] = {
+        "id": uuid4(),
+        "set_code": "TST",
+        "booster": None,
+        "name": "A product",
+        "origin": "sealed",
+        "data_status": "ready",
+        "collation_id": None,
+        "product_uuid": str(uuid4()),
+        "contents": {},
+    }
+    return ShopProduct(**{**fields, **given})
+
+
+def test_the_rule_reads_a_purchase_as_the_purchase_opens_it_out():
+    """`Stock.opens`, on products made for it: its own cards, what it holds and names, what it
+    draws, and how deep."""
+    pack = product(booster="draft", collation_id=uuid4())
+    unread = product(booster="collector", data_status="missing")
+    stale = product(booster="set", data_status="unresolved", collation_id=uuid4())
+
+    def box(*held: ShopProduct, **more: Any) -> ShopProduct:
+        sealed = [{"uuid": child.product_uuid, "count": 2} for child in held]
+        return product(contents={"sealed": sealed, **more})
+
+    def opens(wanted: ShopProduct, *others: ShopProduct) -> bool:
+        return products.Stock([wanted, pack, unread, stale, *others]).opens(wanted)
+
+    assert opens(pack) and not opens(unread)
+    # A pack whose data the job could no longer resolve is not handed over, old collation or not.
+    assert not opens(stale)
+    assert opens(box(pack))
+    assert not opens(box(pack, unread)) and not opens(box(stale))
+    # A product the shop does not have is left out; a box of nothing else hands nothing over.
+    gone = product()
+    assert opens(box(pack, gone)) and not opens(box(gone)) and not opens(box())
+    # What a product names is handed over like what it holds.
+    kit = box(pack, packs=[{"set": "TST", "code": "collector"}])
+    assert not opens(kit)
+    assert opens(box(pack, packs=[{"set": "TST", "code": "draft"}]))
+    assert opens(product(contents={"packs": [{"set": "TST", "code": "draft"}]}))
+    # A booster pack's own `packs` is its recipe, not something it holds.
+    assert opens(
+        product(
+            set_code="TS2",
+            booster="draft",
+            collation_id=uuid4(),
+            contents={"packs": [{"set": "TST", "code": "collector"}]},
+        )
+    )
+    # Cards of its own need their collation, whatever else it holds.
+    assert not opens(box(pack, decks=[{"set": "TST", "name": "A deck"}]))
+    assert opens(
+        product(
+            collation_id=uuid4(),
+            contents={
+                "sealed": [{"uuid": pack.product_uuid}],
+                "cards": [{"uuid": "a-card"}],
+            },
+        )
+    )
+    # A choice: every option must open, and a product that is nothing but a choice must be
+    # handed something by each of them.
+    good = {"weight": 1, "sealed": [{"uuid": pack.product_uuid}]}
+    named = {"weight": 3, "packs": [{"set": "TST", "code": "draft"}]}
+    bad = {"weight": 1, "packs": [{"set": "TST", "code": "collector"}]}
+    empty = {"weight": 1, "decks": [{"set": "TST", "name": "A deck"}]}
+    assert opens(product(contents={"variable": [[good, named]]}))
+    assert not opens(product(contents={"variable": [[good, bad]]}))
+    assert not opens(product(contents={"variable": [[good, empty]]}))
+    assert not opens(product(contents={"variable": [[empty, empty]]}))
+    # With packs of its own beside the choice, an option that hands nothing over loses only
+    # what it named (a Booster Battle Pack's deck), and one that cannot be opened still counts.
+    assert opens(box(pack, variable=[[empty, empty]]))
+    assert not opens(box(pack, variable=[[good, bad]]))
+    # Two choices: one of them sure to hand something over is enough.
+    assert opens(product(contents={"variable": [[empty], [good, named]]}))
+    # As deep as a purchase opens out, and no deeper; a product inside itself ends.
+    nest = [pack]
+    for _ in range(products.NESTING):
+        nest.append(box(nest[-1]))
+    assert opens(nest[-2], *nest) and not opens(nest[-1], *nest)
+    own = str(uuid4())
+    itself = product(product_uuid=own, contents={"sealed": [{"uuid": own}]})
+    assert not opens(itself)
+    both = product(
+        product_uuid=own, contents={"sealed": [{"uuid": own}, {"uuid": pack.product_uuid}]}
+    )
+    assert opens(both)

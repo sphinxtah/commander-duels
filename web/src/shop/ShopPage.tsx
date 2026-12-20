@@ -17,6 +17,7 @@ import { OpeningWindow } from "./OpeningWindow";
 import { PackOpening } from "./PackOpening";
 import { WeeklySale } from "./WeeklySale";
 import {
+  boughtLine,
   byEra,
   filtered,
   kindLabels,
@@ -255,9 +256,7 @@ export function ShopPage({
       );
       if (!data) return setBuyError(describe(refused));
       hudChanged();
-      setMessage(
-        `You bought a ${buying.name} for ${tokens(data.tokens)}. It waits in your packs below.`,
-      );
+      setMessage(boughtLine(buying.name, data));
       dialog.current?.close();
       setBuying(null);
       await load();

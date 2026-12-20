@@ -27,7 +27,10 @@
   given its price once, while it has none, with the estimate's reason in the price record
   (apply_estimates). An estimate changes no price that is there, and puts nothing on sale.
 - A product is **sold** while it has a price, staff keep it on sale, its booster data is ready
-  (every card found in the catalog) and it has been released.
+  (every card found in the catalog) and it has been released; and, since v1.1.3 (the owner's
+  request of 2026-12-19: "The packs that can't be opened should be removed from Leng's shop"),
+  while everything a purchase of it would put in the inventory can be opened, whatever it draws,
+  and it puts something there (`Stock.opens`, `on_the_shelves`).
 - **Starter decks** (v0.4.2) are priced from the market value of the cards they grant, basic lands
   aside, at the same rate since v1.0.0; content/starter-deck-prices.json keeps each deck's price
   in tokens beside that value, so it too is static.
@@ -42,6 +45,7 @@
 import hashlib
 import json
 import re
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
 from datetime import date, datetime
 from decimal import ROUND_HALF_UP, Decimal
@@ -294,13 +298,48 @@ def choices(product: ShopProduct) -> list[list[dict[str, Any]]]:
     return [row for row in rows if isinstance(row, list) and row] if rows else []
 
 
+def sealed_refs(rows: object) -> list[tuple[str, int]]:
+    """The products a list of `sealed` rows names: MTGJSON's sealed product uuid, and how many."""
+    if not isinstance(rows, list):
+        return []
+    return [
+        (str(row["uuid"]), int(row.get("count") or 1))
+        for row in rows
+        if isinstance(row, dict) and row.get("uuid")
+    ]
+
+
+def pack_refs(rows: object) -> list[tuple[str, str]]:
+    """The boosters a list of `packs` rows names: by set and booster name."""
+    if not isinstance(rows, list):
+        return []
+    return [
+        (str(ref["set"]), str(ref["code"]))
+        for ref in rows
+        if isinstance(ref, dict) and ref.get("set") and ref.get("code")
+    ]
+
+
+def named_packs(product: ShopProduct) -> list[tuple[str, str]]:
+    """The boosters a product names without being one: a prerelease kit's promo pack, a fat
+    pack's. Each is a product of its own, handed over with whatever else the product holds. A
+    product that is itself a booster pack names only its own recipe, and hands over nothing."""
+    if product.booster is not None:
+        return []
+    return pack_refs(contents_of(product).get("packs"))
+
+
 def gives_cards(product: ShopProduct) -> bool:
-    """Whether the product hands over cards of its own, and so needs a collation: a booster to
-    draw, a fixed deck, or named printings. A box that only holds other products gives none."""
+    """Whether the product hands over cards of its own, and so needs a collation and is a pack
+    to open: a booster to draw, a fixed deck, or named printings. A box that only holds other
+    products gives none. Neither, since v1.1.3, does a prerelease kit or a fat pack whose `packs`
+    name other boosters and which has no deck or card of its own: no collation is ever built for
+    one (catalog/boosters.py `fixed`), so until then its receipt sat in the buyer's inventory
+    as a pack that could never be opened, beside the packs it had handed over."""
     if product.booster is not None or is_land_pack(product):
         return True
     inside = contents_of(product)
-    return any(inside.get(key) for key in ("packs", "decks", "cards"))
+    return any(inside.get(key) for key in ("decks", "cards"))
 
 
 def ready(product: ShopProduct) -> bool:
@@ -312,12 +351,124 @@ def ready(product: ShopProduct) -> bool:
 
 
 def selling(product: ShopProduct, today: date) -> bool:
+    """What the product says of itself. Whether what it holds can be opened is the whole shop's
+    to say (`Stock.opens`): `on_the_shelves` asks both."""
     return (
         product.on_sale
         and priced(product)
         and ready(product)
         and (product.released is None or product.released <= today)
     )
+
+
+# What a purchase hands over (v1.1.3).
+
+# How far a box inside a case inside a master case is opened out.
+NESTING = 6
+
+
+class Stock:
+    """Every product of the shop, found as a purchase finds what a product holds: by MTGJSON's
+    sealed product uuid, and by set and booster name. It answers what no product can say of
+    itself: whether everything a purchase of it puts in the inventory can be opened."""
+
+    def __init__(self, products: Iterable[ShopProduct]) -> None:
+        self.by_uuid: dict[str, ShopProduct] = {}
+        self.by_key: dict[tuple[str, str], ShopProduct] = {}
+        # What `handed` found for a product, where that rests on the product alone.
+        self.kept: dict[UUID, tuple[bool, bool, int]] = {}
+        for product in products:
+            if product.product_uuid:
+                self.by_uuid[str(product.product_uuid)] = product
+            if product.booster is not None:
+                self.by_key[product.set_code, product.booster] = product
+
+    def found(
+        self, sealed: list[tuple[str, int]], packs: list[tuple[str, str]]
+    ) -> list[tuple[ShopProduct, int]]:
+        """The products the references name, each with how many. One the shop does not have is
+        left out, as a purchase leaves it out."""
+        rows = [(self.by_uuid.get(uuid), count) for uuid, count in sealed]
+        rows.extend((self.by_key.get(key), 1) for key in packs)
+        return [(child, max(1, count)) for child, count in rows if child is not None]
+
+    def inside(self, product: ShopProduct) -> list[tuple[ShopProduct, int]]:
+        """What every purchase of the product hands over beside its own cards: the products it
+        holds and the boosters it names."""
+        return self.found(sealed_refs(contents_of(product).get("sealed")), named_packs(product))
+
+    def drawn(self, product: ShopProduct) -> list[list[list[tuple[ShopProduct, int]]]]:
+        """What each of the product's weighted choices may hand over: for every choice, what
+        each of its options would."""
+        return [
+            [
+                self.found(sealed_refs(option.get("sealed")), pack_refs(option.get("packs")))
+                for option in options
+            ]
+            for options in choices(product)
+        ]
+
+    def opens(self, product: ShopProduct) -> bool:
+        """Whether a purchase of the product puts at least one pack in the inventory whatever it
+        draws, and nothing there that cannot be opened. A prerelease kit one of whose seeded
+        packs has no booster data does not, though most purchases of it would be whole; nor
+        does a sample deck whose only content is a deck list drawn among several, which the
+        purchase cannot hand over at all."""
+        whole, gives, _ = self.handed(product, 0, frozenset())
+        return whole and gives
+
+    def handed(
+        self, row: ShopProduct, depth: int, above: frozenset[UUID]
+    ) -> tuple[bool, bool, int | None]:
+        """For a product a purchase reaches at this depth: whether everything it puts in the
+        inventory opens, whether it is sure to put a pack there, and how many levels of
+        products it was read through (None where the answer rests on where it was reached from:
+        the depth a purchase stops at, or a product inside itself). Read as the purchase opens
+        boxes out (api/shop.py `granted_by`): to the same depth, a product inside itself once.
+        An answer that rests on the product alone is kept, since thousands of boxes, bundles
+        and kits hold the same few packs."""
+        if depth >= NESTING or row.id in above:
+            return True, False, None
+        kept = self.kept.get(row.id)
+        if kept is not None and depth + kept[2] <= NESTING:
+            return kept
+        own = gives_cards(row)
+        whole = not own or (ready(row) and row.collation_id is not None)
+        gives = own
+        levels: int | None = 1
+        below = above | {row.id}
+
+        def read(child: ShopProduct) -> tuple[bool, bool]:
+            nonlocal levels
+            child_whole, child_gives, under = self.handed(child, depth + 1, below)
+            levels = None if levels is None or under is None else max(levels, under + 1)
+            return child_whole, child_gives
+
+        for child, _ in self.inside(row):
+            child_whole, child_gives = read(child)
+            whole, gives = whole and child_whole, gives or child_gives
+        for options in self.drawn(row):
+            every = bool(options)
+            for option in options:
+                any_given = False
+                for child, _ in option:
+                    child_whole, child_gives = read(child)
+                    whole, any_given = whole and child_whole, any_given or child_gives
+                every = every and any_given
+            gives = gives or every
+        if levels is not None:
+            self.kept[row.id] = (whole, gives, levels)
+        return whole, gives, levels
+
+
+def on_the_shelves(
+    products: Sequence[ShopProduct], today: date, stock: Stock | None = None
+) -> list[ShopProduct]:
+    """What Leng sells today: every product that is on sale, priced, ready and released, and
+    whose purchase hands over only packs that open (v1.1.3). `products` is the whole shop,
+    or `stock` is."""
+    stock = stock or Stock(products)
+    return [product for product in products if selling(product, today) and stock.opens(product)]
 
 
 # The price list.

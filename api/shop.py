@@ -123,6 +123,7 @@ from api.products import (
     LAND_ERA,
     MAX_RATE,
     MIN_RATE,
+    NESTING,
     RATE_SETTING,
     SHELF_NAMES,
     SHELVES,
@@ -134,21 +135,25 @@ from api.products import (
     EraId,
     PriceBasis,
     Shelf,
+    Stock,
     choices,
     contents_of,
     deck_prices,
     ensure_products,
     era_of_product,
     gives_cards,
-    held,
     kind_of,
+    named_packs,
+    on_the_shelves,
     pack_art,
+    pack_refs,
     price_list,
     price_of,
     priced,
     rate_price,
     ready,
     reference_usd,
+    sealed_refs,
     selling,
     set_price,
     tokens_per_usd,
@@ -565,6 +570,13 @@ class AdminProduct(ProductInfo):
     on_sale: bool = Field(description="Staff's setting; selling needs the booster data too.")
     sale_reason: str | None
     selling: bool
+    opens: bool = Field(
+        description="Whether a purchase of it puts at least one pack in the inventory whatever "
+        "it draws, and nothing there that cannot be opened (v1.1.3). A product that does not is "
+        "not on the shelves, whatever its price, its sale setting and its own booster data: a "
+        "box or a kit a pack of which has no booster data, or a product whose only content is "
+        "a deck list drawn among several, which a purchase cannot hand over."
+    )
     origin: Literal["price_list", "mtgjson", "lands", "sealed"]
     data_status: Literal["waiting", "ready", "unresolved", "missing"]
     unresolved_count: int
@@ -737,7 +749,7 @@ def info_of(
     art: ArtIndex,
     sale: Sale | None = None,
     gone: set[str] | None = None,
-    inside: dict[str, ShopProduct] | None = None,
+    stock: Stock | None = None,
 ) -> ProductInfo:
     price, basis = price_of(product)
     return ProductInfo(
@@ -749,7 +761,7 @@ def info_of(
         sold_out=gone is not None and str(product.id) in gone,
         card_count=product.card_count,
         unplayable_count=product.unplayable_count,
-        holds=held_products(product, inside) if inside is not None else [],
+        holds=held_products(product, stock) if stock is not None else [],
         decks=product_decks(product),
     )
 
@@ -784,24 +796,22 @@ def product_decks(product: ShopProduct) -> list[ProductDeck]:
     return found
 
 
-def held_products(product: ShopProduct, inside: dict[str, ShopProduct]) -> list[HeldProduct]:
+def held_products(product: ShopProduct, stock: Stock) -> list[HeldProduct]:
     """What a box, a bundle or a set of decks puts in the inventory, as the shop shows it: the
-    products it holds, by name, each with how many. A product the shop does not have is left
-    out, as the purchase leaves it out."""
-    found = []
-    for row in held(product):
-        child = inside.get(str(row["uuid"]))
-        if child is not None:
-            found.append(
-                HeldProduct(id=child.id, name=child.name, count=int(row.get("count") or 1))
-            )
-    return found
+    products it holds and, since v1.1.3, the boosters it names (a prerelease kit's promo pack,
+    a fat pack's), by name, each with how many. A product the shop does not have is left out,
+    as the purchase leaves it out."""
+    counts: dict[UUID, int] = {}
+    names: dict[UUID, str] = {}
+    for child, count in stock.inside(product):
+        counts[child.id] = counts.get(child.id, 0) + count
+        names[child.id] = child.name
+    return [HeldProduct(id=held, name=names[held], count=count) for held, count in counts.items()]
 
 
 # A purchase never puts more than this many packs in the inventory, however deep a case nests.
+# How far a box inside a case inside a master case is opened out is NESTING (api/products.py).
 MOST_GRANTED = 1_000
-# How far a box inside a case inside a master case is opened out.
-NESTING = 6
 
 
 def pick(options: list[dict[str, Any]], rng: random.Random) -> dict[str, Any]:
@@ -821,27 +831,12 @@ def wanted_children(
 ) -> tuple[list[tuple[str, int]], list[tuple[str, str]]]:
     """What a product hands over, by MTGJSON uuid and by set and booster name. A product that
     is itself one booster pack hands over nothing: its own collation draws it."""
-    inside = contents_of(product)
-    rows = [(str(row["uuid"]), int(row.get("count") or 1)) for row in held(product)]
-    packs: list[tuple[str, str]] = []
-    if product.booster is None:
-        packs = [
-            (str(ref["set"]), str(ref["code"]))
-            for ref in inside.get("packs") or []
-            if isinstance(ref, dict) and ref.get("set") and ref.get("code")
-        ]
+    rows = sealed_refs(contents_of(product).get("sealed"))
+    packs = named_packs(product)
     for options in choices(product):
         chosen = pick(options, rng)
-        rows.extend(
-            (str(row["uuid"]), int(row.get("count") or 1))
-            for row in chosen.get("sealed") or []
-            if isinstance(row, dict) and row.get("uuid")
-        )
-        packs.extend(
-            (str(ref["set"]), str(ref["code"]))
-            for ref in chosen.get("packs") or []
-            if isinstance(ref, dict) and ref.get("set") and ref.get("code")
-        )
+        rows.extend(sealed_refs(chosen.get("sealed")))
+        packs.extend(pack_refs(chosen.get("packs")))
     return rows, packs
 
 
@@ -1005,8 +1000,11 @@ def shop(
     products = products_of(request, db)
     now = utcnow()
     today = now.date()
-    sale = weekly_sale(db, products, now)
-    selling_now = [product for product in products if selling(product, today)]
+    # Nothing is on a shelf whose purchase could leave a pack that cannot be opened (v1.1.3):
+    # the whole shop is read once for it, for the week's sale too.
+    stock = Stock(products)
+    sale = weekly_sale(db, products, now, stock)
+    selling_now = on_the_shelves(products, today, stock)
     on_sale = sorted(
         (product for product in selling_now if product.shelf == shelf),
         key=newest_first,
@@ -1025,11 +1023,10 @@ def shop(
     )
     shown = {product.id: product for product in (*on_sale, *discounted)}
     gone = supply.sold_out(db, settings_of(request).content_dir, list(shown.values()))
-    inside = {str(product.product_uuid): product for product in products if product.product_uuid}
     counted = Counter(product.shelf for product in selling_now)
     return ShopView(
         balance=balance_of(db, principal.user.id),
-        products=[info_of(product, art, sale, gone, inside) for product in on_sale],
+        products=[info_of(product, art, sale, gone, stock) for product in on_sale],
         shelf=shelf,
         shelves=[
             ShelfInfo(id=name, name=SHELF_NAMES[name], count=counted.get(name, 0))
@@ -1045,7 +1042,7 @@ def shop(
         decks=deck_offers(request, db, principal.user),
         free_decks=free,
         sale=sale.info(),
-        sale_products=[info_of(product, art, sale, gone, inside) for product in discounted],
+        sale_products=[info_of(product, art, sale, gone, stock) for product in discounted],
     )
 
 
@@ -1291,7 +1288,9 @@ def buy(body: PurchaseRequest, request: Request, principal: Active, db: Db) -> P
     user_id = principal.user.id
     art = art_of(request)
     # Drawn (and committed) before the purchase's own transaction, if no request has yet.
-    sale = weekly_sale(db, products_of(request, db), utcnow())
+    products = products_of(request, db)
+    stock = Stock(products)
+    sale = weekly_sale(db, products, utcnow(), stock)
     # The account's row is locked first, so a retry waits for the request it repeats.
     lock_account(db, user_id)
     earlier = bought(db, user_id, body.key)
@@ -1321,6 +1320,14 @@ def buy(body: PurchaseRequest, request: Request, principal: Active, db: Db) -> P
             "contents_not_ready",
             f"Leng cannot sell {product.name} yet: {', '.join(unready[:3])}"
             f"{' and more' if len(unready) > 3 else ''} cannot be opened yet.",
+        )
+    # What is not on the shelves is not sold (v1.1.3): a product one of whose draws would hand
+    # over a pack that cannot be opened is refused whatever this purchase drew.
+    if not stock.opens(product):
+        raise ApiError(
+            409,
+            "not_on_sale",
+            f"{product.name} is not on sale: not everything in it can be opened yet.",
         )
     price, _ = price_of(product)
     discounted = sale.price(product.id, price)
@@ -1951,9 +1958,16 @@ def account_packs(
 
 
 def admin_products(
-    db: Session, products: list[ShopProduct], art: ArtIndex, folder: str
+    db: Session,
+    products: list[ShopProduct],
+    art: ArtIndex,
+    folder: str,
+    stock: Stock | None = None,
 ) -> list[AdminProduct]:
+    """The products as Administration lists them. `stock` is the whole shop, for a list that is
+    not: whether a product's contents open is read from the products it holds."""
     today = utcnow().date()
+    stock = stock or Stock(products)
     revisions = {
         row.id: (row.revision, row.mtgjson_version)
         for row in db.execute(
@@ -1979,6 +1993,7 @@ def admin_products(
     for product in sorted(products, key=newest_first, reverse=True):
         revision, version = revisions.get(product.collation_id or uuid4(), (None, None))
         reference = reference_usd(product)
+        opens = stock.opens(product)
         found.append(
             AdminProduct(
                 **info_of(product, art, gone=gone).model_dump(),
@@ -1994,7 +2009,8 @@ def admin_products(
                 price_reason=product.price_reason,
                 on_sale=product.on_sale,
                 sale_reason=product.sale_reason,
-                selling=selling(product, today),
+                selling=selling(product, today) and opens,
+                opens=opens,
                 origin=product.origin,  # type: ignore[arg-type]
                 data_status=product.data_status,  # type: ignore[arg-type]
                 unresolved_count=product.unresolved_count,
@@ -2143,7 +2159,13 @@ def change_price(
         },
     )
     db.commit()
-    return admin_products(db, [product], art_of(request), settings_of(request).content_dir)[0]
+    return admin_products(
+        db,
+        [product],
+        art_of(request),
+        settings_of(request).content_dir,
+        Stock(products_of(request, db)),
+    )[0]
 
 
 @router.get("/admin/shop/products/{product_id}/prices", response_model=list[PriceRecord])
@@ -2348,4 +2370,10 @@ def change_sale(
         },
     )
     db.commit()
-    return admin_products(db, [product], art_of(request), settings_of(request).content_dir)[0]
+    return admin_products(
+        db,
+        [product],
+        art_of(request),
+        settings_of(request).content_dir,
+        Stock(products_of(request, db)),
+    )[0]

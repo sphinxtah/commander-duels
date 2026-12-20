@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { card, eras, product, products } from "./fixtures";
 import {
+  boughtLine,
   byEra,
   describeCard,
   filtered,
@@ -80,6 +81,56 @@ describe("the shop's helpers", () => {
     expect(glowOf(card(1, { rarity: "rare" }))).toBe("rare");
     expect(glowOf(card(1, { rarity: "mythic" }))).toBe("mythic");
     expect(glowOf(card(1))).toBeNull();
+  });
+
+  it("says after a purchase what went into the packs (v1.1.3)", () => {
+    const bought = {
+      pack: "pack-9",
+      product: product(),
+      tokens: 4_070,
+      balance: 930,
+      repeated: false,
+      openable: true,
+      holds: [],
+    };
+    const play = {
+      id: "p1",
+      name: "Reality Fracture Play Booster",
+      count: 6,
+    };
+    const promo = {
+      id: "p2",
+      name: "Reality Fracture Prerelease Promo Pack",
+      count: 1,
+    };
+    // A pack is a pack.
+    expect(boughtLine("Zendikar Rising Draft Booster", bought)).toBe(
+      "You bought a Zendikar Rising Draft Booster for 4,070 tokens. It waits in your packs below.",
+    );
+    // A kit keeps no pack of its own: the line names what it handed over, so nobody looks
+    // for the kit among the packs (the owner's report of 2026-12-19).
+    expect(
+      boughtLine("Reality Fracture Prerelease Pack", {
+        ...bought,
+        openable: false,
+        holds: [play, promo],
+      }),
+    ).toBe(
+      "You bought a Reality Fracture Prerelease Pack for 4,070 tokens. Leng opened it for you: " +
+        "6 × Reality Fracture Play Booster and 1 × Reality Fracture Prerelease Promo Pack are in your packs below.",
+    );
+    expect(
+      boughtLine("A wrapper", { ...bought, openable: false, holds: [promo] }),
+    ).toMatch(
+      /Leng opened it for you: 1 × Reality Fracture Prerelease Promo Pack is in your packs below\.$/,
+    );
+    // A bundle with cards of its own is a pack too, beside the ones it held.
+    expect(boughtLine("A bundle", { ...bought, holds: [play] })).toMatch(
+      /It waits in your packs below, with 6 × Reality Fracture Play Booster\.$/,
+    );
+    expect(boughtLine("A box", { ...bought, openable: false })).toMatch(
+      /What it held is in your packs below\.$/,
+    );
   });
 
   it("makes a fresh purchase key each time", () => {

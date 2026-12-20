@@ -209,6 +209,30 @@ export function glowOf(card: PulledCard): "rare" | "mythic" | null {
 }
 
 /** A client key for one purchase: a retry of the same request reuses it, so it buys once. */
+/** Leng's words after a purchase. A box, a bundle, a kit or a fat pack is opened out as it is
+ * bought, and keeps no pack of its own (v1.0.2; a kit and a fat pack since v1.1.3): the line
+ * names what went into the packs in its place, so nobody looks for the kit among them. */
+export function boughtLine(name: string, purchase: Purchase): string {
+  const paid = `You bought a ${name} for ${tokens(purchase.tokens)}.`;
+  const holds = purchase.holds ?? [];
+  const held = holds.map(
+    (item) => `${item.count.toLocaleString("en-US")} × ${item.name}`,
+  );
+  const one = holds.length === 1 && holds[0]!.count === 1;
+  const packs =
+    held.length > 1
+      ? `${held.slice(0, -1).join(", ")} and ${held[held.length - 1]}`
+      : (held[0] ?? "");
+  // An answer from before v1.0.2 says nothing of it, and was a pack to open.
+  if (purchase.openable !== false)
+    return held.length > 0
+      ? `${paid} It waits in your packs below, with ${packs}.`
+      : `${paid} It waits in your packs below.`;
+  return held.length > 0
+    ? `${paid} Leng opened it for you: ${packs} ${one ? "is" : "are"} in your packs below.`
+    : `${paid} What it held is in your packs below.`;
+}
+
 export function purchaseKey(): string {
   const bytes = new Uint8Array(16);
   crypto.getRandomValues(bytes);

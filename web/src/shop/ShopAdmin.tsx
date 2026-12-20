@@ -27,11 +27,19 @@ type BoosterRun = components["schemas"]["BoosterRun"];
 type PriceRecord = components["schemas"]["PriceRecord"];
 
 type Show =
-  "all" | "selling" | "problems" | "off" | "manual" | "review" | "differs";
+  | "all"
+  | "selling"
+  | "problems"
+  | "unopenable"
+  | "off"
+  | "manual"
+  | "review"
+  | "differs";
 const shows: Record<Show, string> = {
   all: "Every product",
   selling: "On sale now",
   problems: "Booster data missing or unresolved",
+  unopenable: "Contents that cannot be opened",
   off: "Taken off sale",
   manual: "Priced by staff",
   review: "Needs a price or a review",
@@ -120,6 +128,8 @@ function shownBy(product: AdminProduct, show: Show): boolean {
         product.data_status === "unresolved" ||
         product.data_status === "missing"
       );
+    case "unopenable":
+      return heldBack(product);
     case "off":
       return !product.on_sale;
     case "manual":
@@ -136,6 +146,13 @@ function shownBy(product: AdminProduct, show: Show): boolean {
   }
 }
 
+/** A product whose own data is read, and which is off the shelves all the same (v1.1.3): a
+ * purchase of it would put a pack in the inventory that cannot be opened (a box or a kit a pack
+ * of which has no booster data), or nothing at all (a deck list drawn among several). */
+function heldBack(product: AdminProduct): boolean {
+  return product.data_status === "ready" && !product.opens;
+}
+
 function statusOf(product: AdminProduct): { text: string; problem: boolean } {
   if (product.selling) return { text: "On sale", problem: false };
   if (!product.on_sale) return { text: "Off sale", problem: true };
@@ -143,6 +160,8 @@ function statusOf(product: AdminProduct): { text: string; problem: boolean } {
     return { text: "Needs a price", problem: true };
   if (product.data_status !== "ready")
     return { text: dataNames[product.data_status], problem: true };
+  if (heldBack(product))
+    return { text: "Contents cannot be opened", problem: true };
   return { text: "Not released yet", problem: true };
 }
 

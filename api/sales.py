@@ -21,7 +21,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from api.models import ShopProduct, WeeklySale
-from api.products import selling
+from api.products import Stock, on_the_shelves
 from api.schemas import Contract
 
 SALE_ZONE = timezone(timedelta(hours=-7), "Arizona")
@@ -72,12 +72,16 @@ def sale_price(price: int, percent: int = SALE_PERCENT) -> int:
     return max(1, round(price * (100 - percent) / 100))
 
 
-def weekly_sale(db: Session, products: list[ShopProduct], now: datetime) -> Sale:
+def weekly_sale(
+    db: Session, products: list[ShopProduct], now: datetime, stock: Stock | None = None
+) -> Sale:
     """This week's sale, drawn now if no request has drawn it yet. Commits when it draws, so call
-    it before a transaction of the caller's own begins."""
+    it before a transaction of the caller's own begins. It is drawn from what is on the shelves,
+    and a product that comes off them leaves it (v1.1.3: one whose contents cannot be opened);
+    `stock` is the caller's reading of the whole shop, where it has one."""
     sunday, start, end = week_of(now)
     row = db.get(WeeklySale, sunday)
-    shelf = {product.id for product in products if selling(product, now.date())}
+    shelf = {product.id for product in on_the_shelves(products, now.date(), stock)}
     if row is None and shelf:
         picks = secrets.SystemRandom().sample(sorted(shelf, key=str), min(SALE_SIZE, len(shelf)))
         row = WeeklySale(

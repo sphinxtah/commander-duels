@@ -534,6 +534,43 @@ describe("the card shop in Administration", () => {
     ]);
   });
 
+  it("says which products are off the shelves because their contents cannot be opened (v1.1.3)", async () => {
+    // A box whose own data is read, and one of whose packs has no booster data: on sale by
+    // the staff's setting, priced and released, and not sold.
+    const box = adminProduct({
+      id: "product-znr-set-box",
+      name: "Zendikar Rising Set Booster Box",
+      booster: null,
+      kind: null,
+      shelf: "box",
+      selling: false,
+      opens: false,
+      origin: "sealed",
+      collation_revision: null,
+    });
+    on("GET /api/v1/admin/shop", () =>
+      reply(200, { ...view, products: [draft, unresolved, box] }),
+    );
+    const table = await openTab(administrator);
+    const row = within(table)
+      .getAllByRole("row")
+      .find((found) =>
+        found.textContent?.includes("Zendikar Rising Set Booster Box"),
+      )!;
+    // Not "Not released yet", which is what was left to say before.
+    expect(row).toHaveTextContent("Contents cannot be opened");
+    fireEvent.change(screen.getByRole("combobox", { name: "Show" }), {
+      target: { value: "unopenable" },
+    });
+    const listed = within(table).getAllByRole("row").slice(1);
+    expect(listed).toHaveLength(1);
+    expect(listed[0]).toHaveTextContent("Zendikar Rising Set Booster Box");
+    // A product whose own data is missing is the other filter's, not this one's.
+    expect(
+      screen.getByRole("option", { name: "Contents that cannot be opened" }),
+    ).toBeInTheDocument();
+  });
+
   it("lists a product's unresolved cards", async () => {
     await openTab(administrator);
     fireEvent.click(

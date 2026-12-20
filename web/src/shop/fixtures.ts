@@ -259,6 +259,7 @@ export function adminProduct(fields: Partial<AdminProduct> = {}): AdminProduct {
     on_sale: true,
     sale_reason: null,
     selling: true,
+    opens: true,
     origin: "price_list",
     data_status: "ready",
     unresolved_count: 0,
