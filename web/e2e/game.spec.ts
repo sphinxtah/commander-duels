@@ -1128,7 +1128,12 @@ test.describe("practice games in the browser", () => {
       deck: "legacy-mono-red-burn",
       turnCap: 6,
     });
-    await expect.poll(() => Boolean(first.latest?.prompt)).toBe(true);
+    // A game that starts while another does (the other worker's) may get an engine process that
+    // is not warm, and asks its first question after more than the five seconds a poll waits by
+    // itself (docs/engine/isolation.md: 7 to 9 s in a fresh process).
+    await expect
+      .poll(() => Boolean(first.latest?.prompt), { timeout: 30_000 })
+      .toBe(true);
 
     // The second tab's game socket runs through a proxy that can lose a reply on purpose.
     const second = await context.newPage();
