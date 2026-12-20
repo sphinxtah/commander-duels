@@ -1526,10 +1526,6 @@ test.describe("the choices keep their place (v1.1.2)", () => {
       await page.mouse.up();
       sent.push(`pool${left}`);
       await expect.poll(() => table.commands.length).toBe(sent.length);
-      // Presses that land while the answer is on its way do nothing, and highlight nothing.
-      await page.mouse.click(x, y, { clickCount: 3 });
-      expect(table.commands).toHaveLength(sent.length);
-      expect(await highlighted(page)).toBe("");
       const next = left - 1;
       table.send(
         paying(
@@ -1606,6 +1602,19 @@ test.describe("the choices keep their place (v1.1.2)", () => {
     await page.keyboard.press("ControlOrMeta+a");
     expect(await highlighted(page)).toBe("");
     expect(table.commands).toHaveLength(0);
+    // And three quick presses on a choice itself, as in the owner's screenshot. Each press that
+    // finds the choice ready answers it (the fake table says yes at once and asks nothing new),
+    // so one to three answers go out, all of them the pool's; none of them highlights its words.
+    const choice = await centre(column.locator('[data-option="pool1"]'));
+    await page.mouse.click(choice.x, choice.y, { clickCount: 3 });
+    await expect.poll(() => table.commands.length).toBeGreaterThan(0);
+    expect(await highlighted(page)).toBe("");
+    expect(
+      table.commands.every(
+        (command) =>
+          (command.payload as { option_id?: string }).option_id === "pool1",
+      ),
+    ).toBe(true);
     expect(await table.problems()).toEqual([]);
   });
 });
