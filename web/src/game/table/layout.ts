@@ -5,6 +5,7 @@ import {
   C_FACTOR,
   DROPS,
   DUEL,
+  EXPANDED_THINKING,
   HAND,
   MENU,
   MIN_HAND_SLICE,
@@ -16,6 +17,9 @@ import {
   ROW_MORE,
   STACK,
   TEAM_HAND,
+  THINKING_LINE,
+  THINKING_RING,
+  THINKING_WIDTH,
   YOU,
   centre,
   chipOf,
@@ -30,6 +34,7 @@ import {
   withTeamHand,
   type RowSpec,
   type SeatGeometry,
+  type ThinkingSpec,
 } from "./geometry";
 import {
   STAGE_H,
@@ -757,6 +762,28 @@ function expandedSeatFor(
     : requested;
 }
 
+/** A player's counters as their status row says them. In Two-Headed Giant poison is the team's
+ * (810.10a, v0.5.1): both plates show the team's count. */
+export function statusCounters(player: TablePlayer): [string, number][] {
+  const own = Object.entries(player.player.counters);
+  if (player.teamPoison === null) return own;
+  return [
+    ...(player.teamPoison > 0
+      ? [["team poison", player.teamPoison] as [string, number]]
+      : []),
+    ...own.filter(([name]) => name !== "poison"),
+  ];
+}
+
+/** Whether a player's status row says anything: mana in the pool, counters, commander damage. */
+export function saysStatus(player: TablePlayer): boolean {
+  return (
+    Object.values(player.player.mana_pool).some((amount) => amount > 0) ||
+    statusCounters(player).length > 0 ||
+    player.commanderDamageTaken.length > 0
+  );
+}
+
 export const layoutTable: LayoutTable = (model, options) => {
   const textScale = options.textScale;
   const nodes = new Map<string, CardNode | MoreNode>();
@@ -1112,6 +1139,7 @@ export const layoutTable: LayoutTable = (model, options) => {
     >,
     phase: PlayerNode["phase"],
     chip = false,
+    thinking: PlayerNode["thinking"] = null,
   ) => {
     players.set(player.seat, {
       seat: player.seat,
@@ -1130,7 +1158,38 @@ export const layoutTable: LayoutTable = (model, options) => {
       statusRow: g.statusRow,
       expand: g.expand,
       phase,
+      thinking,
     });
+  };
+
+  // A bot's Thinking (v1.1.5): the blank space between its header and its back row's cards, in
+  // the middle of its block. The status row is part of the header only while it says something.
+  // The words shrink before they would lie on a card or on the header.
+  const thinkingSpot = (
+    player: TablePlayer,
+    spec: ThinkingSpec,
+    back: RowSpec,
+    c: number,
+  ): PlayerNode["thinking"] => {
+    const status = opponentGeometry.get(player.seat)!.g.statusRow;
+    const under =
+      saysStatus(player) && status.x < spec.x1 && status.x + status.w > spec.x0
+        ? status.y + status.h
+        : 0;
+    const area = rect(
+      spec.x0,
+      Math.max(spec.y0, under),
+      spec.x1,
+      spec.y1 ?? back.y - rowCard(back.y, c).h / 2,
+    );
+    return {
+      area,
+      size: Math.min(
+        spec.size * textScale,
+        (area.h - 2 * THINKING_RING) / THINKING_LINE,
+        (area.w - 2 * THINKING_RING) / THINKING_WIDTH,
+      ),
+    };
   };
 
   /* --- a teammate's hand (Two-Headed Giant, v0.5.1) --- */
@@ -1274,8 +1333,12 @@ export const layoutTable: LayoutTable = (model, options) => {
   } else for (const side of sides) layoutSide(side, null);
 
   for (const player of placedOpponents) {
-    const { g } = opponentGeometry.get(player.seat)!;
-    plate(player, g, null);
+    const { g, c } = opponentGeometry.get(player.seat)!;
+    const spec =
+      model.arrangement !== "duel" && player.seat === expandedSeat
+        ? EXPANDED_THINKING
+        : g.thinking;
+    plate(player, g, null, false, thinkingSpot(player, spec, g.back, c));
     tiles(player, {
       graveyard: g.graveyard,
       exile: g.exile,

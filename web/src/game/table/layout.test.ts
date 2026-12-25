@@ -11,7 +11,10 @@ import {
   MIN_ROW_SCALE,
   REGIONS,
   SIX,
+  THINKING_LINE,
+  THINKING_WIDTH,
   YOU,
+  centre,
   diamondBox,
   overlaps,
   rowCard,
@@ -26,13 +29,20 @@ import {
   layoutTable,
   magnifierSide,
   packRow,
+  saysStatus,
   teamHandRegion,
   validateHits,
   type RowUnitBox,
 } from "./layout";
 import { portraitBox } from "./portrait";
 import { buildTableModel } from "./tableModel";
-import type { CardNode, MoreNode, TableLayout, TableModel } from "./types";
+import type {
+  CardNode,
+  MoreNode,
+  Rect,
+  TableLayout,
+  TableModel,
+} from "./types";
 
 function model(f: TableFixture, canAnswer?: boolean): TableModel {
   return buildTableModel(fixtureInput(f, { canAnswer }));
@@ -906,6 +916,123 @@ describe("King's Table's six seats (v0.8.7)", () => {
     expect(seats(m)).toEqual([1, 2, 3, 4, 5]);
     expect(validateHits(layout(m), m)).toEqual([]);
   });
+});
+
+describe("a bot's Thinking (v1.1.5)", () => {
+  /** The badge as it is drawn. */
+  const badge = (l: TableLayout, seat: number) => {
+    const { area, size } = l.players.get(seat)!.thinking!;
+    const w = THINKING_WIDTH * size;
+    const h = THINKING_LINE * size;
+    return {
+      x: area.x + (area.w - w) / 2,
+      y: area.y + (area.h - h) / 2,
+      w,
+      h,
+    };
+  };
+  /** What the badge would cover of its player's block: nothing, on every board. */
+  const covered = (l: TableLayout, m: TableModel, seat: number): string[] => {
+    const box = badge(l, seat);
+    const node = l.players.get(seat)!;
+    const player = m.opponents.find((p) => p.seat === seat)!;
+    const others: [string, Rect][] = [
+      ["pills", node.pills],
+      ...l.zones
+        .filter((tile) => tile.seat === seat)
+        .map((tile): [string, Rect] => [tile.key, tile.hit ?? tile.card]),
+      ...[...l.players.values()]
+        .filter((other) => other.chip)
+        .map((chip): [string, Rect] => [`chip ${chip.seat}`, chip.target]),
+    ];
+    if (saysStatus(player)) others.push(["status", node.statusRow]);
+    // The cards of its rows, each unit's own; an attachment may peep out above its host.
+    for (const unit of player.units)
+      for (const key of unit.cards) {
+        const placed = l.nodes.get(key);
+        if (placed?.kind === "card") others.push([key, placed.face]);
+      }
+    // A diamond is covered where the badge comes nearer its middle than its edge does.
+    const { portrait, life, counts } = node;
+    const diamonds = Object.entries({ portrait, life, ...counts }).filter(
+      ([, at]) => {
+        const dx = Math.max(box.x - at.cx, at.cx - box.x - box.w, 0);
+        const dy = Math.max(box.y - at.cy, at.cy - box.y - box.h, 0);
+        return dx + dy < (at.side * Math.SQRT2) / 2;
+      },
+    );
+    return [
+      ...others.filter(([, other]) => overlaps(box, other)),
+      ...diamonds,
+    ].map(([name]) => `${l.arrangement} seat ${seat}: ${name}`);
+  };
+
+  it("stands in the middle of a column, under the pills and above the back row", () => {
+    for (const [name, width] of [
+      ["three", 960],
+      ["four", 640],
+      ["kings", 384],
+    ] as const) {
+      const m = quiet(name);
+      const l = layout(m);
+      for (const { seat } of m.opponents) {
+        const { area, pills, thinking } = l.players.get(seat)!;
+        expect(area.w).toBe(width);
+        expect(centre(thinking!.area).x).toBe(area.x + width / 2);
+        expect(thinking!.area.y).toBeGreaterThanOrEqual(pills.y + pills.h);
+      }
+    }
+    // A lone opponent's block is the stage's top half: the middle of it, over their back row.
+    const duel = layout(quiet("duel")).players.get(1)!.thinking!;
+    expect(centre(duel.area).x).toBe(960);
+    expect(duel.size).toBe(30);
+  });
+
+  it("goes under the status row only while that row says something", () => {
+    const f = tableFixture("kings");
+    f.snapshot.prompt = null;
+    const bot = f.snapshot.view!.opponents.find((p) => p.seat === 4)!;
+    expect(layout(model(f)).players.get(4)!.thinking).toMatchObject({
+      area: { y: 188 },
+      size: 24,
+    });
+    bot.mana_pool = { ...bot.mana_pool, green: 1 };
+    const { statusRow, thinking } = layout(model(f)).players.get(4)!;
+    expect(thinking!.area.y).toBe(statusRow.y + statusRow.h);
+    expect(thinking!.size).toBeGreaterThan(22);
+  });
+
+  it("has no place of its own on your plate or on a chip", () => {
+    const m = quiet("four");
+    const l = layout(m, 2);
+    expect(l.players.get(m.anchored!.seat)!.thinking).toBeNull();
+    for (const node of l.players.values())
+      if (node.seat !== m.anchored!.seat)
+        expect(node.thinking === null).toBe(node.chip);
+  });
+
+  it("covers nothing on 300 random boards of each size, at both text sizes", () => {
+    const found: string[] = [];
+    for (const players of [2, 3, 4, 6] as const)
+      for (let seed = 1; seed <= 300; seed++) {
+        const f = randomFixture(seed, players);
+        f.snapshot.prompt = null;
+        const m = model(f);
+        const seat = m.opponents[seed % m.opponents.length].seat;
+        for (const expanded of players === 2 ? [null] : [null, seat]) {
+          const l = layout(m, expanded, seed % 2 ? 1 : 1.25);
+          for (const p of l.players.values())
+            if (p.thinking) {
+              found.push(...covered(l, m, p.seat));
+              // Larger than it was over the portrait: 0.17 of its side, 11 su at least.
+              const was = Math.max(11, p.portrait.side * 0.17);
+              if (p.thinking.size <= was)
+                found.push(`${l.arrangement} seat ${p.seat}: small`);
+            }
+        }
+      }
+    expect([...new Set(found)]).toEqual([]);
+  }, 30_000);
 });
 
 describe("speed", () => {

@@ -5,6 +5,7 @@ import { playerName, words } from "../model";
 import type { ManaPool, Seat } from "../types";
 import { AllianceControl, AlliancePills } from "./Alliance";
 import { MENU, diamondBox } from "./geometry";
+import { statusCounters } from "./layout";
 import { noteBlur, noteFocus } from "./pointer";
 import {
   isPortraitId,
@@ -442,16 +443,7 @@ function StatusRow({
   const game = useGameContext();
   const p = player.player;
   const pool = poolColours.filter(([key]) => p.mana_pool[key] > 0);
-  // In Two-Headed Giant poison is the team's (810.10a, v0.5.1): both plates show the team's count.
-  const counters: [string, number][] =
-    player.teamPoison === null
-      ? Object.entries(p.counters)
-      : [
-          ...(player.teamPoison > 0
-            ? [["team poison", player.teamPoison] as [string, number]]
-            : []),
-          ...Object.entries(p.counters).filter(([name]) => name !== "poison"),
-        ];
+  const counters = statusCounters(player);
   const from = (seat: Seat) => {
     const name = playerName(game.view, seat, game.observing);
     return name === "You" ? "your" : `${name}’s`;
@@ -566,19 +558,26 @@ function TimerBar({ at }: { at: Rect }) {
 /**
  * A bot weighing what to do (v1.0.5, the owner's request of 2026-12-03: "make a 'Thinking...'
  * animation over that player square so players know there's not just random long pauses for no
- * reason"). Over the portrait of a bot that holds priority: three dots that rise in turn, and the
- * word. It comes in after a moment (the style's delay), so a bot that passes at once shows
- * nothing; the plate's pill says Thinking at once, in words, to a reader who does not see it.
+ * reason"). The word, and three dots that rise in turn, while the bot holds priority. Since
+ * v1.1.5 (his word of 2026-12-24) it stands in the middle of the player's block, in the blank
+ * space under the plate's pills and above the lands, and larger; a chip and your own place have
+ * no such space, and there it stays over the portrait. It comes in after a moment (the style's
+ * delay), so a bot that passes at once shows nothing; the plate's pill says Thinking at once, in
+ * words, to a reader who does not see it.
  */
 function Thinking({ node }: { node: PlayerNode }) {
+  const spot = node.thinking;
   return (
     <span
       className={styles.thinking}
       aria-hidden="true"
-      data-thinking=""
+      data-thinking={spot ? "block" : "portrait"}
       style={{
-        ...boxStyle(diamondBox(node.portrait)),
-        fontSize: rem(Math.max(11, node.portrait.side * 0.17)),
+        ...boxStyle(spot ? spot.area : diamondBox(node.portrait)),
+        // The layout has already scaled the block's for Larger text, and fitted it.
+        fontSize: spot
+          ? spot.size
+          : rem(Math.max(11, node.portrait.side * 0.17)),
       }}
     >
       <span className={styles.thinkingBadge}>

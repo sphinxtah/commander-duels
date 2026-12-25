@@ -139,7 +139,19 @@ It never runs for a choice of your own (mulligan, targets, modes, amounts, piles
 
 The owner's request of 2026-12-03: "during situations where a bot is 'thinking' while something is on the stack, make a 'Thinking...' animation over that player square so players know there's not just random long pauses for no reason."
 
-A bot that holds priority is deciding: its plate's pill says **Thinking** where a player's says Priority, and over its portrait a small badge reads Thinking with three dots that rise in turn (`PlayerPlate.tsx` `Thinking`). The badge comes in after six tenths of a second, so a bot that passes at once shows none and only a pause that lasts is explained. It is there whenever a bot decides: in answer to the stack, which is what he asked for, and in its own turn, where the wait is the longer one. The engine says whose priority it is before each decision, a bot's included, so nothing new is sent for it. With Reduce motion on the badge is there at once and its dots are still. The badge is decoration to a screen reader; the pill is the words.
+A bot that holds priority is deciding: its plate's pill says **Thinking** where a player's says Priority, and in the middle of its block a badge reads Thinking with three dots that rise in turn (`PlayerPlate.tsx` `Thinking`). The badge comes in after six tenths of a second, so a bot that passes at once shows none and only a pause that lasts is explained. It is there whenever a bot decides: in answer to the stack, which is what he asked for, and in its own turn, where the wait is the longer one. The engine says whose priority it is before each decision, a bot's included, so nothing new is sent for it. With Reduce motion on the badge is there at once and its dots are still. The badge is decoration to a screen reader; the pill is the words. It takes no press: what is under it is pressed through it.
+
+**Where it stands (v1.1.5).** Until v1.1.4 the badge lay over the bot's portrait and was as small as the portrait. The owner's word of 2026-12-24, with a picture of King's Table: it "should show in the middle of the player block in the blank space underneath 'Can attack' and above the mana, centered and larger". The layout gives each opponent's block that space (`PlayerNode.thinking`, from `SeatGeometry.thinking` in `geometry.ts`), and the badge stands in its middle:
+
+| Block | Where | Size (stage units, normal text) |
+| --- | --- | --- |
+| A column: King's Table's five, three opponents, two | The column's middle, between the pills and the back row's cards | 200 × 37 (94 × 19, 120 × 23 and 143 × 28 before) |
+| A lone opponent | The middle of the stage, over their back row | 249 × 47 (176 × 34 before) |
+| An expanded opponent, whose top the chips have | Left of the portrait, under the pills and over the counts | 216 × 40 (176 × 34 before) |
+| A chip, and the bottom seat while someone watches a bot there | Over the portrait, as before: neither has blank space of its own | As before |
+
+- **It covers nothing.** The status row (mana in the pool, counters, commander damage) counts as the header while it says something: the badge then stands under it. Where the space is smaller than the badge, the badge shrinks to it: a teammate at King's Table whose hand lies open has their lands a little higher, so with a status row their badge is 121 × 22.
+- **Larger text** makes it a quarter larger as far as the space goes (249 × 47 in a King's Table column).
 
 ## Priority controls (UI07)
 

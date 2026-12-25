@@ -233,15 +233,16 @@
   color: #9fd0f0;
 }
 /* A bot weighing what to do (v1.0.5): its pill says Thinking where a player's says Priority,
-   and over its portrait three dots rise in turn beside the word. The dots come in after a
-   moment, so a bot that passes at once shows none and a pause that lasts is explained. With
-   motion reduced they are there at once and still. */
+   and in the middle of its block, under its pills and above its lands (v1.1.5; over the portrait
+   before), three dots rise in turn beside the word. They come in after a moment, so a bot that
+   passes at once shows none and a pause that lasts is explained. With motion reduced they are
+   there at once and still. Above the cards (999 at most), under every alert and menu. */
 .pill[data-tone="thinking"] {
   color: #ffd58a;
 }
 .thinking {
   position: absolute;
-  z-index: 3;
+  z-index: 1000;
   display: grid;
   place-items: center;
   pointer-events: none;
@@ -258,6 +259,8 @@
     0 0 0 1px #e6c68c99,
     0 2px 12px #000c;
   color: #ffd58a;
+  /* 1.55 of its size with the padding: THINKING_LINE (geometry.ts) fits it by that. */
+  line-height: 1.1;
   letter-spacing: 0.5px;
   text-transform: uppercase;
   white-space: nowrap;

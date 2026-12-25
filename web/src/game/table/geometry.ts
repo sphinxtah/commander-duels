@@ -161,7 +161,24 @@ export interface SeatGeometry {
   command: { tile: Rect; card: Rect };
   front: RowSpec;
   back: RowSpec;
+  thinking: ThinkingSpec;
 }
+
+/** Where a bot's Thinking may stand in its block (v1.1.5): centred between x0 and x1, from y0 (or
+ * the status row's end, while that row lies over it and says something) down to y1, or to the
+ * back row's cards where y1 is null. `size` is its words' at the normal text size. */
+export interface ThinkingSpec {
+  x0: SU;
+  x1: SU;
+  y0: SU;
+  y1: SU | null;
+  size: SU;
+}
+/** The badge's height and width for its words' size (table.module.css: a line of 1.1, the
+ * padding, the word and its three dots; 8.33 wide in Chrome), and the ring of 1 su round it. */
+export const THINKING_LINE = 1.55;
+export const THINKING_WIDTH = 8.4;
+export const THINKING_RING = 1;
 
 /* ---------- your side (§8.4) ---------- */
 // v1.1.2 (the owner's word: the prompt column wanted more room, "maybe we can shrink the player
@@ -248,6 +265,19 @@ export const DUEL: SeatGeometry = {
   command: { tile: rect(182, 196, 266, 342), card: rect(186, 196, 262, 302) },
   back: { y: 196, x0: 290, x1: 1520 },
   front: { y: 350, x0: 290, x1: 1600 },
+  // The middle of the stage, over their back row: the tiles end at x 266, the pills begin at 1300.
+  thinking: { x0: 660, x1: 1260, y0: 0, y1: null, size: 30 },
+};
+
+/** The expanded opponent's Thinking: the chips have the middle of its top, so it stands under its
+ * pills and status row, between its back row's end and its portrait, over its count diamonds. It
+ * ends in the blank corner under the portrait's diamond, left of the life's. */
+export const EXPANDED_THINKING: ThinkingSpec = {
+  x0: 1524,
+  x1: 1750,
+  y0: 210,
+  y1: 254,
+  size: 26,
 };
 
 /** A column's geometry relative to its left edge X0 (three and four players). */
@@ -270,6 +300,8 @@ function column(
     command: { tile: [SU, SU, SU, SU]; card: [SU, SU, SU, SU] };
     back: RowSpec;
     front: RowSpec;
+    /** Its Thinking stands in the column's middle, from here down to the back row. */
+    thinking: { y: SU; size: SU };
   },
 ): SeatGeometry {
   const r = ([a, b, c, d]: [SU, SU, SU, SU]) => rect(x0 + a, b, x0 + c, d);
@@ -315,6 +347,13 @@ function column(
     command: { tile: r(g.command.tile), card: r(g.command.card) },
     back: { y: g.back.y, x0: x0 + g.back.x0, x1: x0 + g.back.x1 },
     front: { y: g.front.y, x0: x0 + g.front.x0, x1: x0 + g.front.x1 },
+    thinking: {
+      x0,
+      x1: x0 + width,
+      y0: g.thinking.y,
+      y1: null,
+      size: g.thinking.size,
+    },
   };
 }
 
@@ -343,6 +382,7 @@ export const THREE = {
       command: { tile: [264, 31, 336, 152], card: [268, 31, 332, 120] },
       back: { y: 222, x0: 20, x1: 730 },
       front: { y: 380, x0: 20, x1: 940 },
+      thinking: { y: 126, size: 24 },
     }),
 };
 
@@ -371,6 +411,7 @@ export const FOUR = {
       command: { tile: [206, 32, 266, 134], card: [209, 32, 263, 107] },
       back: { y: 232, x0: 14, x1: 570 },
       front: { y: 384, x0: 14, x1: 626 },
+      thinking: { y: 138, size: 24 },
     }),
 };
 
@@ -403,6 +444,7 @@ export const SIX = {
       command: { tile: [158, 10, 202, 94], card: [160, 10, 200, 66] },
       back: { y: 290, x0: 8, x1: 376 },
       front: { y: 396, x0: 8, x1: 376 },
+      thinking: { y: 188, size: 24 },
     }),
 };
 

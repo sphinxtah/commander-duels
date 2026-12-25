@@ -92,7 +92,7 @@ describe("a player's plate", () => {
     expect(screen.getByText("Priority")).toBeInTheDocument();
   });
 
-  it("says a bot is thinking while it holds priority, over its portrait and in a pill (v1.0.5)", () => {
+  it("says a bot is thinking while it holds priority, in its block and in a pill (v1.0.5)", () => {
     // Your own priority is yours to use: nothing thinks for you.
     const yours = plate("duel", 0);
     expect(screen.getByText("Priority")).toBeInTheDocument();
@@ -104,7 +104,7 @@ describe("a player's plate", () => {
     expect(screen.queryByText("Thinking")).toBeNull();
     waiting.unmount();
     // With priority it is deciding: its pill says Thinking where a player's says Priority,
-    // and the dots are over its portrait.
+    // and the dots are in its block.
     const fixture = tableFixture("duel");
     fixture.snapshot.view!.priority_seat = 1;
     const deciding = plate(fixture, 1);
@@ -127,6 +127,29 @@ describe("a player's plate", () => {
     for (const player of out.snapshot.view!.opponents) player.lost = true;
     const gone = plate(out, 1);
     expect(gone.container.querySelector("[data-thinking]")).toBeNull();
+  });
+
+  it("stands a bot's Thinking in the middle of its block, larger than over its portrait (v1.1.5)", () => {
+    const thinks = (name: FixtureName, seat: Seat) => {
+      const fixture = tableFixture(name);
+      fixture.snapshot.view!.priority_seat = seat;
+      fixture.snapshot.prompt = null;
+      return fixture;
+    };
+    const badge = (view: ReturnType<typeof plate>) =>
+      view.container.querySelector<HTMLElement>("[data-thinking]")!;
+    // King's Table, the owner's picture of 2026-12-24: the second opponent's column.
+    const kings = plate(thinks("kings", 4), 4);
+    expect(badge(kings)).toHaveAttribute("data-thinking", "block");
+    const { left, width, top, fontSize } = badge(kings).style;
+    expect(parseFloat(left) + parseFloat(width) / 2).toBe(384 + 192);
+    // Under the pills, which end at 188, and more than twice the 11 su it had.
+    expect(parseFloat(top)).toBe(188);
+    expect(parseFloat(fontSize)).toBe(24);
+    kings.unmount();
+    // A chip has no blank space of its own: there it stays over the small portrait.
+    const chip = plate(thinks("four", 1), 1, { expandedSeat: 2 });
+    expect(badge(chip)).toHaveAttribute("data-thinking", "portrait");
   });
 
   it("titles an opponent by what they are, and by their deck only for SysOp", () => {

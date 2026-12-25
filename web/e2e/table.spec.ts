@@ -1618,3 +1618,62 @@ test.describe("the choices keep their place (v1.1.2)", () => {
     expect(await table.problems()).toEqual([]);
   });
 });
+
+test.describe("a bot's Thinking (v1.1.5)", () => {
+  // The owner's word of 2026-12-24, with a picture of King's Table where the badge lay over a
+  // bot's portrait: "in the middle of the player block in the blank space underneath 'Can attack'
+  // and above the mana, centered and larger".
+  for (const painter of ["auto", "dom"] as const)
+    test(`stands between the pills and the lands, in the middle of the block (${painter})`, async ({
+      browser,
+    }, testInfo) => {
+      const size = { width: 1920, height: 1080, dpr: 1 };
+      const page = await tablePage(browser, size);
+      const fixture = tableFixture("kings");
+      fixture.snapshot.prompt = null;
+      fixture.snapshot.status = "waiting";
+      fixture.snapshot.view!.priority_seat = 3;
+      const table = await openTable(page, { fixture, settings: { painter } });
+      await sizeChecks(page, size, painter === "dom" ? "dom" : "webgl");
+      const block = page.getByRole("article").filter({
+        has: page.locator('[data-seat="3"]'),
+      });
+      const badge = block.locator('[data-thinking="block"] > span');
+      await expect(badge).toBeVisible();
+      // Its place, not its way in: the badge grows a little as it comes.
+      await badge.evaluate((node) =>
+        Promise.all(
+          node.parentElement!.getAnimations().map((each) => each.finished),
+        ),
+      );
+      const box = (await badge.boundingBox())!;
+      const pill = (await block.getByText("Can attack").boundingBox())!;
+      const lands = await block
+        .locator("button[data-card]")
+        .evaluateAll((nodes) =>
+          Math.min(...nodes.map((node) => node.getBoundingClientRect().top)),
+        );
+      // The first of five columns of 384: its middle is 192.
+      expect(Math.abs(box.x + box.width / 2 - 192)).toBeLessThan(1);
+      expect(box.y).toBeGreaterThanOrEqual(pill.y + pill.height);
+      expect(box.y + box.height).toBeLessThanOrEqual(lands);
+      // It was 19 tall over the portrait.
+      expect(box.height).toBeGreaterThan(34);
+      await page.screenshot({
+        path: testInfo.outputPath(`thinking-${painter}.jpg`),
+        quality: 85,
+      });
+      // It takes no press from what is under it, and goes with the bot's priority.
+      expect(await occluded(page)).toEqual([]);
+      const passed = structuredClone(table.fixture.snapshot);
+      passed.revision += 1;
+      passed.view!.priority_seat = 4;
+      table.send(passed);
+      await expect(badge).toHaveCount(0);
+      await expect(
+        page.locator('[data-seat="4"] [data-thinking="block"]'),
+      ).toHaveCount(1);
+      expect(await table.problems()).toEqual([]);
+      await page.context().close();
+    });
+});

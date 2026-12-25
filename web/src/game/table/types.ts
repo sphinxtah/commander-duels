@@ -327,6 +327,10 @@ export interface PlayerNode {
   statusRow: Rect; // mana pool, counters, commander damage taken
   expand: Diamond; // Expand (compact) or "Show the board" (duel, you)
   phase: { caption: Rect; bar: Rect } | null; // anchored player only
+  /** Where a bot's Thinking stands (v1.1.5): the blank space of its block between its header and
+   * its cards, and the size of its words there; null where a block has none (your own place, a
+   * chip), and it stands over the portrait. */
+  thinking: { area: Rect; size: SU } | null;
 }
 export interface RowLayout {
   key: string;
