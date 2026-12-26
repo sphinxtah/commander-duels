@@ -55,6 +55,12 @@ final class SeatViews {
      */
     java.util.function.IntFunction<Automation.Standing> standing = seat -> Automation.Standing.NONE;
 
+    /**
+     * The player about to receive priority, while a view is built for XMage's announcement of it
+     * (v1.1.6, {@link HumanGame}); null otherwise, and the state's own player with priority is shown.
+     */
+    UUID receiving;
+
     SeatViews(Game game, List<UUID> seatIds, ObjectRefs refs) {
         this.game = game;
         this.seatIds = seatIds;
@@ -137,7 +143,7 @@ final class SeatViews {
             game.getTurnNum(),
             // The turn's holder: in Two-Headed Giant an ability may act for the holder's teammate (805.9)
             seatOrNull(state.getActivePlayerId()),
-            seatOrNull(state.getPriorityPlayerId()),
+            seatOrNull(receiving != null ? receiving : state.getPriorityPlayerId()),
             game.getTurnPhaseType() == null ? null : game.getTurnPhaseType().name().toLowerCase(Locale.ROOT),
             game.getTurnStepType() == null ? null : game.getTurnStepType().name().toLowerCase(Locale.ROOT),
             you == null ? null : player(you, viewer),

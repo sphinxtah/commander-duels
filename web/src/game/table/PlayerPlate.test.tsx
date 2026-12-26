@@ -92,7 +92,7 @@ describe("a player's plate", () => {
     expect(screen.getByText("Priority")).toBeInTheDocument();
   });
 
-  it("says a bot is thinking while it holds priority, in its block and in a pill (v1.0.5)", () => {
+  it("says a bot is thinking while it holds priority, once, in its block (v1.0.5, v1.1.6)", () => {
     // Your own priority is yours to use: nothing thinks for you.
     const yours = plate("duel", 0);
     expect(screen.getByText("Priority")).toBeInTheDocument();
@@ -103,16 +103,21 @@ describe("a player's plate", () => {
     const waiting = plate("duel", 1);
     expect(screen.queryByText("Thinking")).toBeNull();
     waiting.unmount();
-    // With priority it is deciding: its pill says Thinking where a player's says Priority,
-    // and the dots are in its block.
+    // With priority it is deciding: the badge in its block says so, with its dots, and no pill
+    // says it again. The word is in the plate for a screen reader, and is not drawn.
     const fixture = tableFixture("duel");
     fixture.snapshot.view!.priority_seat = 1;
     const deciding = plate(fixture, 1);
     expect(screen.queryByText("Priority")).toBeNull();
-    const pill = screen
+    const words = screen
       .getAllByText("Thinking")
-      .find((found) => found.getAttribute("data-tone") === "thinking");
-    expect(pill).toBeDefined();
+      .filter((found) => !found.closest("[aria-hidden]"));
+    expect(words).toHaveLength(1);
+    expect(words[0]).toHaveClass(styles.unseen);
+    expect(words[0]).not.toHaveClass(styles.pill);
+    expect(deciding.container.querySelectorAll("[data-thinking]")).toHaveLength(
+      1,
+    );
     const over = deciding.container.querySelector("[data-thinking]")!;
     expect(over).toHaveAttribute("aria-hidden", "true");
     expect(over.querySelectorAll("i")).toHaveLength(3);

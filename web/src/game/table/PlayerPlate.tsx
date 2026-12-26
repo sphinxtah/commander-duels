@@ -562,8 +562,8 @@ function TimerBar({ at }: { at: Rect }) {
  * v1.1.5 (his word of 2026-12-24) it stands in the middle of the player's block, in the blank
  * space under the plate's pills and above the lands, and larger; a chip and your own place have
  * no such space, and there it stays over the portrait. It comes in after a moment (the style's
- * delay), so a bot that passes at once shows nothing; the plate's pill says Thinking at once, in
- * words, to a reader who does not see it.
+ * delay), so a bot that passes at once shows nothing. It is the only Thinking drawn (v1.1.6); the
+ * plate's pills hold the word, unseen, for a screen reader.
  */
 function Thinking({ node }: { node: PlayerNode }) {
   const spot = node.thinking;
@@ -620,7 +620,7 @@ export function PlayerPlate({
   // Five opponents' columns (v0.8.7) are narrow: their pills are smaller.
   const compact = !player.anchored && scene.layout?.arrangement === "six";
   // A bot holds priority while it decides, in its own turn and in answer to the stack: the
-  // engine says whose priority it is before each decision, a bot's included.
+  // engine names the player a step opens with, and a bot whose decision lasts (v1.1.6).
   const thinking =
     player.kind === "bot" && player.priority && !player.lost && !player.won;
   return (
@@ -693,16 +693,17 @@ export function PlayerPlate({
           </span>
         )}
         {player.active && <span className={styles.pill}>Active turn</span>}
-        {/* A bot that holds priority is deciding (v1.0.5): its pill says Thinking, where a
-            player's says Priority. One pill either way: six plates in a row have no room for
-            more. */}
-        {player.priority && (
-          <span
-            className={styles.pill}
-            data-tone={thinking ? "thinking" : "priority"}
-          >
-            {thinking ? "Thinking" : "Priority"}
-          </span>
+        {/* A bot that holds priority is deciding, and the badge in its block says so. The word
+            is here for a reader who does not see the badge, and is not drawn: until v1.1.5 a
+            pill said it a second time (the owner's word of 2026-12-25). */}
+        {thinking ? (
+          <span className={styles.unseen}>Thinking</span>
+        ) : (
+          player.priority && (
+            <span className={styles.pill} data-tone="priority">
+              Priority
+            </span>
+          )
         )}
         {/* The player several attackers are aimed at (v1.0.0), chosen before they are. */}
         {game.defender?.chosen?.seat === player.seat && (

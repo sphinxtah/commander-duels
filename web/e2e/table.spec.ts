@@ -1659,6 +1659,15 @@ test.describe("a bot's Thinking (v1.1.5)", () => {
       expect(box.y + box.height).toBeLessThanOrEqual(lands);
       // It was 19 tall over the portrait.
       expect(box.height).toBeGreaterThan(34);
+      // The word is drawn once (v1.1.6): what the plate holds for a screen reader is a point.
+      const drawn = await block.getByText("Thinking").evaluateAll(
+        (nodes) =>
+          nodes.filter((node) => {
+            const { width, height } = node.getBoundingClientRect();
+            return width > 1 && height > 1;
+          }).length,
+      );
+      expect(drawn).toBe(1);
       await page.screenshot({
         path: testInfo.outputPath(`thinking-${painter}.jpg`),
         quality: 85,

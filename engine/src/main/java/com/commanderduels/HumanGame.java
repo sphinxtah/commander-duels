@@ -663,7 +663,7 @@ final class HumanGame {
         log.attach(created, seatIds);
         created.addTableEventListener(event -> {
             if (event.getEventType() == TableEvent.EventType.UPDATE) {
-                refresh();
+                announced();
             }
         });
         created.addPlayerQueryEventListener(this::onQuery);
@@ -709,7 +709,7 @@ final class HumanGame {
         log.attach(current, seatIds);
         current.addTableEventListener(event -> {
             if (event.getEventType() == TableEvent.EventType.UPDATE) {
-                refresh();
+                announced();
             }
         });
         current.addPlayerQueryEventListener(this::onQuery);
@@ -1230,6 +1230,28 @@ final class HumanGame {
             }
         }
         refresh();
+    }
+
+    /**
+     * XMage announced a change. A round of priority is announced before anyone in it is given
+     * priority: the state still names the last player to have had it, who as a rule passed at the end
+     * of the step before and sits before the turn's player. XMage has already set its player list to
+     * whom the round starts with, and through the round the list's player is the one with priority,
+     * so that is the player the views name (v1.1.6, the owner's report of 2026-12-25).
+     */
+    private void announced() {
+        Game current = game;
+        if (views == null || current == null || Thread.currentThread() != thread) {
+            refresh();
+            return;
+        }
+        Player next = current.getPlayer(current.getState().getPlayerList().get());
+        views.receiving = next == null || !next.canRespond() ? null : next.getId();
+        try {
+            refresh();
+        } finally {
+            views.receiving = null;
+        }
     }
 
     /**

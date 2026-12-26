@@ -232,13 +232,19 @@
 .pill[data-tone="time"] {
   color: #9fd0f0;
 }
-/* A bot weighing what to do (v1.0.5): its pill says Thinking where a player's says Priority,
-   and in the middle of its block, under its pills and above its lands (v1.1.5; over the portrait
-   before), three dots rise in turn beside the word. They come in after a moment, so a bot that
-   passes at once shows none and a pause that lasts is explained. With motion reduced they are
-   there at once and still. Above the cards (999 at most), under every alert and menu. */
-.pill[data-tone="thinking"] {
-  color: #ffd58a;
+/* A bot weighing what to do (v1.0.5): in the middle of its block, under its pills and above its
+   lands (v1.1.5; over the portrait before), the word and three dots that rise in turn. They come
+   in after a moment, so a bot that passes at once shows none and a pause that lasts is
+   explained. With motion reduced they are there at once and still. Above the cards (999 at
+   most), under every alert and menu. */
+/* The badge's word for a screen reader, in the pills' place in the plate. */
+.unseen {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 .thinking {
   position: absolute;

@@ -88,6 +88,15 @@ Since v0.2.0 (UI07), on XMage's own human player, so XMage's rules for when a pa
 | Combat | Attackers, the defender and blockers |
 | Log | XMage's public log, with HTML and XMage's short object IDs removed, up to the entries that existed when the seat's current view was built (since v0.1.1), so it does not arrive with an older view. In the browser a line can still name a bot's card one view before the board shows it (CI run #30), which the browser check allows as the engine's does. The finished game's snapshot carries the whole log. Engine error lines stay in the engine's own log, because their details are not seat-safe. XMage's own recovery lines ("Auto-restored to … due game error: …" and "Game stopped due critical error …") are replaced by "The rules engine hit an internal error and rolled the game back" and "The rules engine stopped the game after an internal error"; the details stay in the engine's ERROR entries and in XMage's console log |
 
+### Whose decision it is (v1.1.6)
+
+`priority_seat` is the player the table waits for, as `active_seat` is the player whose turn it is. The owner's report of 2026-12-25, with a picture of King's Table in Bot 1's turn: Bot 6, the seat before it, "is showing to be thinking". XMage announces a round of priority (`fireUpdatePlayersEvent` in `GameImpl.playPriority`) before it gives anyone priority, and announces nothing as priority passes from one bot to the next. So every step opened with the last player to have passed in the step before, as a rule the seat before the turn's player, and went on naming them for as long as the next bot searched. A human seat's own prompt was always right: its view is built as XMage asks.
+
+- **A round opens with whom it starts with.** While a view is built for XMage's announcement it names the player at XMage's own player list, which is set to the round's first player before the announcement and is the player with priority all through the round (`HumanGame.announced`, `SeatViews.receiving`).
+- **A decision that lasts is shown.** A bot whose search has run for 200 ms (`FairBot.SHOW_MILLIS`), or waits that long for a search thread, tells the table once, and the views then name it (`FairBot.showDecision`). A sooner decision shows nothing: there are some dozens a turn at a full table, and nobody could read them.
+
+`ThinkingSeatTest`: at a Commander table of three bots and a King's Table of five, every search is made to last and the table's newest view is read while it runs. It names the bot that searches, each time, and every step opens with the turn's player. On v1.1.5's engine 27 looks of 27 found another player named.
+
 Objects get opaque IDs (`o` and 16 hex digits) from `SecureRandom`. The key is the XMage UUID plus its zone-change counter, so a card that changes zones becomes a new object (rule 400.7) and gets a new ID. IDs are minted only when an object is first shown.
 
 Two deliberate differences from XMage's own client views:

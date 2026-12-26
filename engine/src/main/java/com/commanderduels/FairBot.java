@@ -141,6 +141,11 @@ class FairBot extends ComputerPlayerControllableProxy {
     static final double HEAP_FULL_NOW = 0.90;
     /** How often a running search's wait looks at the heap. */
     static final long HEAP_CHECK_MILLIS = 100;
+    /**
+     * How long a decision runs before the table is told whose it is (v1.1.6, {@link #showDecision}):
+     * most are over sooner, and a view for each would be some dozens a turn that nobody can read.
+     */
+    static final long SHOW_MILLIS = 200;
     /** XMage's own count of a search's nodes past which it reports an error (private there). */
     private static final int MAX_NODES_ERROR = 5100;
     /**
@@ -458,6 +463,8 @@ class FairBot extends ComputerPlayerControllableProxy {
     private transient Finds finds;
     /** The thinking time of the decision under way (v0.9.14), set as priority comes; 0 before one. */
     private transient long thinkNowMillis;
+    /** The game whose decision under way the table has not been told of (v1.1.6); null otherwise. */
+    private transient Game unshown;
     /**
      * The pass this bot stands by while the stack is worked down (v1.0.5): what it had searched and
      * left unanswered, and what it had to answer with. Only the bot at the table keeps one: a copy
@@ -634,6 +641,7 @@ class FairBot extends ComputerPlayerControllableProxy {
                 return true;
             }
         }
+        unshown = game.isSimulation() ? null : game;
         if (!responding) {
             return super.priority(game);
         }
@@ -1541,8 +1549,14 @@ class FairBot extends ComputerPlayerControllableProxy {
         boolean interrupted = false;
         AtomicBoolean heapFilled = new AtomicBoolean();
         try {
-            // The budget is thinking time: it starts when a search thread takes the search.
-            if (began.await(QUEUE_WAIT_MILLIS, TimeUnit.MILLISECONDS)) {
+            // The budget is thinking time: it starts when a search thread takes the search. To the
+            // table the wait for a thread is the bot's decision like the rest of it (v1.1.6).
+            boolean taken = began.await(SHOW_MILLIS, TimeUnit.MILLISECONDS);
+            if (!taken) {
+                showDecision();
+                taken = began.await(QUEUE_WAIT_MILLIS - SHOW_MILLIS, TimeUnit.MILLISECONDS);
+            }
+            if (taken) {
                 score = awaitSearch(search, heapFilled);
                 stats.completed.incrementAndGet();
             } else {
@@ -1580,6 +1594,7 @@ class FairBot extends ComputerPlayerControllableProxy {
             root = null;
             Thread.currentThread().interrupt();
         }
+        unshown = null; // made sooner than SHOW_MILLIS, or shown
         long started = startedAt.get();
         if (started != 0) {
             stats.longestWaitMillis.accumulateAndGet(TimeUnit.NANOSECONDS.toMillis(started - submitted), Math::max);
@@ -1604,7 +1619,8 @@ class FairBot extends ComputerPlayerControllableProxy {
         if (think < budget.thinkMillis()) {
             stats.responses.incrementAndGet();
         }
-        long deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(think);
+        long began = System.nanoTime();
+        long deadline = began + TimeUnit.MILLISECONDS.toNanos(think);
         while (true) {
             long left = Math.max(0, deadline - System.nanoTime());
             try {
@@ -1617,7 +1633,25 @@ class FairBot extends ComputerPlayerControllableProxy {
                     heapFilled.set(true);
                     throw e;
                 }
+                if (System.nanoTime() - began >= TimeUnit.MILLISECONDS.toNanos(SHOW_MILLIS)) {
+                    showDecision();
+                }
             }
+        }
+    }
+
+    /**
+     * Game thread, while a search runs on its own copies: tells the table, once a decision, that it
+     * waits for this bot (v1.1.6, the owner's report of 2026-12-25: at King's Table the bot before
+     * the one whose turn it was "is showing to be thinking"). XMage's announcement of a round of
+     * priority comes before anyone has priority, and none follows as priority passes from one bot to
+     * the next, so the views still named the last player to have had it.
+     */
+    private void showDecision() {
+        Game game = unshown;
+        if (game != null) {
+            unshown = null;
+            game.fireUpdatePlayersEvent();
         }
     }
 
