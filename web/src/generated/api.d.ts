@@ -5841,7 +5841,7 @@ export interface components {
             protocol_version: 1;
             /**
              * Version
-             * @default 1.1.5
+             * @default 1.1.6
              */
             version: string;
         };
@@ -8251,7 +8251,7 @@ export interface components {
             status: "ok";
             /**
              * Version
-             * @default 1.1.5
+             * @default 1.1.6
              */
             version: string;
         };

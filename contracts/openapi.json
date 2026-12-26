@@ -2570,7 +2570,7 @@
             "type": "integer"
           },
           "version": {
-            "default": "1.1.5",
+            "default": "1.1.6",
             "title": "Version",
             "type": "string"
           }
@@ -8305,7 +8305,7 @@
             "type": "string"
           },
           "version": {
-            "default": "1.1.5",
+            "default": "1.1.6",
             "title": "Version",
             "type": "string"
           }
@@ -21139,7 +21139,7 @@
   },
   "info": {
     "title": "Commander Duels",
-    "version": "1.1.5"
+    "version": "1.1.6"
   },
   "openapi": "3.1.0",
   "paths": {
